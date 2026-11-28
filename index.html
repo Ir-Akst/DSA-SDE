@@ -121,7 +121,7 @@
           </button>
           <div class="header-search">
             <i class="fa-solid fa-magnifying-glass search-icon"></i>
-            <input type="text" id="global-search-input"
+            <input type="text" id="global-search-input" name="global_search_nofill" autocomplete="off"
               placeholder="Search problems, topics, patterns, companies (Google, Amazon)..."
               aria-label="Search problems, topics, patterns, and companies">
             <span class="search-kbd" aria-hidden="true">/</span>
@@ -358,7 +358,7 @@
               <div class="toolbar-left-group">
                 <div class="toolbar-search-box">
                   <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                  <input type="text" id="dash-problem-search" class="dash-search-input" placeholder="Search by title, topic or ID..." aria-label="Search today's problems">
+                  <input type="text" id="dash-problem-search" name="dash_search_nofill" class="dash-search-input" placeholder="Search — press Enter to filter..." aria-label="Search today's problems" autocomplete="off" readonly>
                   <span class="search-shortcut-badge">/</span>
                   <button type="button" class="btn-clear-search" id="btn-dash-clear-search" style="display: none;" title="Clear search">
                     <i class="fa-solid fa-xmark"></i>
@@ -1399,7 +1399,7 @@
             <!-- Quick Search Input inside Problem Library Header -->
             <div class="problem-library-search-wrap" style="position:relative; min-width:280px; max-width:420px; width:100%; flex:1;">
               <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-dim); font-size:12px;"></i>
-              <input type="text" id="problem-search-input" placeholder="Search by title, pattern, company, or sheet..." style="width:100%; padding:9px 34px 9px 34px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:var(--radius-md); color:#fff; font-size:13px;" aria-label="Search problems">
+              <input type="text" id="problem-search-input" name="problem_search_nofill" autocomplete="off" placeholder="Search by title, pattern, company, or sheet..." style="width:100%; padding:9px 34px 9px 34px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:var(--radius-md); color:#fff; font-size:13px;" aria-label="Search problems">
               <button type="button" id="btn-clear-problem-search" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-dim); cursor:pointer; display:none; padding:4px;" aria-label="Clear search">
                 <i class="fa-solid fa-xmark"></i>
               </button>
@@ -1998,7 +1998,7 @@
               <div class="toolbar-left-group">
                 <div class="toolbar-search-box">
                   <i class="fa-solid fa-magnifying-glass search-icon"></i>
-                  <input type="text" id="revision-search-input" class="dash-search-input" placeholder="Search title, topic, pattern, or ID...">
+                  <input type="text" id="revision-search-input" name="revision_search_nofill" autocomplete="off" class="dash-search-input" placeholder="Search title, topic, pattern, or ID...">
                   <span class="search-shortcut-badge">/</span>
                 </div>
 
@@ -3430,7 +3430,7 @@
                 
                 <div style="margin-bottom:18px;">
                   <label style="font-size:13px; font-weight:600; color:var(--text-main); display:block; margin-bottom:6px;">Daily Study Target</label>
-                  <select id="settings-daily-minutes" class="filter-select" style="width:100%; max-width:300px;">
+                  <select id="roadmap-settings-daily-minutes" class="filter-select" style="width:100%; max-width:300px;">
                     <option value="60">60 Minutes / Day</option>
                     <option value="90">90 Minutes / Day</option>
                     <option value="120" selected>120 Minutes / Day (Recommended)</option>
@@ -3440,7 +3440,7 @@
 
                 <div style="margin-bottom:18px;">
                   <label style="font-size:13px; font-weight:600; color:var(--text-main); display:block; margin-bottom:6px;">Weekly Study Days</label>
-                  <select id="settings-weekly-days" class="filter-select" style="width:100%; max-width:300px;">
+                  <select id="roadmap-settings-weekly-days" class="filter-select" style="width:100%; max-width:300px;">
                     <option value="5" selected>5 Days / Week (Standard)</option>
                     <option value="6">6 Days / Week (Intensive)</option>
                     <option value="7">7 Days / Week (Full Immersion)</option>
@@ -4111,7 +4111,7 @@
         </div>
       </div>
 
-      <p style="font-size:12.5px; color:var(--text-muted); margin: 14px 0 8px;">
+      <p id="rating-modal-preview-hint" style="font-size:12.5px; color:var(--text-muted); margin: 14px 0 8px;">
         Choose your review rating to schedule your next revision interval:
       </p>
 
@@ -6065,7 +6065,7 @@
   <script src="js/app.js?v=2.1.2"></script>
 
   <!-- CREATE NEW ROADMAP MODAL -->
-  <div class="modal-backdrop" id="modal-create-roadmap" role="dialog" aria-modal="true" aria-labelledby="modal-create-roadmap-title" style="display:none;">
+  <div class="modal-backdrop" id="modal-create-roadmap" role="dialog" aria-modal="true" aria-labelledby="modal-create-roadmap-title">
     <div class="modal-box" style="max-width:540px;">
       <div class="modal-header">
         <h3 id="modal-create-roadmap-title" style="font-size:16px; font-weight:700; color:#f8fafc; margin:0; display:flex; align-items:center; gap:8px;">

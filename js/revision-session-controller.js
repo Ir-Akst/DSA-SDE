@@ -81,6 +81,8 @@
    */
   function isProblemWeak(state, srs, asOfDate = new Date()) {
     if (!state || state.isMastered) return false;
+    if (state.isWeakFlagged === true) return true;
+    if (state.isWeakFlagged === false) return false;
     const srsRef = srs || getSRS();
     const conf = srsRef ? srsRef.getConfidence(state) : (state.confidence || state.lastConfidence);
     if (typeof conf === 'number' && conf <= 2) return true;

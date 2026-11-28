@@ -201,7 +201,7 @@
      * @param {number} targetCount - how many problems to select (default 2)
      * @returns {Array} selected problem objects with selectionReason
      */
-    selectRevisionProblems(topic, userStates = {}, allProblems = [], dueSRSIds = new Set(), targetCount = 2) {
+    selectRevisionProblems(topic, userStates = {}, allProblems = [], dueSRSIds = new Set(), targetCount = 2, excludeProblemIds = new Set()) {
       const canonTopic = canonicalizeTopic(topic);
       const topicProblems = allProblems.filter(p => canonicalizeTopic(p.topic) === canonTopic);
 
@@ -214,6 +214,7 @@
         if (selected.length >= targetCount) return false;
         if (selectedIds.has(p.id)) return false;
         if (dueSRSIds.has(p.id)) return false; // SRS conflict guard
+        if (excludeProblemIds && excludeProblemIds.has(p.id)) return false; // Stream A conflict guard
         selected.push({ ...p, selectionReason: reason });
         selectedIds.add(p.id);
         return true;

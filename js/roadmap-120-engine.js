@@ -751,9 +751,19 @@
       );
 
       if (isExplicitPedagogical) {
-        if (progressRef.dsa120Roadmap?.track !== 'pedagogical_120') {
-          progressRef.dsa120Roadmap = this.generatePedagogicalBaseline(userStates, options);
+        if (progressRef.activeTrack === 'pedagogical_120') {
+          if (progressRef.dsa120Roadmap?.track !== 'pedagogical_120') {
+            progressRef.dsa120Roadmap = this.generatePedagogicalBaseline(userStates, options);
+          }
+          if (progressRef.dsa120Roadmap.schemaVersion < 8) this.migrateToV8(progressRef, userStates);
+          if (progressRef.dsa120Roadmap.schemaVersion < 9) this.migrateToV9(progressRef, userStates);
+          return this.normalizeRoadmap(progressRef.dsa120Roadmap);
         }
+        // Preserve active dual-stream roadmap when inspecting pedagogical track in catalog/viewer
+        if (!progressRef.pedagogical120Roadmap || progressRef.pedagogical120Roadmap.track !== 'pedagogical_120') {
+          progressRef.pedagogical120Roadmap = this.generatePedagogicalBaseline(userStates, options);
+        }
+        return this.normalizeRoadmap(progressRef.pedagogical120Roadmap);
       } else if (!progressRef.dsa120Roadmap || progressRef.dsa120Roadmap.track === 'pedagogical_120' || isLegacyDay1 || progressRef.activeTrack !== 'dual_stream_120') {
         const oldNotes = {};
         const oldCompleted = {};
@@ -2159,9 +2169,15 @@
           const currData = getCurriculumData();
           const dayNum = activeDay.sequenceIndex || activeDay.dayNumber || 1;
           const streamBBlueprint = currData ? currData.getStreamBDay(dayNum) : null;
+          const streamATopicCanon = (streamATask && (streamATask.topicId || streamATask.topic) || '').trim().toLowerCase();
           const liveStreamBTask = REEngine.computeStreamBTask(dayNum, userStates, probList, dueSRSIds, streamBBlueprint);
           if (!streamBTask || !streamBTask._manuallyEdited) {
-            streamBTask = liveStreamBTask;
+            const liveBTopicCanon = (!liveStreamBTask || liveStreamBTask.empty) ? '' : (liveStreamBTask.topicId || liveStreamBTask.topic || '').trim().toLowerCase();
+            const isStreamADuplicate = liveBTopicCanon && streamATopicCanon && liveBTopicCanon === streamATopicCanon;
+            if (liveStreamBTask && !liveStreamBTask.empty && !isStreamADuplicate) {
+              streamBTask = liveStreamBTask;
+            }
+            // If liveStreamBTask is empty or duplicates Stream A, keep existing streamBTask (planned foundation_revision)
           }
         } catch (e) {
           console.warn('[Roadmap120Engine] RevisionEligibilityEngine error:', e);

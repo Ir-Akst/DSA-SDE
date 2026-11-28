@@ -1480,8 +1480,10 @@
       <div class="dash-problem-row ${isSolved ? 'solved' : ''}" data-id="${p.id}" id="dash-row-${p.id}">
         <div class="prob-cell-main">
           <button type="button" class="btn-prob-check btn-action-toggle-solve ${isSolved ? 'checked' : ''}" data-id="${p.id}" title="${isSolved ? 'Mark as Unsolved' : 'Mark as Solved'}" aria-label="${isSolved ? 'Mark as Unsolved' : 'Mark as Solved'}">
-            <i class="${isSolved ? 'fa-solid fa-square-check' : 'fa-regular fa-square'} sr-only"></i>
-            ${isSolved ? '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+            ${isSolved
+              ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect><polyline points="20 6 9 17 4 12"></polyline></svg>'
+              : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect></svg>'
+            }
           </button>
           <div class="prob-title-block">
             <div class="prob-title-line">
@@ -1789,14 +1791,35 @@
       });
     }
 
-    // Problem Toolbar: Search Input
+    // Problem Toolbar: Search Input — fires on Enter only
     const searchInput = document.getElementById('dash-problem-search');
     const clearSearchBtn = document.getElementById('btn-dash-clear-search');
+    // Keep readonly until user focuses/clicks so browser password managers never autofill username
     if (searchInput) {
-      searchInput.addEventListener('input', (e) => {
-        dashProblemSearch = (e.target.value || '').trim();
-        if (clearSearchBtn) clearSearchBtn.style.display = dashProblemSearch ? 'inline-flex' : 'none';
-        renderDashboardProductivity();
+      searchInput.value = '';
+      const unlockDashSearch = () => searchInput.removeAttribute('readonly');
+      searchInput.addEventListener('pointerdown', unlockDashSearch);
+      searchInput.addEventListener('focus', unlockDashSearch);
+      searchInput.addEventListener('blur', () => {
+        if (!searchInput.value) searchInput.setAttribute('readonly', '');
+      });
+      setTimeout(() => {
+        if (document.activeElement !== searchInput && !dashProblemSearch) {
+          searchInput.value = '';
+        }
+      }, 200);
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          dashProblemSearch = (searchInput.value || '').trim();
+          if (clearSearchBtn) clearSearchBtn.style.display = dashProblemSearch ? 'inline-flex' : 'none';
+          renderDashboardProductivity();
+        }
+        if (e.key === 'Escape') {
+          searchInput.value = '';
+          dashProblemSearch = '';
+          if (clearSearchBtn) clearSearchBtn.style.display = 'none';
+          renderDashboardProductivity();
+        }
       });
     }
     if (clearSearchBtn) {
@@ -1928,24 +1951,18 @@
           const isCurrentlySolved = st && (st.lastReviewed || st.solved);
 
           if (isCurrentlySolved) {
-            st.lastReviewed = null;
-            st.solved = false;
-            st.isMastered = false;
-            st.stage = 0;
+            const rowEl = checkBtn.closest('.dash-problem-row');
+            const actionsEl = rowEl ? rowEl.querySelector('.prob-cell-actions') : null;
+            requestUnsolveConfirmation(rowEl, probId, actionsEl);
           } else {
-            if (!userStates[probId]) userStates[probId] = { id: probId };
-            userStates[probId].lastReviewed = new Date().toISOString();
-            userStates[probId].solved = true;
-            userStates[probId].stage = Math.max(1, userStates[probId].stage || 1);
+            // First solve: open SRS rating modal so user can rate confidence & schedule revision
+            openRatingModal(probId);
           }
-
-          saveUserStates();
-          renderDashboard();
           return;
         }
 
         // 2. Bookmark Button Click
-        const bookmarkBtn = e.target.closest('.btn-prob-bookmark');
+        const bookmarkBtn = e.target.closest('.btn-action-bookmark, .btn-prob-bookmark');
         if (bookmarkBtn) {
           e.preventDefault();
           e.stopPropagation();
@@ -1956,6 +1973,28 @@
           const curVal = Boolean(userStates[probId].isBookmarked || userStates[probId].bookmarked);
           userStates[probId].isBookmarked = !curVal;
           userStates[probId].bookmarked = !curVal;
+
+          saveUserStates();
+          renderDashboard();
+          return;
+        }
+
+        // 2b. Toggle Weak Flag Click
+        const weakBtn = e.target.closest('.btn-action-toggle-weak');
+        if (weakBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          const probId = weakBtn.dataset.id;
+          if (!probId) return;
+
+          if (!userStates[probId]) userStates[probId] = { id: probId };
+          const st = userStates[probId];
+          const currentlyWeak = Boolean(
+            window.RevisionSessionController && typeof window.RevisionSessionController.isWeak === 'function'
+              ? window.RevisionSessionController.isWeak(st)
+              : ((st.confidence && st.confidence <= 2) || st.lastRating === 'failed' || st.isWeakFlagged === true)
+          );
+          st.isWeakFlagged = !currentlyWeak;
 
           saveUserStates();
           renderDashboard();
@@ -2230,17 +2269,108 @@
     return null;
   }
 
+  function resetProblemSolvedState(probId) {
+    const st = userStates[probId];
+    if (!st) return;
+    st.lastReviewed = null;
+    st.solved = false;
+    st.isMastered = false;
+    st.stage = 0;
+    saveUserStates();
+  }
+
+  let _activeUnsolveConfirm = null;
+  function clearUnsolveConfirmation() {
+    if (!_activeUnsolveConfirm) return;
+    clearTimeout(_activeUnsolveConfirm.timer);
+    if (_activeUnsolveConfirm.box.parentNode) _activeUnsolveConfirm.box.remove();
+    if (_activeUnsolveConfirm.restoreEl) _activeUnsolveConfirm.restoreEl.style.display = _activeUnsolveConfirm.prevDisplay || '';
+    _activeUnsolveConfirm = null;
+  }
+
+  function requestUnsolveConfirmation(hostEl, probId, restoreEl) {
+    if (!hostEl || !probId) {
+      resetProblemSolvedState(probId);
+      renderAll();
+      return;
+    }
+    const toggleSame = _activeUnsolveConfirm && _activeUnsolveConfirm.probId === probId;
+    clearUnsolveConfirmation();
+    if (toggleSame) return;
+
+    const prevDisplay = restoreEl ? restoreEl.style.display : '';
+    if (restoreEl) restoreEl.style.display = 'none';
+
+    const box = document.createElement('div');
+    box.className = 'unsolve-confirm-inline';
+    box.style.cssText = 'display:inline-flex; align-items:center; gap:6px; font-size:12px; color:#fca5a5; flex-shrink:0;';
+    box.innerHTML = `<span>Mark as unsolved?</span><button type="button" class="btn btn-primary btn-xs btn-confirm-unsolve-yes" style="padding:3px 8px; font-size:11px; background:#ef4444; border-color:#ef4444;">Yes</button><button type="button" class="btn btn-secondary btn-xs btn-confirm-unsolve-no" style="padding:3px 8px; font-size:11px;">Cancel</button>`;
+
+    const stopProp = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+    box.querySelector('.btn-confirm-unsolve-yes').addEventListener('click', (ev) => {
+      stopProp(ev);
+      clearUnsolveConfirmation();
+      resetProblemSolvedState(probId);
+      const p = allProblems.find(item => item.id === probId);
+      renderAll();
+      showPlanConfirmation(`Marked "${p ? p.title : 'Problem'}" as unsolved.`, true);
+    });
+    box.querySelector('.btn-confirm-unsolve-no').addEventListener('click', (ev) => {
+      stopProp(ev);
+      clearUnsolveConfirmation();
+    });
+
+    if (restoreEl && restoreEl.parentNode) {
+      restoreEl.parentNode.insertBefore(box, restoreEl.nextSibling);
+    } else {
+      hostEl.appendChild(box);
+    }
+    _activeUnsolveConfirm = {
+      probId,
+      box,
+      restoreEl,
+      prevDisplay,
+      timer: setTimeout(clearUnsolveConfirmation, 5000)
+    };
+  }
+
   let _planFeedbackTimer = null;
-  function showPlanConfirmation(msg) {
+  function showPlanConfirmation(msg, isNeutral = false) {
+    if (typeof document === 'undefined') return;
     const banner = document.getElementById('dsa-plan-feedback-banner');
     const text = document.getElementById('dsa-plan-feedback-text');
-    if (!banner || !text) return;
-    text.textContent = msg;
-    banner.style.display = 'flex';
+    if (banner && text) {
+      text.textContent = msg;
+      banner.style.display = 'flex';
+    }
+
+    let toast = document.getElementById('global-action-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'global-action-toast';
+      toast.className = 'action-outcome-toast';
+      toast.setAttribute('role', 'status');
+      toast.setAttribute('aria-live', 'polite');
+      toast.innerHTML = `<i class="fa-solid fa-circle-check" aria-hidden="true"></i><span class="toast-text"></span><button type="button" class="btn-close-toast" aria-label="Dismiss">&times;</button>`;
+      toast.querySelector('.btn-close-toast').addEventListener('click', () => {
+        toast.style.display = 'none';
+      });
+      document.body.appendChild(toast);
+    }
+
+    const iconEl = toast.querySelector('i');
+    if (iconEl) {
+      iconEl.className = isNeutral ? 'fa-solid fa-circle-info' : 'fa-solid fa-circle-check';
+      iconEl.style.color = isNeutral ? '#94a3b8' : '#34d399';
+    }
+    toast.style.borderColor = isNeutral ? 'rgba(148, 163, 184, 0.4)' : '#10b981';
+    toast.querySelector('.toast-text').textContent = msg;
+    toast.style.display = 'flex';
 
     if (_planFeedbackTimer) clearTimeout(_planFeedbackTimer);
     _planFeedbackTimer = setTimeout(() => {
-      banner.style.display = 'none';
+      if (banner) banner.style.display = 'none';
+      toast.style.display = 'none';
     }, 4500);
   }
 
@@ -4101,6 +4231,17 @@
       renderProblemsTable();
     });
 
+    problemSearchInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && problemSearchInput.value) {
+        problemSearchInput.value = '';
+        const globalSearch = document.getElementById('global-search-input');
+        if (globalSearch) globalSearch.value = '';
+        if (clearProblemSearchBtn) clearProblemSearchBtn.style.display = 'none';
+        problemsCurrentPage = 1;
+        renderProblemsTable();
+      }
+    });
+
     clearProblemSearchBtn?.addEventListener('click', () => {
       if (problemSearchInput) problemSearchInput.value = '';
       const globalSearch = document.getElementById('global-search-input');
@@ -4239,18 +4380,11 @@
         const st = userStates[id];
         const currentlySolved = st && (st.lastReviewed || st.solved);
         if (currentlySolved) {
-          st.lastReviewed = null;
-          st.solved = false;
-          st.isMastered = false;
-          st.stage = 0;
+          const actionsDiv = solveBtn.parentElement;
+          requestUnsolveConfirmation(actionsDiv, id, actionsDiv);
         } else {
-          if (!userStates[id]) userStates[id] = { id };
-          userStates[id].lastReviewed = new Date().toISOString();
-          userStates[id].solved = true;
-          userStates[id].stage = Math.max(1, userStates[id].stage || 1);
+          openRatingModal(id);
         }
-        saveUserStates();
-        renderAll();
         return;
       }
 
@@ -5774,15 +5908,68 @@
     });
   }
 
+  const DEFAULT_RATING_PROMPT = 'Choose your review rating to schedule your next revision interval:';
+
+  function formatShortDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr + 'T00:00:00');
+    if (isNaN(d.getTime())) return dateStr;
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  function setRatingPreviewHint(btn) {
+    const hintEl = document.getElementById('rating-modal-preview-hint');
+    if (!hintEl) return;
+    if (btn && btn.dataset.previewDate) {
+      hintEl.innerHTML = `Next review: <strong style="color:#38bdf8;">${btn.dataset.previewDate}</strong> (${btn.dataset.previewDays})`;
+    } else {
+      hintEl.textContent = DEFAULT_RATING_PROMPT;
+    }
+  }
+
+  function updateRatingModalIntervalPreviews() {
+    if (!activeRatingProblemId || !window.SRSEngine) return;
+    const baseState = userStates[activeRatingProblemId] || {};
+    const hintsUsed = Boolean(document.getElementById('rating-modal-hint-used')?.checked);
+    // Shallow clone + copied history array so simulated previews never mutate userStates
+    const simState = Object.assign({}, baseState, {
+      history: Array.isArray(baseState.history) ? [...baseState.history] : []
+    });
+
+    document.querySelectorAll('#srs-rating-modal .rating-btn[data-rating]').forEach(btn => {
+      const rating = btn.dataset.rating;
+      const res = SRSEngine.processReview(simState, rating, 0, '', activeRatingConfidence, { hintsUsed });
+      const days = res.intervalDays || 1;
+      const dateLabel = formatShortDate(res.nextReviewDate);
+      const dayText = days === 1 ? '1 day' : `${days} days`;
+      btn.dataset.previewDate = dateLabel;
+      btn.dataset.previewDays = dayText;
+
+      const intervalEl = btn.querySelector('.rating-btn-interval');
+      if (intervalEl) {
+        if (rating === 'failed' || activeRatingConfidence <= 1) {
+          intervalEl.textContent = `Tomorrow · ${dateLabel} (Reset Stage 1)`;
+        } else if (hintsUsed) {
+          intervalEl.textContent = `+${dayText} · ${dateLabel} (Hint guard)`;
+        } else {
+          intervalEl.textContent = `+${dayText} · ${dateLabel} (Stage ${res.stage})`;
+        }
+      }
+    });
+  }
+
   function openRatingModal(problemId) {
     const p = allProblems.find(item => item.id === problemId);
     if (!p) return;
 
     activeRatingProblemId = problemId;
     const state = userStates[problemId];
+    const isFirstSolve = !(state && (state.solved || state.lastReviewed));
     activeRatingConfidence = SRSEngine.getConfidence(state) || 4;
 
-    document.getElementById('modal-rating-title').textContent = `Rate Recall: ${p.title}`;
+    document.getElementById('modal-rating-title').textContent = isFirstSolve
+      ? `Log First Solve: ${p.title}`
+      : `Rate Recall: ${p.title}`;
     document.getElementById('modal-rating-subtitle').textContent = `${p.topic} • ${p.difficulty} • ${p.pattern || ''}`;
     document.getElementById('rating-modal-notes').value = '';
 
@@ -5792,33 +5979,57 @@
     const timeInput = document.getElementById('rating-modal-time-spent');
     if (timeInput) timeInput.value = (p.difficulty === 'Easy' ? 12 : (p.difficulty === 'Hard' ? 35 : 20));
 
+    // Struggle Mode applies to re-reviews, hide on first solve
+    const failureSection = document.getElementById('rating-modal-failure-section');
+    if (failureSection) failureSection.style.display = isFirstSolve ? 'none' : '';
+
     // Populate Failure Intelligence chips
     const chipsContainer = document.getElementById('rating-modal-failure-chips');
     if (chipsContainer && window.FailureEngine) {
       chipsContainer.innerHTML = '';
-      FailureEngine.getAllCategories().forEach(cat => {
-        const chip = document.createElement('div');
-        chip.className = 'failure-chip';
-        chip.dataset.failureId = cat.id;
-        chip.innerHTML = `<i class="fa-solid ${cat.icon}" style="color:${cat.color};"></i> ${cat.label}`;
-        chip.addEventListener('click', () => {
-          chip.classList.toggle('active');
+      if (!isFirstSolve) {
+        FailureEngine.getAllCategories().forEach(cat => {
+          const chip = document.createElement('div');
+          chip.className = 'failure-chip';
+          chip.dataset.failureId = cat.id;
+          chip.innerHTML = `<i class="fa-solid ${cat.icon}" style="color:${cat.color};"></i> ${cat.label}`;
+          chip.addEventListener('click', () => {
+            chip.classList.toggle('active');
+          });
+          chipsContainer.appendChild(chip);
         });
-        chipsContainer.appendChild(chip);
-      });
+      }
     }
 
     updateRatingModalConfidenceUI(activeRatingConfidence);
+    updateRatingModalIntervalPreviews();
+    setRatingPreviewHint(null);
     document.getElementById('srs-rating-modal').classList.add('open');
   }
 
-  function closeRatingModal() {
-    document.getElementById('srs-rating-modal').classList.remove('open');
+  function closeRatingModal(wasSubmitted = false) {
+    const modal = document.getElementById('srs-rating-modal');
+    const closedProblemId = activeRatingProblemId;
+    if (modal) modal.classList.remove('open');
     activeRatingProblemId = null;
+
+    if (!wasSubmitted && closedProblemId) {
+      const st = userStates[closedProblemId];
+      const isSolved = Boolean(st && (st.solved || st.lastReviewed));
+      const p = allProblems.find(item => item.id === closedProblemId);
+      const title = p ? p.title : 'Problem';
+      showPlanConfirmation(
+        isSolved
+          ? `Review cancelled — "${title}" schedule unchanged.`
+          : `Dismissed — "${title}" not marked as solved.`,
+        true
+      );
+    }
   }
 
   function handleRatingSelection(rating) {
     if (!activeRatingProblemId) return;
+    const problemId = activeRatingProblemId;
 
     const notes = document.getElementById('rating-modal-notes').value.trim();
     const hintsUsed = document.getElementById('rating-modal-hint-used')?.checked || false;
@@ -5829,9 +6040,9 @@
       selectedFailures.push(chip.dataset.failureId);
     });
 
-    const currentState = userStates[activeRatingProblemId] || {};
+    const currentState = userStates[problemId] || {};
 
-    userStates[activeRatingProblemId] = SRSEngine.processReview(
+    userStates[problemId] = SRSEngine.processReview(
       currentState,
       rating,
       timeSpent,
@@ -5854,18 +6065,21 @@
       updateGamificationHeader();
     }
 
-    closeRatingModal();
+    closeRatingModal(true);
     renderAll();
 
-    const updatedState = userStates[activeRatingProblemId] || {};
-    const probObj = allProblems.find(item => item.id === activeRatingProblemId);
+    const updatedState = userStates[problemId] || {};
+    const probObj = allProblems.find(item => item.id === problemId);
     const probTitle = probObj ? probObj.title : 'Problem';
     const nextDate = updatedState.nextReviewDate;
     const intervalDays = updatedState.intervalDays || 1;
+    const dayWord = intervalDays === 1 ? 'day' : 'days';
 
-    let confirmMsg = `✓ Review recorded for "${probTitle}".`;
+    let confirmMsg = `Scheduled "${probTitle}"`;
     if (nextDate) {
-      confirmMsg += ` Next review: ${nextDate} (${intervalDays}d interval).`;
+      confirmMsg += ` for revision on ${formatShortDate(nextDate)} (${intervalDays} ${dayWord})`;
+    } else {
+      confirmMsg += ` — recall recorded`;
     }
     showPlanConfirmation(confirmMsg);
   }
@@ -6806,7 +7020,13 @@
     if (curProg && phaseNameEl) {
       phaseNameEl.textContent = `Day ${curProg.currentCurriculumDay}: ${curProg.activeMilestoneTopic}`;
       if (phaseDescEl) phaseDescEl.textContent = curProg.activeObjectives || 'Focus on foundational problems in sequence.';
-      if (phaseWindowEl) phaseWindowEl.textContent = `Next problem: ${curProg.nextActionProblemId || 'Completed'}`;
+      if (phaseWindowEl) {
+        const nextProb = curProg.nextActionProblemId
+          ? allProblems.find(item => item.id === curProg.nextActionProblemId)
+          : null;
+        const nextLabel = nextProb ? nextProb.title : (curProg.nextActionProblemId || 'Completed');
+        phaseWindowEl.textContent = `Next problem: ${nextLabel}`;
+      }
     }
   }
 
@@ -6968,12 +7188,16 @@
                 <input type="text" class="plan-editor-input-sm editor-stream-a-subtopic" data-day="${dNum}" value="${escapeHtml(streamA.subtopic || streamA.subtopicId || '')}" placeholder="Subtopic / Focus" style="margin-top:4px;">
 
                 <div class="plan-editor-problem-chips">
-                  ${probIdsA.map(pId => `
-                    <span class="plan-editor-prob-chip">
-                      <span>${escapeHtml(pId)}</span>
+                  ${probIdsA.map(pId => {
+                    const pObj = allProblems.find(item => item.id === pId);
+                    const pTitle = pObj ? pObj.title : pId;
+                    return `
+                    <span class="plan-editor-prob-chip" title="${escapeHtml(pId)}">
+                      <span>${escapeHtml(pTitle)}</span>
                       <button type="button" class="btn-remove-prob" data-day="${dNum}" data-stream="a" data-pid="${escapeHtml(pId)}">&times;</button>
                     </span>
-                  `).join('')}
+                  `;
+                  }).join('')}
                 </div>
               </div>
 
@@ -6984,12 +7208,16 @@
                 <input type="text" class="plan-editor-input-sm editor-stream-b-subtopic" data-day="${dNum}" value="${escapeHtml(streamB.subtopic || streamB.subtopicId || '')}" placeholder="Revision Subtopic" style="margin-top:4px;">
 
                 <div class="plan-editor-problem-chips">
-                  ${probIdsB.map(pId => `
-                    <span class="plan-editor-prob-chip">
-                      <span>${escapeHtml(pId)}</span>
+                  ${probIdsB.map(pId => {
+                    const pObj = allProblems.find(item => item.id === pId);
+                    const pTitle = pObj ? pObj.title : pId;
+                    return `
+                    <span class="plan-editor-prob-chip" title="${escapeHtml(pId)}">
+                      <span>${escapeHtml(pTitle)}</span>
                       <button type="button" class="btn-remove-prob" data-day="${dNum}" data-stream="b" data-pid="${escapeHtml(pId)}">&times;</button>
                     </span>
-                  `).join('')}
+                  `;
+                  }).join('')}
                 </div>
               </div>
             </div>
@@ -7000,8 +7228,8 @@
   }
 
   function renderRoadmapSettingsTab(roadmap, meta, userStates) {
-    const dailyMinsSelect = document.getElementById('settings-daily-minutes');
-    const weeklyDaysSelect = document.getElementById('settings-weekly-days');
+    const dailyMinsSelect = document.getElementById('roadmap-settings-daily-minutes');
+    const weeklyDaysSelect = document.getElementById('roadmap-settings-weekly-days');
     const archiveBtn = document.getElementById('btn-toggle-archive-roadmap');
 
     if (dailyMinsSelect && roadmap?.settings) {
@@ -9717,11 +9945,23 @@
 
   function setupGlobalKeyboardShortcuts() {
     window.addEventListener('keydown', (e) => {
-      // Escape closes any open modal or dialogue
+      // Escape closes any open modal or dialogue (or clears active dashboard search)
       if (e.key === 'Escape') {
+        const ratingModal = document.getElementById('srs-rating-modal');
+        if (ratingModal && ratingModal.classList.contains('open')) {
+          closeRatingModal(false);
+        }
         document.querySelectorAll('.modal-backdrop.open, #settings-modal.open, #modal-confirm-reset.open, #modal-metric-registry.open, #problem-notes-modal.open').forEach(m => {
           m.classList.remove('open');
         });
+        if (dashProblemSearch) {
+          const dashSearch = document.getElementById('dash-problem-search');
+          const clearBtn = document.getElementById('btn-dash-clear-search');
+          if (dashSearch) dashSearch.value = '';
+          dashProblemSearch = '';
+          if (clearBtn) clearBtn.style.display = 'none';
+          renderDashboardProductivity();
+        }
         return;
       }
 
@@ -9743,11 +9983,14 @@
 
       if (isInput) return;
 
-      // '/' quick focus search
+      // '/' quick focus search (Dashboard search when on dashboard, otherwise global search)
       if (e.key === '/') {
         e.preventDefault();
-        const searchInput = document.getElementById('global-search-input') || document.getElementById('search-problems') || document.querySelector('input[type="search"]');
-        searchInput?.focus();
+        const onDashboard = document.getElementById('view-dashboard')?.classList.contains('active');
+        const target = onDashboard
+          ? document.getElementById('dash-problem-search')
+          : (document.getElementById('global-search-input') || document.getElementById('search-problems') || document.querySelector('input[type="search"]'));
+        target?.focus();
         return;
       }
 
@@ -11102,14 +11345,16 @@
     // Global Search & Filters
     const searchInput = document.getElementById('global-search-input');
     searchInput?.addEventListener('input', renderProblemsTable);
-
-    // Quick focus shortcut '/'
-    window.addEventListener('keydown', (e) => {
-      if (e.key === '/' && document.activeElement !== searchInput && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
-        e.preventDefault();
-        searchInput?.focus();
+    searchInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && searchInput.value) {
+        searchInput.value = '';
+        const probSearch = document.getElementById('problem-search-input');
+        if (probSearch) probSearch.value = '';
+        renderProblemsTable();
       }
     });
+
+    // Quick focus shortcut '/' is handled by setupGlobalKeyboardShortcuts; remove duplicate listener
 
     // Sheet Pill Tab Handlers
     document.querySelectorAll('.sheet-pill[data-sheet-val]').forEach(pill => {
@@ -11372,6 +11617,13 @@
         currentRevisionSearch = e.target.value;
         renderRevisionQueue();
       });
+      revSearch.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && revSearch.value) {
+          revSearch.value = '';
+          currentRevisionSearch = '';
+          renderRevisionQueue();
+        }
+      });
     }
 
     const revTopic = document.getElementById('revision-topic-filter');
@@ -11426,18 +11678,24 @@
         if (e.target.checked) {
           openRatingModal(id);
         } else {
-          delete userStates[id];
-          saveUserStates();
-          renderAll();
+          // Revert checkbox visually until user confirms un-solve
+          e.target.checked = true;
+          const rowEl = e.target.closest('tr');
+          const actionsDiv = rowEl ? rowEl.querySelector('.btn-action-toggle-solve')?.parentElement : null;
+          requestUnsolveConfirmation(actionsDiv || rowEl, id, actionsDiv);
         }
       }
     });
 
-    // Rating Modal buttons
+    // Rating Modal buttons + live interval hover/focus preview
     document.querySelectorAll('.rating-btn[data-rating]').forEach(btn => {
       btn.addEventListener('click', () => {
         handleRatingSelection(btn.dataset.rating);
       });
+      btn.addEventListener('mouseenter', () => setRatingPreviewHint(btn));
+      btn.addEventListener('focus', () => setRatingPreviewHint(btn));
+      btn.addEventListener('mouseleave', () => setRatingPreviewHint(null));
+      btn.addEventListener('blur', () => setRatingPreviewHint(null));
     });
 
     // Confidence selector pills in Rating Modal
@@ -11446,10 +11704,15 @@
         const conf = parseInt(btn.dataset.confidence, 10);
         activeRatingConfidence = conf;
         updateRatingModalConfidenceUI(conf);
+        updateRatingModalIntervalPreviews();
       });
     });
 
-    document.getElementById('btn-close-rating-modal')?.addEventListener('click', closeRatingModal);
+    document.getElementById('rating-modal-hint-used')?.addEventListener('change', updateRatingModalIntervalPreviews);
+    document.getElementById('btn-close-rating-modal')?.addEventListener('click', () => closeRatingModal(false));
+    document.getElementById('srs-rating-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'srs-rating-modal') closeRatingModal(false);
+    });
     document.getElementById('btn-close-detail-modal')?.addEventListener('click', closeDetailModal);
     document.getElementById('btn-detail-close-bottom')?.addEventListener('click', closeDetailModal);
     document.getElementById('btn-detail-trigger-review')?.addEventListener('click', () => {
@@ -12518,7 +12781,10 @@
 
           const openModals = document.querySelectorAll('.modal-backdrop.open');
           if (openModals.length > 0) {
-            openModals.forEach(m => m.classList.remove('open'));
+            openModals.forEach(m => {
+              if (m.id === 'srs-rating-modal') closeRatingModal(false);
+              else m.classList.remove('open');
+            });
           }
 
           const userPill = document.getElementById('header-user-pill');
@@ -12626,7 +12892,7 @@
     // 5. Detail Tab Buttons
     document.querySelectorAll('.roadmap-detail-tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        const tab = btn.dataset.tab;
+        const tab = btn.dataset.roadmapTab;
         if (!tab) return;
         activeRoadmapDetailTab = tab;
         const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : 'dual_stream_120';
@@ -12637,6 +12903,36 @@
         }
         renderRoadmapDetail(selectedId, tab);
       });
+    });
+
+    // 5b. Mocks & Buffers Tab: Mark Buffer Day Taken / Incomplete
+    document.getElementById('roadmap-buffer-cards-container')?.addEventListener('click', (e) => {
+      const markBtn = e.target.closest('.btn-action-mark-day-done');
+      if (!markBtn || !window.RoadmapEngine) return;
+      const dayNum = parseInt(markBtn.dataset.day, 10);
+      if (isNaN(dayNum)) return;
+
+      const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : 'dual_stream_120';
+      const activeId = RoadmapEngine.getActiveRoadmapId ? RoadmapEngine.getActiveRoadmapId() : 'dual_stream_120';
+      const roadmap = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(selectedId, userStates) : null;
+      const day = roadmap && Array.isArray(roadmap.days)
+        ? roadmap.days.find(d => (d.dayNumber || d.sequenceIndex) === dayNum)
+        : null;
+      if (!day) return;
+
+      const nextDone = !day.isCompleted;
+      if (selectedId === activeId || !selectedId || selectedId === 'dual_stream_120') {
+        RoadmapEngine.editDay(dayNum, { isCompleted: nextDone });
+      } else {
+        day.isCompleted = nextDone;
+        if (Array.isArray(day.tasks)) {
+          day.tasks.forEach(t => { t.status = nextDone ? 'completed' : 'pending'; });
+        }
+        RoadmapEngine.saveRoadmap(selectedId, roadmap);
+      }
+      renderRoadmapDetail(selectedId, 'buffers');
+      renderDashboard();
+      showPlanConfirmation(nextDone ? `Day ${dayNum} buffer marked taken.` : `Day ${dayNum} buffer marked incomplete.`, !nextDone);
     });
 
     // 6. Create Roadmap Modal Triggers
@@ -12662,31 +12958,31 @@
     });
 
     document.getElementById('btn-submit-create-roadmap')?.addEventListener('click', () => {
-      const titleInput = document.getElementById('create-roadmap-title');
-      const descInput = document.getElementById('create-roadmap-description');
-      const durationSelect = document.getElementById('create-roadmap-duration');
-      const topicInput = document.getElementById('create-roadmap-focus-topic');
-      const minsInput = document.getElementById('create-roadmap-daily-mins');
+      const titleInput = document.getElementById('create-roadmap-title-input');
+      const descInput = document.getElementById('create-roadmap-desc-input');
+      const daysInput = document.getElementById('create-roadmap-days-input');
+      const topicSelect = document.getElementById('create-roadmap-topic-select');
+      const modeSelect = document.getElementById('create-roadmap-mode-select');
 
       const title = (titleInput?.value || '').trim();
       if (!title) {
-        alert('Please enter a roadmap title.');
+        showPlanConfirmation('Please enter a roadmap title.', true);
         titleInput?.focus();
         return;
       }
 
-      const totalDays = parseInt(durationSelect?.value || '60', 10);
+      const totalDays = parseInt(daysInput?.value || '60', 10);
       const desc = (descInput?.value || '').trim();
-      const focusTopic = (topicInput?.value || '').trim();
-      const dailyMinutes = parseInt(minsInput?.value || '120', 10);
+      const startingTopic = (topicSelect?.value || 'Binary Trees & BST').trim();
+      const streamMode = modeSelect?.value || 'dual_stream';
 
       if (window.RoadmapEngine && typeof RoadmapEngine.createCustomRoadmap === 'function') {
         const res = RoadmapEngine.createCustomRoadmap({
           title,
           description: desc,
           totalDays,
-          focusTopic,
-          dailyMinutes
+          startingTopic,
+          streamMode
         }, userStates);
 
         if (res && res.success) {
@@ -12698,8 +12994,9 @@
           activeRoadmapDetailTab = 'overview';
           window.location.hash = '#/roadmaps/' + res.roadmapId;
           renderRoadmapDetail(res.roadmapId, 'overview');
+          showPlanConfirmation(`Created roadmap "${title}" (${totalDays} days).`);
         } else {
-          alert('Failed to create roadmap: ' + (res?.error || 'Unknown error'));
+          showPlanConfirmation('Failed to create roadmap: ' + (res?.error || 'Unknown error'), true);
         }
       }
     });
@@ -12906,13 +13203,14 @@
     document.getElementById('btn-save-roadmap-settings')?.addEventListener('click', () => {
       const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : 'dual_stream_120';
       const roadmap = RoadmapEngine.getRoadmap(selectedId, userStates);
-      if (roadmap && roadmap.settings) {
-        const dailyMins = parseInt(document.getElementById('settings-daily-minutes')?.value || '120', 10);
-        const weeklyDays = parseInt(document.getElementById('settings-weekly-days')?.value || '5', 10);
+      if (roadmap) {
+        if (!roadmap.settings) roadmap.settings = {};
+        const dailyMins = parseInt(document.getElementById('roadmap-settings-daily-minutes')?.value || '120', 10);
+        const weeklyDays = parseInt(document.getElementById('roadmap-settings-weekly-days')?.value || '5', 10);
         roadmap.settings.dailyMinutes = dailyMins;
         roadmap.settings.weeklyStudyDays = weeklyDays;
         RoadmapEngine.saveRoadmap(selectedId, roadmap);
-        alert('Settings saved successfully!');
+        showPlanConfirmation('Roadmap track settings saved.');
       }
     });
 

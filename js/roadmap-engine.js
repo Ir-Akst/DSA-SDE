@@ -628,7 +628,11 @@
         return { success: true, trackId: 'dual_stream_120' };
       }
       if (trackId === 'pedagogical_120') {
-        this.progress.dsa120Roadmap = roadmap;
+        if (this.progress.activeTrack === 'pedagogical_120') {
+          this.progress.dsa120Roadmap = roadmap;
+        } else {
+          this.progress.pedagogical120Roadmap = roadmap;
+        }
         this.saveProgress();
         return { success: true, trackId: 'pedagogical_120' };
       }
