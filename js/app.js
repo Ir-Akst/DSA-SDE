@@ -67,8 +67,11 @@
       const nonTrainerGuestKeys = allKeys.filter(
         k => k.startsWith('algorecall_guest_') && !k.startsWith('algorecall_guest_trainer_')
       );
+      const unprefixedTrainerKeys = allKeys.filter(
+        k => k === 'algorecall_trainer_events_v2' || k.startsWith('algorecall_trainer_draft_')
+      );
 
-      if (legacyUserKeys.length === 0 && nonTrainerGuestKeys.length === 0) {
+      if (legacyUserKeys.length === 0 && nonTrainerGuestKeys.length === 0 && unprefixedTrainerKeys.length === 0) {
         localStorage.removeItem('algorecall_auth_token');
         localStorage.removeItem('algorecall_saved_username');
         return;
@@ -191,7 +194,21 @@
         localStorage.setItem(canonicalKey, JSON.stringify(mergedValue));
       });
 
-      legacyUserKeys.forEach((k) => {
+      const mergeTrainerEventsIntoGuest = (sourceKey) => {
+        const targetKey = 'algorecall_guest_trainer_events_v2';
+        const existing = safeParse(localStorage.getItem(targetKey));
+        const incoming = safeParse(localStorage.getItem(sourceKey));
+        if (!incoming) return;
+        if (typeof incoming === 'object' && !Array.isArray(incoming)) {
+          const base = (existing && typeof existing === 'object' && !Array.isArray(existing)) ? existing : {};
+          localStorage.setItem(targetKey, JSON.stringify({ ...base, ...incoming }));
+        } else if (Array.isArray(incoming) && incoming.length > 0) {
+          const baseArr = Array.isArray(existing) ? existing : [];
+          localStorage.setItem(targetKey, JSON.stringify(mergeArraysById([baseArr, incoming], (ev, i) => ev.id || `${ev.ts}_${i}`)));
+        }
+      };
+
+      [...legacyUserKeys, ...unprefixedTrainerKeys].forEach((k) => {
         const markerIdx = k.indexOf('_trainer_draft_');
         if (markerIdx !== -1) {
           const pid = k.slice(markerIdx + '_trainer_draft_'.length);
@@ -201,12 +218,7 @@
             if (val !== null) localStorage.setItem(targetKey, val);
           }
         } else if (k.endsWith('_trainer_events_v2')) {
-          const targetKey = 'algorecall_guest_trainer_events_v2';
-          const existing = safeParse(localStorage.getItem(targetKey)) || [];
-          const incoming = safeParse(localStorage.getItem(k)) || [];
-          if (Array.isArray(existing) && Array.isArray(incoming) && incoming.length > 0) {
-            localStorage.setItem(targetKey, JSON.stringify(mergeArraysById([existing, incoming], (ev, i) => ev.id || `${ev.ts}_${i}`)));
-          }
+          mergeTrainerEventsIntoGuest(k);
         }
         keysToRemove.add(k);
       });
@@ -621,8 +633,17 @@
     }
   }
 
+  function syncStatesFromRepository() {
+    const repo = window.LearnerRepository;
+    if (repo) {
+      userStates = repo.getUserStates() || {};
+      monthlyTestHistory = repo.getExamHistory() || [];
+    }
+  }
+
   // --- RENDER MASTER DISPATCHER ---
   function renderAll() {
+    syncStatesFromRepository();
     renderDashboard();
     renderProblemsTable();
     renderRevisionQueue();
@@ -636,6 +657,9 @@
     renderMockInterviewView();
     updateSidebarBadges();
     updateGamificationHeader();
+  }
+  if (typeof window !== 'undefined') {
+    window.renderAll = renderAll;
   }
 
   // --- SIDEBAR BADGES & STATS ---
@@ -4541,9 +4565,12 @@
         e.stopPropagation();
         const id = bmBtn.dataset.id;
         if (!userStates[id]) userStates[id] = { id };
-        userStates[id].isBookmarked = !userStates[id].isBookmarked;
+        const nextBookmarked = !Boolean(userStates[id].isBookmarked || userStates[id].bookmarked);
+        userStates[id].isBookmarked = nextBookmarked;
+        userStates[id].bookmarked = nextBookmarked;
         saveUserStates();
         renderProblemsTable();
+        renderDashboard();
         return;
       }
 
@@ -9430,7 +9457,8 @@
       switchSubView(destination, subtab);
     }
 
-    // Refresh views/charts if needed
+    // Refresh views/charts with latest repository state
+    syncStatesFromRepository();
     if (destination === 'dashboard' || destination === 'progress') {
       if (subtab === 'leaderboard') renderLeaderboardView();
       else if (subtab === 'roadmap') renderRoadmapView();
@@ -10073,11 +10101,26 @@
       LearnerRepository.saveMockHistory([]);
       LearnerRepository.saveExamHistory([]);
       LearnerRepository.saveFailures({});
-      LearnerRepository.saveGamification({ xp: 0, streak: 0, badges: [] });
-      LearnerRepository.saveRoadmapProgress(null);
+      LearnerRepository.removeItem(LearnerRepository.KEYS.GAMIFICATION);
+      LearnerRepository.removeItem(LearnerRepository.KEYS.ROADMAP);
+      LearnerRepository.removeItem(LearnerRepository.KEYS.INTERVENTIONS);
+      LearnerRepository.removeItem(LearnerRepository.KEYS.TRAINER_EVENTS);
+      LearnerRepository.clearActiveExamSession();
+      LearnerRepository.clearActiveMockSession();
+      LearnerRepository.clearActiveRevisionSession();
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('algorecall_roadmap_progress_v1');
+        Object.keys(localStorage).forEach((k) => {
+          if (k.startsWith('algorecall_guest_trainer_draft_')) localStorage.removeItem(k);
+        });
+      }
+      activeTestSession = null;
 
       resetModal?.classList.remove('open');
       loadData();
+      if (window.RoadmapEngine && typeof window.RoadmapEngine.initProgress === 'function') {
+        window.RoadmapEngine.initProgress();
+      }
       renderAll();
       alert('⚠️ All learner progress for this account has been cleanly reset.');
     });
@@ -13385,17 +13428,22 @@
   // --- CROSS-TAB SYNCHRONIZATION CONTROLLER ---
   function setupCrossTabSync() {
     window.addEventListener('storage', (e) => {
-      if (!e || !e.key) return;
+      if (!e) return;
+      if (!e.key) {
+        loadData();
+        if (window.RoadmapEngine) RoadmapEngine.initProgress();
+        populateTopicDropdown();
+        renderAll();
+        return;
+      }
 
       let shouldRender = false;
       let shouldUpdateTopics = false;
 
       try {
         if (e.key === STORAGE_KEYS.USER_STATES || e.key === 'algorecall_user_states_v1') {
-          if (e.newValue) {
-            userStates = JSON.parse(e.newValue);
-            shouldRender = true;
-          }
+          userStates = e.newValue ? JSON.parse(e.newValue) : {};
+          shouldRender = true;
         } else if (e.key === STORAGE_KEYS.PROBLEMS || e.key === 'algorecall_problems_v1') {
           if (e.newValue) {
             allProblems = JSON.parse(e.newValue);
@@ -13403,15 +13451,15 @@
             shouldRender = true;
           }
         } else if (e.key === STORAGE_KEYS.TEST_HISTORY || e.key === 'algorecall_monthly_test_history_v1') {
-          if (e.newValue) {
-            monthlyTestHistory = JSON.parse(e.newValue);
-            shouldRender = true;
-          }
+          monthlyTestHistory = e.newValue ? JSON.parse(e.newValue) : [];
+          shouldRender = true;
         } else if (e.key === 'algorecall_roadmap_progress_v1') {
           if (window.RoadmapEngine) {
             RoadmapEngine.initProgress();
             shouldRender = true;
           }
+        } else if (e.key === 'algorecall_mock_history_v2' || e.key === 'algorecall_failures_v2' || e.key === 'algorecall_guest_trainer_events_v2') {
+          shouldRender = true;
         } else if (e.key === 'algorecall_settings_v2') {
           if (e.newValue) {
             const settings = JSON.parse(e.newValue);
@@ -13425,6 +13473,7 @@
           }
         } else if (e.key === 'algorecall_gamification_v2') {
           updateGamificationHeader();
+          shouldRender = true;
         }
       } catch (err) {
         console.warn('Cross-tab sync error parsing storage update:', err);
