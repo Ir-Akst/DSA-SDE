@@ -33,8 +33,195 @@
   let testTimeRemainingSeconds = 0;
   let testAnswers = {}; // problemId -> { rating, scratchpad }
 
+  // Consolidate any legacy user-separated (algorecall_u_* or algorecall_guest_*)
+  // progress into unified canonical keys for a single persistent local workspace.
+  function consolidateSingleUserStorage() {
+    try {
+      if (window.LearnerRepository && typeof window.LearnerRepository.setContext === 'function') {
+        window.LearnerRepository.setContext({ type: 'guest' }, { silent: true });
+      }
+      if (typeof localStorage === 'undefined') return;
+
+      const canonicalSuffixes = [
+        'problems_v2',
+        'user_states_v2',
+        'exam_history_v2',
+        'mock_history_v2',
+        'failures_v2',
+        'gamification_v2',
+        'settings_v2',
+        'roadmap_progress_v1',
+        'interventions_v2',
+        'active_exam_session_v2',
+        'active_mock_session_v2',
+        'active_revision_session_v1'
+      ];
+
+      const allKeys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k) allKeys.push(k);
+      }
+
+      const legacyUserKeys = allKeys.filter(k => k.startsWith('algorecall_u_'));
+      const nonTrainerGuestKeys = allKeys.filter(
+        k => k.startsWith('algorecall_guest_') && !k.startsWith('algorecall_guest_trainer_')
+      );
+
+      if (legacyUserKeys.length === 0 && nonTrainerGuestKeys.length === 0) {
+        localStorage.removeItem('algorecall_auth_token');
+        localStorage.removeItem('algorecall_saved_username');
+        return;
+      }
+
+      const safeParse = (raw) => {
+        if (!raw) return null;
+        try { return JSON.parse(raw); } catch (_) { return null; }
+      };
+
+      const mergeUserStates = (list) => {
+        const merged = {};
+        list.forEach((states) => {
+          if (!states || typeof states !== 'object' || Array.isArray(states)) return;
+          Object.entries(states).forEach(([pid, nextState]) => {
+            if (!nextState || typeof nextState !== 'object') return;
+            const prev = merged[pid];
+            if (!prev) {
+              merged[pid] = { ...nextState };
+              return;
+            }
+            const prevStage = Number(prev.stage ?? prev.repetitions ?? 0);
+            const nextStage = Number(nextState.stage ?? nextState.repetitions ?? 0);
+            const prevTs = Date.parse(prev.lastReviewed || prev.solvedDate || prev.updatedAt || 0) || 0;
+            const nextTs = Date.parse(nextState.lastReviewed || nextState.solvedDate || nextState.updatedAt || 0) || 0;
+            const newer = (nextStage > prevStage || (nextStage === prevStage && nextTs >= prevTs)) ? nextState : prev;
+            const older = newer === nextState ? prev : nextState;
+            merged[pid] = {
+              ...older,
+              ...newer,
+              isBookmarked: Boolean(prev.isBookmarked || nextState.isBookmarked),
+              isWeak: Boolean(prev.isWeak || nextState.isWeak),
+              solved: Boolean(prev.solved || nextState.solved),
+              notes: (String(newer.notes || '').trim().length >= String(older.notes || '').trim().length)
+                ? (newer.notes ?? older.notes)
+                : older.notes
+            };
+          });
+        });
+        return merged;
+      };
+
+      const mergeArraysById = (list, keyFn) => {
+        const seen = new Map();
+        list.forEach((arr) => {
+          if (!Array.isArray(arr)) return;
+          arr.forEach((item, idx) => {
+            if (item == null) return;
+            const key = keyFn(item, idx);
+            if (!seen.has(key)) {
+              seen.set(key, item);
+            } else if (item && typeof item === 'object') {
+              seen.set(key, { ...seen.get(key), ...item });
+            }
+          });
+        });
+        return Array.from(seen.values());
+      };
+
+      const mergePlainObjects = (list) => list.reduce((acc, cur) => {
+        if (!cur || typeof cur !== 'object' || Array.isArray(cur)) return acc;
+        const out = { ...acc };
+        Object.entries(cur).forEach(([prop, val]) => {
+          const prevVal = out[prop];
+          if (val && typeof val === 'object' && !Array.isArray(val) &&
+              prevVal && typeof prevVal === 'object' && !Array.isArray(prevVal)) {
+            out[prop] = { ...prevVal, ...val };
+          } else if (val !== undefined && val !== null) {
+            out[prop] = val;
+          }
+        });
+        return out;
+      }, {});
+
+      const keysToRemove = new Set();
+
+      canonicalSuffixes.forEach((suffix) => {
+        const canonicalKey = `algorecall_${suffix}`;
+        const guestKey = `algorecall_guest_${suffix}`;
+        const userMatching = legacyUserKeys.filter(k => k.endsWith('_' + suffix));
+        const candidateKeys = [];
+
+        if (localStorage.getItem(canonicalKey) !== null) candidateKeys.push(canonicalKey);
+        if (localStorage.getItem(guestKey) !== null) {
+          candidateKeys.push(guestKey);
+          keysToRemove.add(guestKey);
+        }
+        userMatching.forEach((k) => {
+          candidateKeys.push(k);
+          keysToRemove.add(k);
+        });
+
+        if (candidateKeys.length === 0) return;
+        const parsedValues = candidateKeys.map(k => safeParse(localStorage.getItem(k))).filter(v => v !== null);
+        if (parsedValues.length === 0) return;
+
+        let mergedValue = parsedValues[0];
+        if (suffix === 'user_states_v2') {
+          mergedValue = mergeUserStates(parsedValues);
+        } else if (suffix === 'problems_v2') {
+          mergedValue = mergeArraysById(parsedValues, (p, i) => p.id || normalizeTitle(p.title) || `p_${i}`);
+        } else if (suffix === 'exam_history_v2' || suffix === 'mock_history_v2') {
+          mergedValue = mergeArraysById(parsedValues, (h, i) => h.id || h.date || h.timestamp || `h_${i}_${JSON.stringify(h)}`);
+        } else if (suffix === 'gamification_v2') {
+          mergedValue = parsedValues.reduce((acc, cur) => {
+            if (!cur || typeof cur !== 'object') return acc;
+            const badges = Array.from(new Set([...(acc.badges || []), ...(cur.badges || [])]));
+            return {
+              ...acc,
+              ...cur,
+              xp: Math.max(Number(acc.xp || 0), Number(cur.xp || 0)),
+              streak: Math.max(Number(acc.streak || 0), Number(cur.streak || 0)),
+              badges
+            };
+          }, {});
+        } else if (parsedValues.every(v => v && typeof v === 'object' && !Array.isArray(v))) {
+          mergedValue = mergePlainObjects(parsedValues);
+        }
+
+        localStorage.setItem(canonicalKey, JSON.stringify(mergedValue));
+      });
+
+      legacyUserKeys.forEach((k) => {
+        const markerIdx = k.indexOf('_trainer_draft_');
+        if (markerIdx !== -1) {
+          const pid = k.slice(markerIdx + '_trainer_draft_'.length);
+          const targetKey = `algorecall_guest_trainer_draft_${pid}`;
+          if (localStorage.getItem(targetKey) === null) {
+            const val = localStorage.getItem(k);
+            if (val !== null) localStorage.setItem(targetKey, val);
+          }
+        } else if (k.endsWith('_trainer_events_v2')) {
+          const targetKey = 'algorecall_guest_trainer_events_v2';
+          const existing = safeParse(localStorage.getItem(targetKey)) || [];
+          const incoming = safeParse(localStorage.getItem(k)) || [];
+          if (Array.isArray(existing) && Array.isArray(incoming) && incoming.length > 0) {
+            localStorage.setItem(targetKey, JSON.stringify(mergeArraysById([existing, incoming], (ev, i) => ev.id || `${ev.ts}_${i}`)));
+          }
+        }
+        keysToRemove.add(k);
+      });
+
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+      localStorage.removeItem('algorecall_auth_token');
+      localStorage.removeItem('algorecall_saved_username');
+    } catch (e) {
+      console.warn('[AlgoRecall] Single-user storage consolidation warning:', e);
+    }
+  }
+
   // --- INITIALIZATION ---
   function init() {
+    consolidateSingleUserStorage();
     if (window.StorageEngine) {
       StorageEngine.init();
       const settings = StorageEngine.getSettings();
@@ -1042,21 +1229,10 @@
       dateTextEl.textContent = now.toLocaleDateString('en-US', options);
     }
 
-    // 2. User Context
+    // 2. Single-user personal workspace label
     const userTextEl = document.getElementById('dash-user-name-text');
     if (userTextEl) {
-      let userName = 'Guest Learner';
-      try {
-        if (window.LearnerRepository && typeof window.LearnerRepository.getActiveContext === 'function') {
-          const ctx = window.LearnerRepository.getActiveContext();
-          if (ctx && ctx.user && ctx.user.email) {
-            userName = ctx.user.email.split('@')[0];
-          } else if (ctx && ctx.isGuest) {
-            userName = 'Guest Learner';
-          }
-        }
-      } catch (_) {}
-      userTextEl.textContent = userName;
+      userTextEl.textContent = 'Personal';
     }
 
     // 3. Roadmap & Day Resolution
@@ -9574,30 +9750,21 @@
     if (!window.StorageEngine) return;
     const s = StorageEngine.getSettings();
 
-    // Active User / Identity Badge in Settings View
-    const ctx = (window.LearnerRepository && typeof LearnerRepository.getActiveContext === 'function')
-      ? LearnerRepository.getActiveContext()
-      : { id: 'guest', isGuest: true };
-
+    // Single-User Workspace Badge in Settings View
     const userBadge = document.getElementById('settings-current-user');
     if (userBadge) {
-      userBadge.textContent = (ctx && ctx.id && ctx.id !== 'guest') ? (ctx.displayName || ctx.id) : 'Guest';
+      userBadge.textContent = 'Personal (Me)';
     }
 
     const cloudStatus = document.getElementById('settings-cloud-status');
     if (cloudStatus) {
-      if (ctx && ctx.id && ctx.id !== 'guest') {
-        cloudStatus.textContent = 'Cloud Connected';
-        cloudStatus.className = 'badge-rev-status status-mastered';
-      } else {
-        cloudStatus.textContent = 'Local (Guest)';
-        cloudStatus.className = 'badge-rev-status status-due';
-      }
+      cloudStatus.textContent = 'Persistent Local';
+      cloudStatus.className = 'badge-rev-status status-mastered';
     }
 
     const lastSync = document.getElementById('settings-last-sync-text');
     if (lastSync) {
-      lastSync.textContent = (ctx && ctx.lastSyncAt) ? new Date(ctx.lastSyncAt).toLocaleTimeString() : 'Just now';
+      lastSync.textContent = 'Local Auto-Saved';
     }
 
     // Modal elements
@@ -9868,29 +10035,6 @@
         alert('📋 Safe Sync Hash copied to clipboard!\n\nPaste this code on any device to instantly load your progress.');
       } catch (_) {
         prompt('Copy Safe Sync Hash:', code);
-      }
-    });
-
-    // Account Switcher and Sign Out to Guest
-    document.getElementById('btn-settings-switch-user')?.addEventListener('click', () => {
-      const targetUser = prompt('Enter User ID or email to switch workspace:');
-      if (!targetUser || !targetUser.trim()) return;
-      if (window.LearnerRepository && typeof LearnerRepository.switchContext === 'function') {
-        LearnerRepository.switchContext({ id: targetUser.trim(), isGuest: false });
-        loadData();
-        syncSettingsFormValues();
-        alert(`Switched to user workspace: ${targetUser.trim()}`);
-      }
-    });
-
-    document.getElementById('btn-settings-signout-guest')?.addEventListener('click', () => {
-      if (confirm('Sign out and switch to isolated Guest profile?')) {
-        if (window.LearnerRepository && typeof LearnerRepository.switchContext === 'function') {
-          LearnerRepository.switchContext({ id: 'guest', isGuest: true });
-          loadData();
-          syncSettingsFormValues();
-          alert('Signed out to Guest workspace.');
-        }
       }
     });
 
@@ -13361,80 +13505,7 @@
     });
   }
 
-  // --- AUTHENTICATION & MULTI-USER IDENTITY CONTROLLER (Stage 1 & Stage 2) ---
-  let authInitialized = false;
-  let currentAuthUserId = null;
-
-  async function handleAuthStateTransition(event, session, user) {
-    updateAuthUI(event, session, user);
-
-    const isAuthed = Boolean(user && session);
-    const repo = window.LearnerRepository;
-    const migrator = window.MigrationManager;
-
-    if (isAuthed) {
-      const newUserId = user.id;
-      if (currentAuthUserId === newUserId) {
-        return; // Already active context, avoid duplicate cycles
-      }
-      currentAuthUserId = newUserId;
-      if (repo) repo.setContext({ type: 'user', id: newUserId, email: user.email });
-
-      // 1. Always check & synchronize with Cloud Snapshot
-      if (window.CloudSyncEngine) {
-        try {
-          const syncRes = await window.CloudSyncEngine.safeSignIn(user);
-          if (currentAuthUserId !== newUserId) return;
-          if (syncRes && syncRes.success) {
-            if (syncRes.restoredFromCloud || syncRes.action === 'hydrated_newer_cloud' || syncRes.action === 'reconciled_and_committed') {
-              reloadLearnerWorkspace();
-              showPlanConfirmation('Progress successfully synchronized across your devices!');
-              return;
-            }
-          }
-        } catch (syncErr) {
-          console.warn('[AlgoRecall] Cloud sync check exception:', syncErr);
-        }
-      }
-
-      if (currentAuthUserId !== newUserId) return;
-
-      // 2. Check if user already has initialized data
-      const alreadyHasData = repo && repo.hasUserData(newUserId);
-
-      if (alreadyHasData) {
-        // User already has existing isolated data
-        if (repo) repo.setContext({ type: 'user', id: newUserId, email: user.email });
-        reloadLearnerWorkspace();
-      } else {
-        // 3. Check if legacy unclaimed progress exists
-        const legacyStats = migrator ? migrator.detectLegacyProgress() : { hasProgress: false };
-        if (legacyStats.hasProgress && !legacyStats.isClaimed) {
-          // Explicit prompt: User must confirm before assigning legacy data to their account
-          showMigrationModal(user, legacyStats);
-        } else {
-          // Brand new account with no legacy progress to claim (e.g. friend)
-          if (migrator) migrator.startFreshUser(newUserId, { email: user.email });
-          if (repo) repo.setContext({ type: 'user', id: newUserId, email: user.email });
-          reloadLearnerWorkspace();
-        }
-      }
-    } else {
-      // Guest mode transition
-      if (currentAuthUserId !== null) {
-        currentAuthUserId = null;
-        if (repo) repo.setContext({ type: 'guest' });
-        // Clean up in-memory test timer and ephemeral session
-        if (testTimerInterval) {
-          clearInterval(testTimerInterval);
-          testTimerInterval = null;
-        }
-        activeTestSession = null;
-        reloadLearnerWorkspace();
-      }
-    }
-  }
-
+  // --- SINGLE-USER LOCAL PROFILE INITIALIZATION ---
   function reloadLearnerWorkspace() {
     loadData();
     if (window.RoadmapEngine) {
@@ -13447,434 +13518,13 @@
     checkAndRestoreActiveMockSession();
   }
 
-  function showMigrationModal(user, legacyStats) {
-    const modal = document.getElementById('migration-modal');
-    if (!modal) {
-      if (window.MigrationManager) window.MigrationManager.migrateLegacyToUser(user.id, { email: user.email });
-      if (window.LearnerRepository) window.LearnerRepository.setContext({ type: 'user', id: user.id, email: user.email });
-      reloadLearnerWorkspace();
-      return;
+  function initAuth() {
+    if (window.LearnerRepository && typeof window.LearnerRepository.setContext === 'function') {
+      window.LearnerRepository.setContext({ type: 'guest' }, { silent: true });
     }
-
-    const emailEl = document.getElementById('migration-modal-user-email');
-    if (emailEl) emailEl.textContent = user.email || 'your account';
-
-    const probEl = document.getElementById('migration-stat-problems');
-    if (probEl) probEl.textContent = legacyStats.problemsPracticed || legacyStats.statesCount || 0;
-
-    const masterEl = document.getElementById('migration-stat-mastered');
-    if (masterEl) masterEl.textContent = legacyStats.masteredCount || 0;
-
-    const xpEl = document.getElementById('migration-stat-xp');
-    if (xpEl) xpEl.textContent = `${legacyStats.xp || 0} XP`;
-
-    const levelEl = document.getElementById('migration-stat-level');
-    if (levelEl) levelEl.textContent = legacyStats.level || 1;
-
-    modal.classList.add('open');
-  }
-
-  function setupMigrationModalListeners() {
-    const modal = document.getElementById('migration-modal');
-    const btnClaim = document.getElementById('btn-migration-claim');
-    const btnFresh = document.getElementById('btn-migration-fresh');
-
-    btnClaim?.addEventListener('click', async () => {
-      const user = window.AuthEngine ? window.AuthEngine.getUser() : null;
-      if (!user) {
-        modal?.classList.remove('open');
-        return;
-      }
-      btnClaim.disabled = true;
-      btnClaim.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Migrating...';
-
-      try {
-        if (window.MigrationManager) {
-          const res = window.MigrationManager.migrateLegacyToUser(user.id, { email: user.email });
-          if (!res.success && !res.alreadyMigrated) {
-            alert(`Migration failed: ${res.error}`);
-          }
-        }
-        if (window.LearnerRepository) {
-          window.LearnerRepository.setContext({ type: 'user', id: user.id, email: user.email });
-        }
-        modal?.classList.remove('open');
-        reloadLearnerWorkspace();
-        showPlanConfirmation('Progress successfully linked to your account!');
-      } catch (e) {
-        alert('Migration error: ' + e.message);
-      } finally {
-        btnClaim.disabled = false;
-        btnClaim.innerHTML = '<i class="fa-solid fa-link" style="margin-right:6px;"></i> Claim & Link Progress to Account';
-      }
-    });
-
-    btnFresh?.addEventListener('click', async () => {
-      const user = window.AuthEngine ? window.AuthEngine.getUser() : null;
-      if (!user) {
-        modal?.classList.remove('open');
-        return;
-      }
-      btnFresh.disabled = true;
-      try {
-        if (window.MigrationManager) {
-          window.MigrationManager.startFreshUser(user.id, { email: user.email });
-        }
-        if (window.LearnerRepository) {
-          window.LearnerRepository.setContext({ type: 'user', id: user.id, email: user.email });
-        }
-        modal?.classList.remove('open');
-        reloadLearnerWorkspace();
-        showPlanConfirmation('Clean account initialized!');
-      } catch (e) {
-        alert('Start fresh error: ' + e.message);
-      } finally {
-        btnFresh.disabled = false;
-      }
-    });
-  }
-
-  async function initAuth() {
-    if (authInitialized) return;
-    authInitialized = true;
-
-    setupAuthUIListeners();
-    setupMigrationModalListeners();
-
-    if (!window.AuthEngine) {
-      updateAuthUI('GUEST', null, null);
-      return;
-    }
-
-    try {
-      // Listen for all auth events without re-triggering application init
-      window.AuthEngine.onAuthStateChange((event, session, user) => {
-        handleAuthStateTransition(event, session, user);
-      });
-
-      // Initialize engine & restore any persisted session
-      const res = await window.AuthEngine.initialize();
-      handleAuthStateTransition(res.status === 'authenticated' ? 'INITIAL_SESSION' : 'GUEST', res.session, res.user);
-    } catch (err) {
-      console.warn('[AlgoRecall] Auth initialization fallback to guest:', err);
-      updateAuthUI('GUEST', null, null);
-    }
-  }
-
-  function setupAuthUIListeners() {
-    const btnHeaderAuth = document.getElementById('btn-header-auth');
-    const authModal = document.getElementById('auth-modal');
-    const btnCloseAuthModal = document.getElementById('btn-close-auth-modal');
-    const btnAuthContinueGuest = document.getElementById('btn-auth-continue-guest');
     const headerUserPill = document.getElementById('header-user-pill');
-    const authDropdown = document.getElementById('header-auth-dropdown');
-    const btnHeaderAccountDetails = document.getElementById('btn-header-account-details');
-    const btnHeaderSignout = document.getElementById('btn-header-signout');
-    const btnModalSignout = document.getElementById('btn-modal-signout');
-    const btnModalGoogleSignIn = document.getElementById('btn-modal-google-signin');
-
-    // Open Auth Modal from Header Sign-In Pill
-    btnHeaderAuth?.addEventListener('click', () => {
-      authModal?.classList.add('open');
-      loadQuickAccounts();
-      const savedUser = localStorage.getItem('algorecall_saved_username');
-      if (savedUser && usernameInput && !usernameInput.value) {
-        usernameInput.value = savedUser;
-      }
-    });
-
-    async function loadQuickAccounts() {
-      const box = document.getElementById('auth-quick-accounts-box');
-      const list = document.getElementById('auth-quick-accounts-list');
-      const countBadge = document.getElementById('auth-quick-count');
-      if (!box || !list) return;
-
-      try {
-        const res = await fetch('/api/auth/users');
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!data.success || !Array.isArray(data.users) || data.users.length === 0) {
-          box.style.display = 'none';
-          return;
-        }
-
-        if (countBadge) countBadge.textContent = `${data.users.length}/${data.maxUsers || 5}`;
-        list.innerHTML = '';
-        data.users.forEach(u => {
-          const pill = document.createElement('button');
-          pill.type = 'button';
-          pill.className = 'btn btn-sm btn-secondary';
-          pill.style.cssText = 'font-size:12px; padding:4px 10px; border-radius:20px; display:inline-flex; align-items:center; gap:6px; cursor:pointer; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:var(--text-main); transition:all 0.15s ease;';
-          pill.innerHTML = `<i class="fa-solid fa-circle-user" style="color:var(--primary); font-size:12px;"></i> <span>${escapeHtml(u.displayName || u.username)}</span>`;
-          pill.title = `Click to log in as ${u.username}`;
-          pill.addEventListener('click', () => {
-            if (usernameInput) usernameInput.value = u.username;
-            setAuthMode(false);
-            if (passwordInput) passwordInput.focus();
-          });
-          list.appendChild(pill);
-        });
-        box.style.display = 'block';
-      } catch (_) { }
-    }
-
-    // Close Auth Modal
-    btnCloseAuthModal?.addEventListener('click', () => {
-      authModal?.classList.remove('open');
-    });
-
-    btnAuthContinueGuest?.addEventListener('click', () => {
-      authModal?.classList.remove('open');
-    });
-
-    // Toggle User Account Dropdown
-    headerUserPill?.addEventListener('click', (e) => {
-      // If clicking inside the dropdown menu items, do not re-toggle pill
-      if (e.target.closest('#header-auth-dropdown')) return;
-      e.stopPropagation();
-      const isOpen = authDropdown?.classList.toggle('open');
-      headerUserPill.classList.toggle('open', isOpen);
-      headerUserPill.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-    });
-
-    // Close dropdown on outside click
-    document.addEventListener('click', (e) => {
-      if (authDropdown && authDropdown.classList.contains('open')) {
-        if (!e.target.closest('#header-user-pill') && !e.target.closest('#header-auth-dropdown')) {
-          authDropdown.classList.remove('open');
-          headerUserPill?.classList.remove('open');
-          headerUserPill?.setAttribute('aria-expanded', 'false');
-        }
-      }
-    });
-
-    // Open Account Details Modal from Dropdown
-    btnHeaderAccountDetails?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      authDropdown?.classList.remove('open');
-      headerUserPill?.classList.remove('open');
-      headerUserPill?.setAttribute('aria-expanded', 'false');
-      authModal?.classList.add('open');
-    });
-
-    // Sign Out from Dropdown or Modal
-    async function handleSignOut(e) {
-      if (e) e.stopPropagation();
-      authDropdown?.classList.remove('open');
-      headerUserPill?.classList.remove('open');
-      headerUserPill?.setAttribute('aria-expanded', 'false');
-      authModal?.classList.remove('open');
-
-      const userIdToSignOut = currentAuthUserId;
-      if (window.CloudSyncEngine && userIdToSignOut) {
-        await window.CloudSyncEngine.safeSignOut(userIdToSignOut);
-      } else if (window.AuthEngine) {
-        await window.AuthEngine.signOut();
-      }
-    }
-
-    btnHeaderSignout?.addEventListener('click', handleSignOut);
-    btnModalSignout?.addEventListener('click', handleSignOut);
-
-    // Google Sign-In Submission
-    btnModalGoogleSignIn?.addEventListener('click', async () => {
-      if (!window.AuthEngine || !window.AuthEngine.isConfigured()) {
-        const warning = document.getElementById('auth-config-warning');
-        if (warning) warning.style.display = 'block';
-        return;
-      }
-
-      const label = document.getElementById('btn-google-signin-label');
-      const originalText = label ? label.textContent : 'Sign in with Google';
-      if (btnModalGoogleSignIn) btnModalGoogleSignIn.disabled = true;
-      if (label) label.textContent = 'Connecting to Google...';
-
-      try {
-        const { error } = await window.AuthEngine.signInWithGoogle();
-        if (error) {
-          alert(`Google Sign-In Error: ${error.message || 'Authentication request failed.'}`);
-          if (btnModalGoogleSignIn) btnModalGoogleSignIn.disabled = false;
-          if (label) label.textContent = originalText;
-        }
-        // In OAuth redirect flow, browser redirects to Google.
-      } catch (err) {
-        alert(`Google Sign-In Error: ${err.message}`);
-        if (btnModalGoogleSignIn) btnModalGoogleSignIn.disabled = false;
-        if (label) label.textContent = originalText;
-      }
-    });
-
-    // Local 5-User Authentication Tabs & Form
-    let isRegisterMode = false;
-    const tabLogin = document.getElementById('tab-auth-login');
-    const tabRegister = document.getElementById('tab-auth-register');
-    const displayNameGroup = document.getElementById('auth-displayname-group');
-    const submitBtn = document.getElementById('btn-auth-credentials-submit');
-    const submitLabel = document.getElementById('auth-submit-label');
-    const credError = document.getElementById('auth-credentials-error');
-    const usernameInput = document.getElementById('auth-input-username');
-    const passwordInput = document.getElementById('auth-input-password');
-    const displayNameInput = document.getElementById('auth-input-displayname');
-    const credForm = document.getElementById('auth-credentials-form');
-
-    function setAuthMode(register) {
-      isRegisterMode = register;
-      if (credError) { credError.style.display = 'none'; credError.textContent = ''; }
-      if (register) {
-        tabRegister?.classList.remove('btn-secondary');
-        tabRegister?.classList.add('btn-primary');
-        tabLogin?.classList.remove('btn-primary');
-        tabLogin?.classList.add('btn-secondary');
-        if (displayNameGroup) displayNameGroup.style.display = 'block';
-        if (submitLabel) submitLabel.textContent = 'Create Account';
-      } else {
-        tabLogin?.classList.remove('btn-secondary');
-        tabLogin?.classList.add('btn-primary');
-        tabRegister?.classList.remove('btn-primary');
-        tabRegister?.classList.add('btn-secondary');
-        if (displayNameGroup) displayNameGroup.style.display = 'none';
-        if (submitLabel) submitLabel.textContent = 'Sign In';
-      }
-    }
-
-    tabLogin?.addEventListener('click', () => setAuthMode(false));
-    tabRegister?.addEventListener('click', () => setAuthMode(true));
-
-    async function handleCredentialSubmit(e) {
-      if (e) e.preventDefault();
-      if (credError) { credError.style.display = 'none'; credError.textContent = ''; }
-
-      const username = usernameInput?.value.trim();
-      const password = passwordInput?.value;
-      const displayName = displayNameInput?.value.trim();
-
-      if (!username || !password) {
-        if (credError) {
-          credError.textContent = 'Please enter both username and password.';
-          credError.style.display = 'block';
-        }
-        return;
-      }
-
-      if (submitBtn) submitBtn.disabled = true;
-      if (submitLabel) submitLabel.textContent = isRegisterMode ? 'Creating...' : 'Signing in...';
-
-      try {
-        let result;
-        if (isRegisterMode) {
-          result = await window.AuthEngine.signUpWithCredentials(username, password, displayName);
-        } else {
-          result = await window.AuthEngine.signInWithCredentials(username, password);
-        }
-
-        if (!result.success) {
-          if (credError) {
-            credError.textContent = result.error || 'Authentication failed.';
-            credError.style.display = 'block';
-          }
-        } else {
-          // Success! Save username if Remember Me is checked
-          const rememberMe = document.getElementById('auth-remember-me');
-          if (rememberMe && rememberMe.checked && username) {
-            localStorage.setItem('algorecall_saved_username', username);
-          } else if (rememberMe && !rememberMe.checked) {
-            localStorage.removeItem('algorecall_saved_username');
-          }
-
-          // Clear inputs and close modal
-          if (passwordInput) passwordInput.value = '';
-          if (displayNameInput) displayNameInput.value = '';
-          authModal?.classList.remove('open');
-          loadQuickAccounts();
-        }
-      } catch (err) {
-        if (credError) {
-          credError.textContent = err.message || 'An unexpected error occurred.';
-          credError.style.display = 'block';
-        }
-      } finally {
-        if (submitBtn) submitBtn.disabled = false;
-        if (submitLabel) submitLabel.textContent = isRegisterMode ? 'Create Account' : 'Sign In';
-      }
-    }
-
-    credForm?.addEventListener('submit', handleCredentialSubmit);
-    submitBtn?.addEventListener('click', handleCredentialSubmit);
-  }
-
-  function updateAuthUI(event, session, user) {
-    const btnHeaderAuth = document.getElementById('btn-header-auth');
-    const headerUserPill = document.getElementById('header-user-pill');
-    const headerUserName = document.getElementById('header-user-name');
-    const headerUserAvatar = document.getElementById('header-user-avatar');
-    const headerUserEmail = document.getElementById('header-user-email');
-    const authModalUserEmail = document.getElementById('auth-modal-user-email');
-    const authStatusMessage = document.getElementById('auth-status-message');
-    const authSigninActionBox = document.getElementById('auth-signin-action-box');
-    const authAccountDetails = document.getElementById('auth-account-details');
-    const authConfigWarning = document.getElementById('auth-config-warning');
-    const btnModalGoogleSignIn = document.getElementById('btn-modal-google-signin');
-
-    const isAuthed = Boolean(user && session);
-    const isConfigured = window.AuthEngine ? window.AuthEngine.isConfigured() : false;
-
-    if (isAuthed) {
-      // Authenticated State
-      if (btnHeaderAuth) btnHeaderAuth.style.display = 'none';
-      if (headerUserPill) headerUserPill.style.display = 'inline-flex';
-
-      const email = user.email || 'learner@example.com';
-      const meta = user.user_metadata || {};
-      const fullName = meta.full_name || meta.name || meta.user_name || email.split('@')[0];
-      const avatarUrl = meta.avatar_url || meta.picture || null;
-
-      // Safe text injection
-      if (headerUserName) headerUserName.textContent = fullName;
-      if (headerUserEmail) headerUserEmail.textContent = email;
-      if (authModalUserEmail) authModalUserEmail.textContent = email;
-
-      // Safe avatar rendering
-      if (headerUserAvatar) {
-        if (avatarUrl && typeof avatarUrl === 'string' && (avatarUrl.startsWith('https://') || avatarUrl.startsWith('http://'))) {
-          headerUserAvatar.innerHTML = '';
-          const img = document.createElement('img');
-          img.src = avatarUrl;
-          img.alt = fullName;
-          img.onerror = () => {
-            headerUserAvatar.textContent = (fullName.charAt(0) || 'U').toUpperCase();
-          };
-          headerUserAvatar.appendChild(img);
-        } else {
-          headerUserAvatar.textContent = (fullName.charAt(0) || 'U').toUpperCase();
-        }
-      }
-
-      if (authStatusMessage) {
-        authStatusMessage.innerHTML = `You are signed in as <strong>${escapeHtml(fullName)}</strong>. Your learning progress is synced directly with your account.`;
-      }
-
-      if (authSigninActionBox) authSigninActionBox.style.display = 'none';
-      if (authAccountDetails) authAccountDetails.style.display = 'flex';
-      if (authConfigWarning) authConfigWarning.style.display = 'none';
-
-    } else {
-      // Guest / Unauthenticated State
-      if (btnHeaderAuth) btnHeaderAuth.style.display = 'inline-flex';
-      if (headerUserPill) {
-        headerUserPill.style.display = 'none';
-        headerUserPill.classList.remove('open');
-        headerUserPill.setAttribute('aria-expanded', 'false');
-      }
-      const authDropdown = document.getElementById('header-auth-dropdown');
-      if (authDropdown) authDropdown.classList.remove('open');
-
-      if (authStatusMessage) {
-        authStatusMessage.innerHTML = `You are currently preparing in <strong>Guest Mode</strong>. All problems, ratings, and SRS retention intervals are safely preserved in this browser.`;
-      }
-
-      if (authSigninActionBox) authSigninActionBox.style.display = 'flex';
-      if (authAccountDetails) authAccountDetails.style.display = 'none';
-      if (authConfigWarning) authConfigWarning.style.display = 'none';
+    if (headerUserPill) {
+      headerUserPill.style.display = 'inline-flex';
     }
   }
 

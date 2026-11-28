@@ -147,40 +147,12 @@
                 id="header-unsolved-count">0</strong> Unsolved</span>
           </div>
 
-          <!-- Authentication Status & Action Container (5-User Team Auth) -->
+          <!-- Single-User Local Profile Pill -->
           <div class="header-auth-container" id="header-auth-container">
-            <!-- Guest State: Clean Sign In Pill -->
-            <button type="button" class="header-auth-btn-guest" id="btn-header-auth"
-              aria-label="Sign in or view account" title="Sign in">
-              <i class="fa-solid fa-circle-user header-auth-icon" aria-hidden="true"></i>
-              <span class="auth-btn-text" id="header-auth-label">Sign in</span>
-            </button>
-
-            <!-- Authenticated State (Hidden when guest): User Profile Pill -->
-            <div class="header-user-pill" id="header-user-pill" style="display:none;" tabindex="0" role="button"
-              aria-haspopup="true" aria-expanded="false" aria-label="User Account Menu">
-              <div class="header-user-avatar" id="header-user-avatar" aria-hidden="true">U</div>
-              <span class="header-user-name" id="header-user-name">Learner</span>
-              <i class="fa-solid fa-chevron-down header-user-caret" aria-hidden="true"></i>
-
-              <!-- Account Dropdown Menu -->
-              <div class="header-auth-dropdown" id="header-auth-dropdown" role="menu" aria-label="Account Options">
-                <div class="header-auth-dropdown-header">
-                  <div class="header-auth-dropdown-email" id="header-user-email">learner@example.com</div>
-                  <div class="header-auth-dropdown-badge">
-                    <i class="fa-solid fa-circle-check"></i> Active Account
-                  </div>
-                </div>
-                <div class="header-auth-dropdown-divider"></div>
-                <button type="button" class="header-auth-dropdown-item" id="btn-header-account-details" role="menuitem">
-                  <i class="fa-solid fa-user-shield"></i>
-                  <span>Account & Auth Status</span>
-                </button>
-                <button type="button" class="header-auth-dropdown-item signout" id="btn-header-signout" role="menuitem">
-                  <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                  <span>Sign out</span>
-                </button>
-              </div>
+            <div class="header-user-pill" id="header-user-pill" style="display:inline-flex; cursor:default;"
+              title="Single local workspace — progress saved persistently in browser storage" aria-label="Personal Local Profile">
+              <div class="header-user-avatar" id="header-user-avatar" aria-hidden="true">Me</div>
+              <span class="header-user-name" id="header-user-name">Personal</span>
             </div>
           </div>
 
@@ -211,7 +183,7 @@
             <div class="dash-header-right">
               <!-- Hidden metadata elements for test contracts -->
               <span class="dash-date-pill" id="dash-current-date-text" style="display: none;"><i class="fa-regular fa-calendar"></i> <span id="dash-date-string">Tuesday, Nov 3, 2026</span></span>
-              <span class="dash-user-pill" id="dash-user-name" style="display: none;"><i class="fa-solid fa-circle-user"></i> <span id="dash-user-name-text">Guest Learner</span></span>
+              <span class="dash-user-pill" id="dash-user-name" style="display: none;"><i class="fa-solid fa-circle-user"></i> <span id="dash-user-name-text">Personal</span></span>
 
               <button type="button" class="btn btn-secondary btn-open-roadmap" id="btn-dash-open-roadmap" title="Open active roadmap">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i> <span>Open active roadmap</span>
@@ -3558,13 +3530,13 @@
           <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
             <div style="display:flex; align-items:center; gap:6px; font-size:12.5px; background:var(--bg-elevated); padding:6px 12px; border-radius:var(--radius-md); border:1px solid var(--border-color);">
               <i class="fa-solid fa-user-circle" style="color:var(--primary);"></i>
-              <span style="color:var(--text-dim);">User:</span>
-              <strong id="settings-current-user" style="color:var(--text-main);">Guest</strong>
+              <span style="color:var(--text-dim);">Workspace:</span>
+              <strong id="settings-current-user" style="color:var(--text-main);">Personal (Me)</strong>
             </div>
             <div style="display:flex; align-items:center; gap:6px; font-size:12.5px; background:var(--bg-elevated); padding:6px 12px; border-radius:var(--radius-md); border:1px solid var(--border-color);">
-              <i class="fa-solid fa-cloud" style="color:var(--secondary);"></i>
-              <span style="color:var(--text-dim);">Cloud:</span>
-              <span id="settings-cloud-status" class="badge-rev-status status-mastered">Synced (Local)</span>
+              <i class="fa-solid fa-database" style="color:var(--secondary);"></i>
+              <span style="color:var(--text-dim);">Storage:</span>
+              <span id="settings-cloud-status" class="badge-rev-status status-mastered">Persistent Local</span>
             </div>
             <div style="font-size:11.5px; color:var(--text-dim);" id="settings-last-sync-wrap">
               Last synced: <span id="settings-last-sync-text">Just now</span>
@@ -3877,13 +3849,13 @@
             </div>
           </div>
 
-          <!-- Card 4: Account & Data Integrity (Preserves btn-settings-export-backup, btn-settings-restore-trigger, btn-settings-copy-sync) -->
+          <!-- Card 4: Data Integrity & Backups (Preserves btn-settings-export-backup, btn-settings-restore-trigger, btn-settings-copy-sync) -->
           <div class="settings-card" id="card-settings-account">
             <div class="settings-card-header">
               <i class="fa-solid fa-shield-halved" style="color:var(--primary);"></i>
               <div>
-                <h3>Account &amp; Data Integrity</h3>
-                <p>Manage identity, export sanitized backups, safely switch accounts, or reset data.</p>
+                <h3>Personal Data &amp; Backups</h3>
+                <p>Unified persistent storage for your workspace. Export backups or reset saved data.</p>
               </div>
             </div>
 
@@ -3904,15 +3876,9 @@
               </button>
             </div>
 
-            <!-- Account Switch & Guest Controls -->
+            <!-- Reset Controls -->
             <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; padding-top:12px; border-top:1px solid var(--border-subtle);">
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-settings-switch-user">
-                <i class="fa-solid fa-user-plus"></i> Switch Account...
-              </button>
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-settings-signout-guest">
-                <i class="fa-solid fa-right-from-bracket"></i> Sign Out to Guest
-              </button>
-              <button type="button" class="btn btn-danger btn-sm" id="btn-settings-reset-open" style="margin-left:auto;">
+              <button type="button" class="btn btn-danger btn-sm" id="btn-settings-reset-open">
                 <i class="fa-solid fa-triangle-exclamation"></i> Reset Learner Data...
               </button>
             </div>
@@ -5175,145 +5141,6 @@
             <button class="rating-btn failed" data-test-rating="failed">âš ï¸ Failed / Blank</button>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- ================= MODAL: AUTHENTICATION & IDENTITY (Stage 1) ================= -->
-  <div class="modal-backdrop" id="auth-modal">
-    <div class="modal-box" style="max-width: 520px;">
-      <div class="modal-header">
-        <div style="display:flex; align-items:center; gap:12px;">
-          <div class="modal-icon-badge"
-            style="width:36px; height:36px; border-radius:var(--radius-md); background:rgba(139, 124, 255, 0.15); color:var(--primary); display:flex; align-items:center; justify-content:center; font-size:16px;">
-            <i class="fa-solid fa-user-shield"></i>
-          </div>
-          <div>
-            <h3 style="font-size:16px; font-weight:700; margin:0;" id="auth-modal-title">AlgoRecall Account</h3>
-            <span style="font-size:12px; color:var(--text-dim);">Team & Personal Learning Account</span>
-          </div>
-        </div>
-        <button type="button" class="modal-close" id="btn-close-auth-modal" aria-label="Close dialog">&times;</button>
-      </div>
-
-      <div style="display:flex; flex-direction:column; gap:16px; margin-top:8px;">
-        <!-- Status Banner -->
-        <div class="auth-status-banner" id="auth-status-banner">
-          <i class="fa-solid fa-circle-info auth-status-icon"></i>
-          <div class="auth-status-content" id="auth-status-message">
-            You are currently preparing in <strong>Guest Mode</strong>. All problems, ratings, and SRS retention
-            intervals are safely preserved in this browser.
-          </div>
-        </div>
-
-        <!-- Guest / Sign-In Action Area -->
-        <div id="auth-signin-action-box" style="display:flex; flex-direction:column; gap:14px;">
-          <!-- Mode Tabs -->
-          <div
-            style="display:flex; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:3px; gap:4px;">
-            <button type="button" id="tab-auth-login" class="btn btn-sm btn-primary"
-              style="flex:1; padding:7px 12px; font-weight:600;">Sign In</button>
-            <button type="button" id="tab-auth-register" class="btn btn-sm btn-secondary"
-              style="flex:1; padding:7px 12px; font-weight:600;">Create Account (Max 5)</button>
-          </div>
-
-          <!-- Quick Account Switcher (for registered team accounts) -->
-          <div id="auth-quick-accounts-box"
-            style="display:none; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:10px 12px;">
-            <div
-              style="font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-dim); margin-bottom:6px; font-weight:700; display:flex; align-items:center; justify-content:space-between;">
-              <span><i class="fa-solid fa-users" style="color:var(--primary); margin-right:5px;"></i> Quick Select
-                Account:</span>
-              <span id="auth-quick-count" style="font-size:10px; color:var(--text-dim);">0/5</span>
-            </div>
-            <div id="auth-quick-accounts-list" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
-          </div>
-
-          <!-- Credentials Form -->
-          <form id="auth-credentials-form" onsubmit="return false;"
-            style="display:flex; flex-direction:column; gap:12px;">
-            <div>
-              <label for="auth-input-username"
-                style="display:block; font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:5px;">Username</label>
-              <input type="text" id="auth-input-username" autocomplete="username" placeholder="e.g. learner1"
-                style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:var(--radius-md); background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-main); font-size:13px;">
-            </div>
-
-            <div id="auth-displayname-group" style="display:none;">
-              <label for="auth-input-displayname"
-                style="display:block; font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:5px;">Display
-                Name</label>
-              <input type="text" id="auth-input-displayname" autocomplete="name" placeholder="e.g. Alex"
-                style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:var(--radius-md); background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-main); font-size:13px;">
-            </div>
-
-            <div>
-              <label for="auth-input-password"
-                style="display:block; font-size:12px; font-weight:600; color:var(--text-muted); margin-bottom:5px;">Password</label>
-              <input type="password" id="auth-input-password" autocomplete="current-password" placeholder="••••••••"
-                style="width:100%; box-sizing:border-box; padding:9px 12px; border-radius:var(--radius-md); background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-main); font-size:13px;">
-            </div>
-
-            <div style="display:flex; align-items:center; justify-content:space-between; margin-top:-2px;">
-              <label
-                style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); cursor:pointer;"
-                title="Stay signed in across browser restarts and device reloads">
-                <input type="checkbox" id="auth-remember-me" checked
-                  style="accent-color:var(--primary); cursor:pointer;">
-                <span>Remember me (stay signed in)</span>
-              </label>
-            </div>
-
-            <div id="auth-credentials-error"
-              style="display:none; padding:10px 12px; border-radius:var(--radius-md); background:var(--error-light); border:1px solid var(--error-border); color:var(--error); font-size:12px; line-height:1.4;">
-            </div>
-
-            <button type="submit" class="btn btn-primary" id="btn-auth-credentials-submit"
-              style="width:100%; min-height:42px; font-size:14px; font-weight:600; margin-top:4px;">
-              <i class="fa-solid fa-arrow-right-to-bracket" style="margin-right:6px;"></i> <span
-                id="auth-submit-label">Sign In</span>
-            </button>
-          </form>
-
-        </div>
-
-        <!-- Authenticated Profile Details Area -->
-        <div id="auth-account-details" style="display:none; flex-direction:column; gap:12px;">
-          <div
-            style="background:rgba(255, 255, 255, 0.03); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:14px; display:flex; flex-direction:column; gap:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px;">
-              <span style="color:var(--text-muted);">Authentication Status</span>
-              <span class="auth-status-badge authenticated"
-                style="display:inline-flex; align-items:center; gap:5px; color:#34d399; font-weight:700;">
-                <i class="fa-solid fa-circle-check"></i> Authenticated
-              </span>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px;">
-              <span style="color:var(--text-muted);">Signed in as</span>
-              <span id="auth-modal-user-email"
-                style="color:var(--text-main); font-weight:600; font-family:'JetBrains Mono', monospace; font-size:12px;">-</span>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px;">
-              <span style="color:var(--text-muted);">Session Persistence</span>
-              <span style="color:var(--primary); font-weight:600;">Active Session</span>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:12.5px;">
-              <span style="color:var(--text-muted);">Data Storage</span>
-              <span style="color:var(--text-muted);">Local-First Browser Engine</span>
-            </div>
-          </div>
-          <button type="button" class="btn btn-secondary auth-modal-signout-btn" id="btn-modal-signout"
-            style="width:100%; min-height:40px;">
-            <i class="fa-solid fa-arrow-right-from-bracket" style="margin-right:6px;"></i> Sign out
-          </button>
-        </div>
-      </div>
-
-      <div
-        style="display:flex; justify-content:space-between; align-items:center; margin-top:18px; border-top:1px solid var(--border-color); padding-top:12px;">
-        <span style="font-size:11.5px; color:var(--text-dim);">5-User Embedded Team Store</span>
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-auth-continue-guest">Continue as Guest</button>
       </div>
     </div>
   </div>

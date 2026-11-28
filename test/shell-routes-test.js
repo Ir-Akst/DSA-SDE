@@ -30,10 +30,10 @@ expectedNavItems.forEach(item => {
   console.log(`✓ Sidebar item "${item.label}" verified (${item.route})`);
 });
 
-// Shared Topbar
+// Shared Topbar (single-user personal workspace; multi-user login pill removed)
 assert.ok(html.includes('id="global-search-input"'), 'Missing search input #global-search-input in topbar');
-assert.ok(html.includes('id="btn-header-auth"'), 'Missing guest auth pill #btn-header-auth in topbar');
-assert.ok(html.includes('id="header-user-pill"'), 'Missing user profile pill #header-user-pill in topbar');
+assert.ok(!html.includes('id="btn-header-auth"'), 'Multi-user Sign-in pill #btn-header-auth should not be present in single-user mode');
+assert.ok(html.includes('id="header-user-pill"'), 'Missing single-user profile pill #header-user-pill in topbar');
 assert.ok(html.includes('id="btn-mobile-menu-toggle"'), 'Missing mobile menu toggle #btn-mobile-menu-toggle in topbar');
 console.log('✓ Shared topbar entry points verified (Search, User Profile, Mobile Toggle)');
 
