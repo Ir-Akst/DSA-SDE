@@ -3346,6 +3346,45 @@
     },
 
     /**
+     * Mark a day's assigned tasks complete and advance Today's Plan to the next uncompleted non-buffer day.
+     */
+    completeDayAndAdvance(dayNumber, userStates = {}) {
+      if (!this.progress) this.initProgress();
+      const roadmap = this.get120DayRoadmap(userStates);
+      if (!roadmap || !Array.isArray(roadmap.days) || roadmap.days.length === 0) {
+        return { success: false, message: 'Active roadmap not found.' };
+      }
+
+      const targetNum = dayNumber || 1;
+      const dayIdx = roadmap.days.findIndex(d => (d.sequenceIndex || d.dayNumber) === targetNum);
+      if (dayIdx === -1) {
+        return { success: false, message: `Day ${targetNum} not found in roadmap.` };
+      }
+
+      const activeDay = roadmap.days[dayIdx];
+      activeDay._isCompleted = true;
+      if (Array.isArray(activeDay.tasks)) {
+        activeDay.tasks.forEach(t => {
+          if (t.status !== 'skipped') t.status = 'completed';
+        });
+      }
+
+      const nextDay = roadmap.days.slice(dayIdx + 1).find(d =>
+        d.dayType !== 'buffer' &&
+        (d.tasks || []).some(t => t.status !== 'completed' && t.status !== 'skipped')
+      ) || null;
+
+      this.saveProgress();
+
+      return {
+        success: true,
+        completedDay: targetNum,
+        nextDayNumber: nextDay ? (nextDay.sequenceIndex || nextDay.dayNumber) : null,
+        nextTopic: nextDay?.tasks?.find(t => t.stream === 'current_learning')?.topicId || ''
+      };
+    },
+
+    /**
      * Get learner-selected current learning topic with intelligent initial fallback
      */
     getCurrentLearningTopic(allProblems = [], userStates = {}) {

@@ -1243,6 +1243,61 @@
   let dashRevisionSearch = '';
   let dashActiveNotesProblemId = null;
   let _dashListenersWired = false;
+  let activeSolveTimer = null; // { problemId, title, startedAt }
+  let _solveTimerInterval = null;
+
+  function formatTimerDuration(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    const mm = String(mins).padStart(2, '0');
+    const ss = String(secs).padStart(2, '0');
+    return hrs > 0 ? `${hrs}:${mm}:${ss}` : `${mm}:${ss}`;
+  }
+
+  function updateSolveTimerPill() {
+    const pill = document.getElementById('dash-active-timer-pill');
+    const txt = document.getElementById('dash-active-timer-text');
+    if (!pill || !txt) return;
+    if (!activeSolveTimer) {
+      pill.style.display = 'none';
+      return;
+    }
+    const elapsed = formatTimerDuration(Date.now() - activeSolveTimer.startedAt);
+    const shortTitle = activeSolveTimer.title.length > 26
+      ? activeSolveTimer.title.slice(0, 24) + '...'
+      : activeSolveTimer.title;
+    txt.textContent = `Solving ${shortTitle} · ${elapsed}`;
+    pill.style.display = 'inline-flex';
+  }
+
+  function stopSolveTimer() {
+    if (_solveTimerInterval) {
+      clearInterval(_solveTimerInterval);
+      _solveTimerInterval = null;
+    }
+    activeSolveTimer = null;
+    updateSolveTimerPill();
+  }
+
+  function startSolveTimer(problemId) {
+    if (!problemId) return;
+    const prob = allProblems.find(p => p.id === problemId);
+    if (!prob) return;
+    if (activeSolveTimer && activeSolveTimer.problemId === problemId) {
+      updateSolveTimerPill();
+      return;
+    }
+    if (_solveTimerInterval) clearInterval(_solveTimerInterval);
+    activeSolveTimer = {
+      problemId,
+      title: prob.title || problemId,
+      startedAt: Date.now()
+    };
+    updateSolveTimerPill();
+    _solveTimerInterval = setInterval(updateSolveTimerPill, 1000);
+  }
 
   function renderDashboardProductivity() {
     // 1. Current Date
@@ -1428,6 +1483,16 @@
     const celebBanner = document.getElementById('day-completed-celebration-banner');
     if (celebBanner) {
       celebBanner.style.display = (totalCompleted === totalAssigned && totalAssigned > 0) ? 'flex' : 'none';
+      const btnAdvance = document.getElementById('btn-dash-advance-day');
+      if (btnAdvance) {
+        btnAdvance.dataset.dayNumber = String(dayNumber);
+        const spanEl = btnAdvance.querySelector('span');
+        if (spanEl) {
+          spanEl.textContent = dayNumber < totalDays
+            ? `Complete Day ${dayNumber} & Advance`
+            : `Finish Day ${dayNumber}`;
+        }
+      }
     }
     const bufferCard = document.getElementById('day-buffer-empty-card');
     if (bufferCard) {
@@ -1687,6 +1752,30 @@
     const directUrl = (p.url && p.url.startsWith('http')) ? p.url : null;
     const patternSubtitle = p.pattern || p.subtopic || p.topic || 'General';
 
+    let srsStatusHtml = '';
+    if (isSolved && st) {
+      const todayStr = (window.SRSEngine && typeof SRSEngine.getLocalDateString === 'function')
+        ? SRSEngine.getLocalDateString(new Date())
+        : new Date().toISOString().slice(0, 10);
+      if (st.isMastered) {
+        srsStatusHtml += `<span class="badge-srs-mastered" style="font-size:10.5px; padding:1px 7px; border-radius:4px;">Mastered</span>`;
+      } else if (st.nextReviewDate) {
+        if (st.nextReviewDate < todayStr) {
+          srsStatusHtml += `<span class="badge-srs-overdue" style="font-size:10.5px; padding:1px 7px; border-radius:4px;">Overdue</span>`;
+        } else if (st.nextReviewDate === todayStr) {
+          srsStatusHtml += `<span class="badge-srs-due" style="font-size:10.5px; padding:1px 7px; border-radius:4px;">Due today</span>`;
+        } else {
+          const dNext = new Date(st.nextReviewDate + 'T00:00:00');
+          const dToday = new Date(todayStr + 'T00:00:00');
+          const diffDays = Math.max(1, Math.round((dNext - dToday) / 86400000));
+          srsStatusHtml += `<span class="badge-srs-upcoming" style="font-size:10.5px; padding:1px 7px; border-radius:4px;" title="Next review: ${escapeHtml(st.nextReviewDate)}">Revise in ${diffDays}d</span>`;
+        }
+      }
+      if (st.confidence) {
+        srsStatusHtml += `<span style="font-size:10.5px; color:#fbbf24; background:rgba(251,191,36,0.1); border:1px solid rgba(251,191,36,0.22); padding:1px 6px; border-radius:4px;">★ ${st.confidence}/5</span>`;
+      }
+    }
+
     return `
       <div class="dash-problem-row ${isSolved ? 'solved' : ''}" data-id="${p.id}" id="dash-row-${p.id}">
         <div class="prob-cell-main">
@@ -1703,6 +1792,7 @@
               </a>
               ${directUrl ? `<a href="${directUrl}" target="_blank" rel="noopener noreferrer" class="prob-open-icon btn-prob-open" data-id="${p.id}" title="Open problem external URL"><i class="fa-solid fa-arrow-up-right-from-square sr-only"></i><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a>` : `<span class="prob-open-icon btn-prob-open disabled" data-id="${p.id}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></span>`}
               ${isUpNext ? '<span class="badge-up-next">UP NEXT</span>' : ''}
+              ${srsStatusHtml}
               <span class="badge badge-prob-id sr-only">${p.id}</span>
             </div>
             <div class="prob-subtext">${escapeHtml(patternSubtitle)}</div>
@@ -1779,6 +1869,7 @@
     if (queue.length === 0) {
       emptyStateEl.style.display = 'flex';
       queueListEl.style.display = 'none';
+      queueListEl.innerHTML = '';
     } else {
       emptyStateEl.style.display = 'none';
       queueListEl.style.display = 'flex';
@@ -1803,36 +1894,51 @@
         const directUrl = (p.url && p.url.startsWith('http')) ? p.url : null;
 
         return `
-          <div class="dash-problem-row due-row" data-id="${p.id}" id="dash-rev-row-${p.id}">
-            <div class="dash-prob-left">
-              <div class="dash-prob-info">
-                <div class="dash-prob-title-row">
-                  ${dueBadge}
-                  <a href="${directUrl || '#'}" target="_blank" rel="noopener noreferrer" class="dash-problem-title ${!directUrl ? 'url-disabled' : ''}">
-                    ${p.title} <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                  </a>
-                  <span class="badge badge-prob-id">${p.id}</span>
-                  <span class="badge-diff-${(p.difficulty || 'medium').toLowerCase()}">${p.difficulty || 'Medium'}</span>
-                  ${confBadge}
-                  ${ratingBadge}
-                </div>
-                <div class="dash-prob-tags">
-                  <span class="badge badge-topic" style="background:rgba(255,255,255,0.05); color:#94a3b8; font-size:11px; padding:2px 7px; border-radius:4px;">${p.topic || 'General'}</span>
-                  ${p.pattern ? `<span class="badge badge-pattern" style="font-size:11px; padding:2px 7px; border-radius:4px;">${p.pattern}</span>` : ''}
-                </div>
+          <div class="dash-problem-row due-row" data-id="${p.id}" id="dash-rev-row-${p.id}" style="display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 16px; border-radius:8px; border:1px solid rgba(255,255,255,0.07); background:#121723;">
+            <div class="dash-prob-left" style="display:flex; flex-direction:column; gap:5px; min-width:0; flex:1;">
+              <div class="dash-prob-title-row" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                ${dueBadge}
+                <a href="${directUrl || '#'}" target="_blank" rel="noopener noreferrer" class="dash-problem-title ${!directUrl ? 'url-disabled' : ''}" data-id="${p.id}">
+                  ${escapeHtml(p.title)} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px; opacity:0.7;"></i>
+                </a>
+                <span class="badge-diff-${(p.difficulty || 'medium').toLowerCase()}">${p.difficulty || 'Medium'}</span>
+                ${confBadge}
+                ${ratingBadge}
+              </div>
+              <div class="dash-prob-tags" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="badge badge-topic" style="background:rgba(255,255,255,0.05); color:#94a3b8; font-size:11px; padding:2px 7px; border-radius:4px;">${escapeHtml(p.topic || 'General')}</span>
+                ${p.pattern ? `<span class="badge badge-pattern" style="font-size:11px; padding:2px 7px; border-radius:4px;">${escapeHtml(p.pattern)}</span>` : ''}
               </div>
             </div>
-            <div class="dash-prob-actions">
+            <div class="dash-prob-actions" style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
               <button type="button" class="btn btn-sm btn-primary btn-rev-row-revise" data-id="${p.id}" title="Launch Spaced Recall Session">
                 <i class="fa-solid fa-rotate"></i> <span>Revise</span>
               </button>
-              <a href="${directUrl || '#'}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary btn-rev-row-open ${!directUrl ? 'disabled' : ''}" data-id="${p.id}" title="Open Problem URL">
+              <a href="${directUrl || '#'}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-secondary btn-rev-row-open ${!directUrl ? 'disabled' : ''}" data-id="${p.id}" title="Open Problem URL">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i> <span>Open</span>
               </a>
             </div>
           </div>
         `;
       }).join('');
+    }
+
+    const revCardTitle = document.getElementById('dash-rev-card-title');
+    const revCardDesc = document.getElementById('dash-rev-card-desc');
+    if (revCardTitle && revCardDesc) {
+      if (queue.length > 0) {
+        const suffix = queue.length === 1 ? '' : 's';
+        revCardTitle.textContent = dashRevisionFilter === 'today'
+          ? `${queue.length} problem${suffix} due specifically today`
+          : `${queue.length} problem${suffix} due for spaced revision`;
+        revCardDesc.textContent = `Start an active recall session or click Revise on any item below.${queue.length > 10 ? ` Showing top 10 of ${queue.length}.` : ''}`;
+      } else if (dashRevisionFilter === 'today' && (revMetrics.overdueCount || 0) > 0) {
+        revCardTitle.textContent = 'No revisions due today';
+        revCardDesc.textContent = `${revMetrics.overdueCount} overdue revision${revMetrics.overdueCount === 1 ? '' : 's'} hidden while "Due today only" is checked.`;
+      } else {
+        revCardTitle.textContent = 'No revisions due today';
+        revCardDesc.textContent = 'Your spaced repetition schedules are up to date.';
+      }
     }
   }
 
@@ -1887,6 +1993,7 @@
             setTimeout(() => { rowEl.style.boxShadow = ''; }, 3000);
           }
           if (prob && prob.url && prob.url.startsWith('http')) {
+            startSolveTimer(prob.id);
             window.open(prob.url, '_blank', 'noopener,noreferrer');
           }
         } else {
@@ -2163,10 +2270,49 @@
       });
     });
 
+    // Revision Queue: Due Today Only toggle + Day Advance + Timer stop + Link auto-timer
+    const dueTodayChk = document.getElementById('chk-dash-rev-due-today');
+    if (dueTodayChk) {
+      dueTodayChk.addEventListener('change', (e) => {
+        dashRevisionFilter = e.target.checked ? 'today' : 'all';
+        let revMetrics = { overdueCount: 0, dueTodayCount: 0, totalDue: 0 };
+        if (window.RevisionSessionController && typeof window.RevisionSessionController.getRevisionMetrics === 'function') {
+          const raw = window.RevisionSessionController.getRevisionMetrics(allProblems, userStates);
+          const totalDue = (typeof raw.dueNowCount === 'number') ? raw.dueNowCount : ((raw.overdueCount || 0) + (raw.dueTodayCount || 0));
+          revMetrics = Object.assign({}, raw, { totalDue });
+        }
+        renderDashboardRevisionQueue(revMetrics);
+      });
+    }
+
+    document.getElementById('btn-dash-stop-timer')?.addEventListener('click', stopSolveTimer);
+
+    document.getElementById('btn-dash-advance-day')?.addEventListener('click', (e) => {
+      if (!window.RoadmapEngine || typeof RoadmapEngine.completeDayAndAdvance !== 'function') return;
+      const dayNum = parseInt(e.currentTarget.dataset.dayNumber, 10) || 1;
+      const res = RoadmapEngine.completeDayAndAdvance(dayNum, userStates);
+      if (res && res.success) {
+        renderAll();
+        if (res.nextDayNumber) {
+          showPlanConfirmation(`Day ${res.completedDay} completed! Advanced to Day ${res.nextDayNumber}${res.nextTopic ? ` (${res.nextTopic})` : ''}.`);
+        } else {
+          showPlanConfirmation(`Day ${res.completedDay} completed! Congratulations on finishing the scheduled days!`);
+        }
+      }
+    });
+
     // Delegated Clicks in Day-wise Workspace & Revision Queue
     const workspaceContainer = document.getElementById('minimal-daily-workspace');
     if (workspaceContainer) {
       workspaceContainer.addEventListener('click', (e) => {
+        // 0. Start active solve timer when opening an unsolved/assigned problem externally
+        const openLink = e.target.closest('.dash-problem-title, .btn-prob-open, .btn-rev-row-open');
+        if (openLink && !openLink.classList.contains('url-disabled') && !openLink.classList.contains('disabled')) {
+          const row = openLink.closest('.dash-problem-row');
+          const linkId = openLink.dataset.id || row?.dataset.id;
+          if (linkId) startSolveTimer(linkId);
+        }
+
         // 1. Solve Checkbox Click
         const checkBtn = e.target.closest('.btn-prob-check');
         if (checkBtn) {
@@ -2442,6 +2588,7 @@
           setTimeout(() => { rowEl.style.boxShadow = ''; }, 3000);
         }
         if (nextProb.url && nextProb.url.startsWith('http')) {
+          startSolveTimer(nextProb.id);
           window.open(nextProb.url, '_blank', 'noopener,noreferrer');
         }
       } else {
@@ -6204,11 +6351,18 @@
     document.getElementById('modal-rating-subtitle').textContent = `${p.topic} • ${p.difficulty} • ${p.pattern || ''}`;
     document.getElementById('rating-modal-notes').value = '';
 
-    // Reset Hint Used checkbox & Time Spent
+    // Reset Hint Used checkbox & Time Spent (auto-fill from solve timer when active)
     const hintCheck = document.getElementById('rating-modal-hint-used');
     if (hintCheck) hintCheck.checked = false;
     const timeInput = document.getElementById('rating-modal-time-spent');
-    if (timeInput) timeInput.value = (p.difficulty === 'Easy' ? 12 : (p.difficulty === 'Hard' ? 35 : 20));
+    if (timeInput) {
+      if (activeSolveTimer && activeSolveTimer.problemId === problemId) {
+        const elapsedMins = Math.max(1, Math.round((Date.now() - activeSolveTimer.startedAt) / 60000));
+        timeInput.value = elapsedMins;
+      } else {
+        timeInput.value = (p.difficulty === 'Easy' ? 12 : (p.difficulty === 'Hard' ? 35 : 20));
+      }
+    }
 
     // Struggle Mode applies to re-reviews, hide on first solve
     const failureSection = document.getElementById('rating-modal-failure-section');
@@ -6296,6 +6450,9 @@
       updateGamificationHeader();
     }
 
+    if (activeSolveTimer && activeSolveTimer.problemId === problemId) {
+      stopSolveTimer();
+    }
     closeRatingModal(true);
     renderAll();
 

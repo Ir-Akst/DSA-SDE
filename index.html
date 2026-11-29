@@ -251,6 +251,11 @@
                   <i class="fa-regular fa-clock"></i>
                   <span id="dash-workload-planned">~140m planned</span> · <span id="dash-workload-remaining">~140m remaining</span>
                 </div>
+                <div class="dash-solve-timer-pill" id="dash-active-timer-pill" style="display:none; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; font-size:12px; font-weight:600;">
+                  <i class="fa-solid fa-stopwatch"></i>
+                  <span id="dash-active-timer-text">Solving · 00:00</span>
+                  <button type="button" id="btn-dash-stop-timer" title="Reset solve timer" aria-label="Reset solve timer" style="background:none; border:none; color:inherit; cursor:pointer; padding:0 2px; font-size:13px; line-height:1;">&times;</button>
+                </div>
               </div>
             </div>
 
@@ -299,6 +304,9 @@
               <div class="celebration-title">Day Completed!</div>
               <div class="celebration-text" id="celebration-banner-text">Great work! All scheduled learning problems for today have been solved. Your next roadmap day is ready whenever you want to advance.</div>
             </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-dash-advance-day" style="margin-left:auto; flex-shrink:0; white-space:nowrap;">
+              <span>Advance to Next Day</span> <i class="fa-solid fa-arrow-right"></i>
+            </button>
           </div>
 
           <!-- Buffer / Rest Day Empty State (Conditional) -->
@@ -476,6 +484,9 @@
               </div>
             </div>
 
+            <!-- Dashboard Due Revisions Queue List (Visible when items are due) -->
+            <div id="dash-revision-queue-list" style="display:none; flex-direction:column; gap:8px; margin-top:12px;"></div>
+
             <!-- Hidden revision toolbar and empty state for test assertions -->
             <div class="sr-only" style="display: none;">
               <div id="dash-revision-toolbar">
@@ -488,7 +499,6 @@
                 <span>All Caught Up!</span>
                 <button type="button" id="btn-dash-empty-rev-center">Open Center</button>
               </div>
-              <div id="dash-revision-queue-list"></div>
             </div>
           </section>
           <!-- Quick Notes Modal -->
