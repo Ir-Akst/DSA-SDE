@@ -355,7 +355,12 @@
                 </div>
               </div>
 
-              <div class="toolbar-right-group">
+              <div class="toolbar-right-group" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <button type="button" class="btn-stream-refresh" id="btn-dash-refresh-solved"
+                  title="Remove solved questions from Stream A &amp; Stream B and load new unsolved problems">
+                  <i class="fa-solid fa-arrows-rotate"></i>
+                  <span id="dash-refresh-solved-label">Refresh solved</span>
+                </button>
                 <label class="toggle-hide-completed-label">
                   <input type="checkbox" id="chk-dash-show-completed">
                   <span>Hide completed</span>

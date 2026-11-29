@@ -1565,6 +1565,17 @@
     const elCountWeak = document.getElementById('dash-filter-count-weak');
     if (elCountWeak) elCountWeak.textContent = weakCount;
 
+    const btnRefreshSolved = document.getElementById('btn-dash-refresh-solved');
+    const lblRefreshSolved = document.getElementById('dash-refresh-solved-label');
+    if (lblRefreshSolved) {
+      lblRefreshSolved.textContent = completedCount > 0 ? `Refresh solved (${completedCount})` : 'Refresh solved';
+    }
+    if (btnRefreshSolved) {
+      btnRefreshSolved.title = completedCount > 0
+        ? `Remove ${completedCount} solved problem(s) from Stream A & Stream B and load new unsolved problems`
+        : 'Solve at least one problem in Stream A or Stream B to swap it for a new unsolved problem';
+    }
+
     // Filter predicate
     const matchesFilter = (p, streamName) => {
       if (!p) return false;
@@ -2101,6 +2112,23 @@
         });
 
         renderDashboardProductivity();
+      });
+    }
+
+    // Problem Toolbar: Single Refresh Button for Stream A & Stream B
+    const btnRefreshSolved = document.getElementById('btn-dash-refresh-solved');
+    if (btnRefreshSolved) {
+      btnRefreshSolved.addEventListener('click', () => {
+        if (!window.RoadmapEngine || typeof RoadmapEngine.refreshTodayDualStreams !== 'function') return;
+        const res = RoadmapEngine.refreshTodayDualStreams(allProblems, userStates);
+        if (!res || !res.success) {
+          showPlanConfirmation((res && res.message) || 'Nothing to refresh right now.', true);
+          return;
+        }
+        renderAll();
+        showPlanConfirmation(
+          `Refreshed both streams: removed ${res.removedCount} solved question${res.removedCount === 1 ? '' : 's'} and loaded ${res.addedCount} new unsolved question${res.addedCount === 1 ? '' : 's'} (Stream A +${res.addedStreamA}, Stream B +${res.addedStreamB}).`
+        );
       });
     }
 

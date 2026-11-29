@@ -3151,6 +3151,201 @@
     },
 
     /**
+     * Refresh both Stream A (Learning) and Stream B (Revision) in Today's Authoritative Plan:
+     * removes solved problems from today's active day and replaces them with new unsolved problems.
+     */
+    refreshTodayDualStreams(allProblems = [], userStates = {}, options = {}) {
+      if (!this.progress) this.initProgress();
+      userStates = userStates || {};
+      const todayPlan = this.getTodayAuthoritativePlan(allProblems, userStates, options);
+      const roadmap = this.get120DayRoadmap(userStates);
+      if (!todayPlan || !roadmap || !Array.isArray(roadmap.days) || roadmap.days.length === 0) {
+        return { success: false, message: 'Active daily roadmap plan not found.' };
+      }
+
+      const dayNum = todayPlan.dayNumber || 1;
+      const activeDay = roadmap.days.find(d => (d.sequenceIndex || d.dayNumber) === dayNum) || roadmap.days[0];
+      if (!activeDay) {
+        return { success: false, message: 'Active roadmap day not found.' };
+      }
+
+      const SRSEngineRef = (typeof window !== 'undefined' && window.SRSEngine) ||
+                           (typeof global !== 'undefined' && global.SRSEngine) ||
+                           (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
+
+      const canonTopic = (t) => {
+        const s = SRSEngineRef && typeof SRSEngineRef.canonicalizeTopic === 'function'
+          ? SRSEngineRef.canonicalizeTopic(t || '')
+          : (t || '');
+        return String(s).trim().toLowerCase();
+      };
+
+      const isSolved = (id) => {
+        const st = userStates[id];
+        return Boolean(st && (st.lastReviewed || st.solved));
+      };
+
+      const streamAIds = Array.isArray(todayPlan.streamA?.problemIds) ? [...todayPlan.streamA.problemIds] : [];
+      const streamBIds = Array.isArray(todayPlan.streamB?.problemIds) ? [...todayPlan.streamB.problemIds] : [];
+
+      const preservedA = streamAIds.filter(id => !isSolved(id));
+      const solvedA = streamAIds.filter(isSolved);
+      const preservedB = streamBIds.filter(id => !isSolved(id));
+      const solvedB = streamBIds.filter(isSolved);
+
+      if (solvedA.length === 0 && solvedB.length === 0) {
+        return {
+          success: false,
+          noSolved: true,
+          message: 'No solved problems in Stream A or Stream B to refresh yet.'
+        };
+      }
+
+      const usedIds = new Set([
+        ...streamAIds,
+        ...streamBIds,
+        ...((todayPlan.streamC?.dueProblems || []).map(p => p && p.id).filter(Boolean))
+      ]);
+
+      const diffRank = { Easy: 1, Medium: 2, Hard: 3 };
+      const pickReplacements = (topicName, subtopicName, neededCount) => {
+        if (neededCount <= 0 || !Array.isArray(allProblems) || allProblems.length === 0) return [];
+        const targetCanon = canonTopic(topicName);
+        const subNorm = String(subtopicName || '').trim().toLowerCase();
+
+        const eligiblePool = allProblems.filter(p => p && p.id && !usedIds.has(p.id) && !isSolved(p.id));
+        const sameTopic = eligiblePool.filter(p => {
+          const pc = canonTopic(p.topic);
+          return pc === targetCanon || (targetCanon && (pc.includes(targetCanon) || targetCanon.includes(pc)));
+        });
+
+        const scoreAndSort = (list) => [...list].sort((a, b) => {
+          const aSub = subNorm && String(a.subtopic || '').toLowerCase() === subNorm ? 0 : 1;
+          const bSub = subNorm && String(b.subtopic || '').toLowerCase() === subNorm ? 0 : 1;
+          if (aSub !== bSub) return aSub - bSub;
+          const stA = userStates[a.id];
+          const stB = userStates[b.id];
+          const aRetry = (stA && (stA.lastRating === 'failed' || stA.hintsUsed)) ? 0 : 1;
+          const bRetry = (stB && (stB.lastRating === 'failed' || stB.hintsUsed)) ? 0 : 1;
+          if (aRetry !== bRetry) return aRetry - bRetry;
+          const dA = diffRank[a.difficulty] || 2;
+          const dB = diffRank[b.difficulty] || 2;
+          if (dA !== dB) return dA - dB;
+          return String(a.id).localeCompare(String(b.id));
+        });
+
+        const ordered = scoreAndSort(sameTopic);
+        // Only fall back beyond the stream topic if all same-topic problems are already solved
+        if (ordered.length < neededCount) {
+          const sameIds = new Set(ordered.map(p => p.id));
+          const otherTopics = scoreAndSort(eligiblePool.filter(p => !sameIds.has(p.id)));
+          ordered.push(...otherTopics);
+        }
+
+        const picked = ordered.slice(0, neededCount).map(p => p.id);
+        picked.forEach(id => usedIds.add(id));
+        return picked;
+      };
+
+      const streamATopic = todayPlan.streamA?.topic || 'Binary Trees & BST';
+      const streamBTopic = todayPlan.streamB?.topic || 'Arrays & Hashing';
+
+      const replA = pickReplacements(streamATopic, todayPlan.streamA?.subtopic, solvedA.length);
+      const replB = pickReplacements(streamBTopic, todayPlan.streamB?.subtopic, solvedB.length);
+
+      if (replA.length === 0 && replB.length === 0) {
+        return {
+          success: false,
+          noCandidates: true,
+          message: 'All unsolved problems in the catalog have already been completed!'
+        };
+      }
+
+      if (!Array.isArray(activeDay.tasks)) activeDay.tasks = [];
+
+      let addedStreamA = 0;
+      let removedStreamA = 0;
+      if (solvedA.length > 0 && replA.length > 0) {
+        let streamATask = activeDay.tasks.find(t => t.stream === 'current_learning');
+        if (!streamATask) {
+          streamATask = {
+            taskId: `task_${dayNum}_learn`,
+            stream: 'current_learning',
+            topicId: streamATopic,
+            subtopicId: todayPlan.streamA?.subtopic || streamATopic,
+            objectives: todayPlan.streamA?.objectives || '',
+            problemIds: [],
+            targetCount: 0,
+            estimatedMinutes: 60,
+            priority: 'high',
+            required: true,
+            prerequisites: [],
+            status: 'pending'
+          };
+          activeDay.tasks.unshift(streamATask);
+        }
+        streamATask.problemIds = [...preservedA, ...replA];
+        streamATask.targetCount = streamATask.problemIds.length;
+        streamATask.status = streamATask.problemIds.length > 0 ? 'pending' : 'completed';
+        addedStreamA = replA.length;
+        removedStreamA = solvedA.length;
+      }
+
+      let addedStreamB = 0;
+      let removedStreamB = 0;
+      if (solvedB.length > 0 && replB.length > 0) {
+        let streamBTask = activeDay.tasks.find(t => t.stream === 'foundation_revision');
+        if (!streamBTask) {
+          streamBTask = {
+            taskId: `task_${dayNum}_revise`,
+            stream: 'foundation_revision',
+            topicId: streamBTopic,
+            subtopicId: todayPlan.streamB?.subtopic || `Revision: ${streamBTopic}`,
+            objectives: todayPlan.streamB?.objectives || '',
+            problemIds: [],
+            targetCount: 0,
+            estimatedMinutes: 35,
+            priority: 'normal',
+            required: false,
+            prerequisites: [],
+            status: 'pending'
+          };
+          activeDay.tasks.push(streamBTask);
+        } else {
+          streamBTask.topicId = streamBTopic;
+          if (todayPlan.streamB?.subtopic) streamBTask.subtopicId = todayPlan.streamB.subtopic;
+        }
+        streamBTask.problemIds = [...preservedB, ...replB];
+        streamBTask.targetCount = streamBTask.problemIds.length;
+        streamBTask.status = streamBTask.problemIds.length > 0 ? 'pending' : 'completed';
+        streamBTask._manuallyEdited = true;
+        addedStreamB = replB.length;
+        removedStreamB = solvedB.length;
+      }
+
+      delete activeDay._isCompleted;
+      if (this.progress.skippedTasks) {
+        [...(removedStreamA ? solvedA : []), ...(removedStreamB ? solvedB : [])].forEach(id => {
+          delete this.progress.skippedTasks[id];
+        });
+      }
+
+      this.saveProgress();
+
+      return {
+        success: true,
+        dayNumber: dayNum,
+        removedStreamA,
+        removedStreamB,
+        removedCount: removedStreamA + removedStreamB,
+        addedStreamA,
+        addedStreamB,
+        addedCount: addedStreamA + addedStreamB,
+        preservedCount: preservedA.length + preservedB.length
+      };
+    },
+
+    /**
      * Get learner-selected current learning topic with intelligent initial fallback
      */
     getCurrentLearningTopic(allProblems = [], userStates = {}) {
