@@ -3703,36 +3703,31 @@
               <table class="leitner-intervals-table">
                 <thead>
                   <tr>
-                    <th>Stage</th>
-                    <th>Interval</th>
-                    <th>Review Rating Consequence</th>
+                    <th>Difficulty / Rating</th>
+                    <th>Base Cycle (Stage 1)</th>
+                    <th>Progression &amp; Consequence</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td><strong>Stage 1</strong></td>
+                    <td><strong><span style="color:var(--error);">Blank / Failed (Again)</span></strong></td>
                     <td>1 Day</td>
-                    <td><span style="color:var(--error); font-weight:600;">Again</span> resets to Stage 1. <span style="color:var(--success); font-weight:600;">Good</span> advances to Stage 2.</td>
+                    <td>Resets to Stage 1 for next-day reattempt until independently recalled.</td>
                   </tr>
                   <tr>
-                    <td><strong>Stage 2</strong></td>
+                    <td><strong><span style="color:#f43f5e;">Hard / Challenging</span></strong></td>
                     <td>3 Days</td>
-                    <td><span style="color:var(--warning); font-weight:600;">Hard</span> adds +1d delay. <span style="color:var(--success); font-weight:600;">Good</span> advances to Stage 3.</td>
+                    <td>Tight spacing cycle: 3 &rarr; 7 &rarr; 15 &rarr; 30 &rarr; 60 days across stages.</td>
                   </tr>
                   <tr>
-                    <td><strong>Stage 3</strong></td>
+                    <td><strong><span style="color:var(--warning);">Medium / Moderate</span></strong></td>
+                    <td>5 Days</td>
+                    <td>Balanced spacing cycle: 5 &rarr; 12 &rarr; 25 &rarr; 50 &rarr; 100 days across stages.</td>
+                  </tr>
+                  <tr>
+                    <td><strong><span style="color:var(--success);">Simple / Easy</span></strong></td>
                     <td>7 Days</td>
-                    <td><span style="color:var(--secondary); font-weight:600;">Good</span> advances to Stage 4. Consistent recall builds topic mastery.</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Stage 4</strong></td>
-                    <td>14 Days</td>
-                    <td>Bi-weekly consolidation check. High retention confidence.</td>
-                  </tr>
-                  <tr>
-                    <td><strong>Stage 5</strong></td>
-                    <td>30 Days</td>
-                    <td><span style="color:var(--success); font-weight:600;">Mastered</span> state. Long-term memory consolidation achieved.</td>
+                    <td>Standard fast-track cycle: 7 &rarr; 21 &rarr; 60 &rarr; 120 &rarr; 240 days to Mastery.</td>
                   </tr>
                 </tbody>
               </table>
@@ -4108,21 +4103,21 @@
           <span class="rating-btn-title" style="color:#f59e0b;"><i class="fa-solid fa-face-meh"></i> Medium /
             Moderate</span>
           <span class="rating-btn-desc">Solved with minor struggle / recalled core pattern.</span>
-          <span class="rating-btn-interval">+3 Days Interval (Stage +1)</span>
+          <span class="rating-btn-interval">+5 Days Interval (Stage +1)</span>
         </button>
 
         <button class="rating-btn hard" data-rating="hard">
           <span class="rating-btn-title" style="color:#f43f5e;"><i class="fa-solid fa-face-frown"></i> Hard /
             Challenging</span>
           <span class="rating-btn-desc">Needed hints or struggled with edge cases & DP transitions.</span>
-          <span class="rating-btn-interval">+1 Day (Tomorrow)</span>
+          <span class="rating-btn-interval">+3 Days Interval (Stage +1)</span>
         </button>
 
         <button class="rating-btn failed" data-rating="failed">
           <span class="rating-btn-title" style="color:#ef4444;"><i class="fa-solid fa-face-dizzy"></i> Blank /
             Failed</span>
           <span class="rating-btn-desc">Could not solve; had to look up full editorial.</span>
-          <span class="rating-btn-interval">Reset to Stage 1 (Review Tomorrow)</span>
+          <span class="rating-btn-interval">Reset Stage 1 (+1 Day / Tomorrow)</span>
         </button>
       </div>
 
@@ -6036,17 +6031,17 @@
             <button type="button" class="btn-recall-choice choice-hard" data-recall-rating="hard">
               <span class="choice-key">Hard</span>
               <span class="choice-sub">Struggled / heavy hints needed</span>
-              <span class="choice-interval">+1-3d</span>
+              <span class="choice-interval">+3d cycle</span>
             </button>
             <button type="button" class="btn-recall-choice choice-good" data-recall-rating="good">
               <span class="choice-key">Good</span>
               <span class="choice-sub">Correct approach with effort</span>
-              <span class="choice-interval">Normal SM-2</span>
+              <span class="choice-interval">+5d cycle</span>
             </button>
             <button type="button" class="btn-recall-choice choice-easy" data-recall-rating="easy">
               <span class="choice-key">Easy</span>
               <span class="choice-sub">Instant optimal recall</span>
-              <span class="choice-interval">Accelerated</span>
+              <span class="choice-interval">+7d cycle</span>
             </button>
           </div>
         </div>

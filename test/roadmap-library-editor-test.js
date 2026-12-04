@@ -56,7 +56,7 @@ it('1.1: Default active roadmap is dual_stream_120 with Day 1 Binary Trees & BST
   const d1 = roadmap.days[0];
   const streamA = d1.streams?.current_learning || d1.tasks.find(t => t.stream === 'current_learning');
   assert.strictEqual(streamA.topic, 'Binary Trees & BST', 'Day 1 Stream A topic must be Binary Trees & BST');
-  assert.strictEqual(streamA.subtopic, 'Binary tree node structure & DFS traversals', 'Day 1 subtopic must match curriculum');
+  assert.strictEqual(streamA.subtopic, curriculumData.getStreamADay(1).subtopic, 'Day 1 subtopic must match curriculum');
 });
 
 it('1.2: Catalog returns all standard roadmaps with accurate properties', () => {
@@ -255,6 +255,54 @@ it('4.1: Unconditional upgrade of legacy Day 1 Basics & Math to Trees & BST', ()
   const streamA = d1.streams?.current_learning || d1.tasks.find(t => t.stream === 'current_learning');
   assert.strictEqual(streamA.topic, 'Binary Trees & BST', 'Day 1 Stream A must be upgraded to Binary Trees & BST');
   assert.notStrictEqual(streamA.topic, 'Basics & Math', 'Day 1 must not remain Basics & Math');
+});
+
+console.log('\n[SECTION 5] Problem-List Solve Compaction & Topic Order Preservation');
+
+it('5.1: Solving Day 1 Dashboard item keeps it on Day 1 despite Phase 6 repeats', () => {
+  mockStorage = {};
+  RoadmapEngine.initProgress();
+  const userStates = {
+    'prob-197-maximum-depth-of-binary-tree': { solved: true, lastReviewed: '2026-12-04T08:00:00Z', intervalDays: 7 }
+  };
+  RoadmapEngine.syncProblemListSolve(null, userStates, { syncAllPending: false });
+  const rm = RoadmapEngine.get120DayRoadmap(userStates);
+  assert.strictEqual(rm.days[0].streams.current_learning.problemIds.includes('prob-197-maximum-depth-of-binary-tree'), true, 'Day 1 Dashboard item must remain on Day 1');
+  assert.strictEqual((rm.problemListCompletedIds || []).includes('prob-197-maximum-depth-of-binary-tree'), false, 'Phase 6 repeat must not hijack active Day 1 solve');
+});
+
+it('5.2: Problem-List solves move to Completed, shift unsolved tasks forward, keep topic order, and restore on unsolve', () => {
+  mockStorage = {};
+  RoadmapEngine.initProgress();
+  const initialRm = RoadmapEngine.get120DayRoadmap({});
+  const day1BeforeLen = initialRm.days[0].streams.current_learning.problemIds.length;
+  const day19TopicBefore = initialRm.days[18].streams.current_learning.topic;
+
+  const userStates = {
+    'prob-196-invert-binary-tree': { solved: true, lastReviewed: '2026-12-04T08:00:00Z', intervalDays: 7 },
+    'prob-199-balanced-binary-tree': { solved: true, lastReviewed: '2026-12-04T08:05:00Z', intervalDays: 7 }
+  };
+  RoadmapEngine.syncProblemListSolve('prob-196-invert-binary-tree', userStates);
+  RoadmapEngine.syncProblemListSolve('prob-199-balanced-binary-tree', userStates);
+
+  const rmAfter = RoadmapEngine.get120DayRoadmap(userStates);
+  const d1After = rmAfter.days[0].streams.current_learning.problemIds;
+  const d2After = rmAfter.days[1].streams.current_learning.problemIds;
+  assert.strictEqual(d1After.includes('prob-196-invert-binary-tree'), false, 'Solved Day 1 item must leave pending Day 1');
+  assert.strictEqual(d1After.includes('prob-198-diameter-of-binary-tree'), true, 'Unsolved Day 2 item prob-198 must shift into Day 1');
+  assert.strictEqual(d1After.length, day1BeforeLen, 'Day 1 slot capacity remains filled after shifting');
+  assert.strictEqual(d2After.includes('prob-201-symmetric-tree'), true, 'Unsolved prob-201 moves to top of Day 2');
+  assert.strictEqual(d2After.includes('prob-401-iterative-preorder-traversal'), true, 'Day 3 prob-401 shifts forward into Day 2');
+  assert.strictEqual(rmAfter.days[0].streams.current_learning.topic, 'Binary Trees & BST', 'Day 1 topic remains fixed');
+  assert.strictEqual(rmAfter.days[18].streams.current_learning.topic, day19TopicBefore, 'Later topic schedule order stays fixed');
+  assert.strictEqual(rmAfter.problemListCompletedIds.includes('prob-196-invert-binary-tree'), true);
+  assert.strictEqual(rmAfter.problemListCompletedIds.includes('prob-199-balanced-binary-tree'), true);
+
+  delete userStates['prob-196-invert-binary-tree'];
+  RoadmapEngine.unsyncProblemListSolve('prob-196-invert-binary-tree', userStates, 'Binary Trees & BST');
+  const rmRestored = RoadmapEngine.get120DayRoadmap(userStates);
+  assert.strictEqual(rmRestored.days[0].streams.current_learning.problemIds.includes('prob-196-invert-binary-tree'), true, 'Unsolving restores item back into Day 1 pending');
+  assert.strictEqual(rmRestored.problemListCompletedIds.includes('prob-196-invert-binary-tree'), false, 'Unsolved item removed from Completed pool');
 });
 
 console.log('\n========================================');

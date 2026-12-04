@@ -122,15 +122,15 @@ async function asyncTest(name, fn) {
   // --- CATEGORY 3: Canonical Day 1 Curriculum & Learning State ---
   console.log('\n[CATEGORY 3] Canonical Day 1 Dual-Stream Curriculum');
 
-  test('3.1: Canonical new-learner Day 1 Stream A assigns Binary Trees & BST (prob-404, prob-202, prob-203, prob-204)', () => {
+  test('3.1: Canonical new-learner Day 1 Stream A assigns Binary Trees & BST (prob-197, prob-196, prob-200, prob-202)', () => {
     RoadmapEngine.initProgress();
     const d1 = RoadmapEngine.progress.dsa120Roadmap.days[0];
     assert.strictEqual(d1.streams.current_learning.topic, 'Binary Trees & BST');
     const pIds = d1.streams.current_learning.problemIds;
-    assert.ok(pIds.some(id => id.startsWith('prob-404')), 'Day 1 must contain prob-404');
+    assert.ok(pIds.some(id => id.startsWith('prob-197')), 'Day 1 must contain prob-197');
+    assert.ok(pIds.some(id => id.startsWith('prob-196')), 'Day 1 must contain prob-196');
+    assert.ok(pIds.some(id => id.startsWith('prob-200')), 'Day 1 must contain prob-200');
     assert.ok(pIds.some(id => id.startsWith('prob-202')), 'Day 1 must contain prob-202');
-    assert.ok(pIds.some(id => id.startsWith('prob-203')), 'Day 1 must contain prob-203');
-    assert.ok(pIds.some(id => id.startsWith('prob-204')), 'Day 1 must contain prob-204');
   });
 
   test('3.2: Canonical new-learner Day 1 Stream B assigns Arrays & Hashing (prob-21, prob-22)', () => {
@@ -143,7 +143,7 @@ async function asyncTest(name, fn) {
   });
 
   test('3.3: All assigned Day 1 problems have valid HTTPS external URLs and verified catalog entries', () => {
-    const requiredPrefixes = ['prob-404', 'prob-202', 'prob-203', 'prob-204', 'prob-21', 'prob-22'];
+    const requiredPrefixes = ['prob-197', 'prob-196', 'prob-200', 'prob-202', 'prob-21', 'prob-22'];
     requiredPrefixes.forEach(prefix => {
       const p = allProblems.find(x => x.id && x.id.startsWith(prefix));
       assert.ok(p, `Catalog problem starting with ${prefix} must exist`);

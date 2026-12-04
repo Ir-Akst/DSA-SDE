@@ -14,10 +14,11 @@
 
   const SRSEngine = {
     // Leitner Fallback Interval Matrix in Days: [Stage 1, Stage 2, Stage 3, Stage 4, Stage 5]
+    // Distinct base cycles per difficulty rating: failed=1d, hard=3d, medium=5d, simple=7d
     INTERVAL_MATRIX: {
       simple: [7, 21, 60, 120, 240],
-      medium: [3, 7, 21, 45, 90],
-      hard:   [1, 3, 7, 18, 40],
+      medium: [5, 12, 25, 50, 100],
+      hard:   [3, 7, 15, 30, 60],
       failed: [1, 1, 1, 1, 1] // Reset trigger
     },
 

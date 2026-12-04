@@ -11,7 +11,7 @@
     try {
       if (typeof localStorage !== 'undefined') return localStorage;
       if (typeof global !== 'undefined' && global.localStorage) return global.localStorage;
-    } catch (_) {}
+    } catch (_) { }
     return null;
   };
 
@@ -19,7 +19,7 @@
     try {
       if (typeof window !== 'undefined' && window.LearnerRepository) return window.LearnerRepository;
       if (typeof require !== 'undefined') return require('./learner-repository');
-    } catch (_) {}
+    } catch (_) { }
     return null;
   };
 
@@ -28,7 +28,7 @@
       if (typeof window !== 'undefined' && window.Roadmap120Engine) return window.Roadmap120Engine;
       if (typeof global !== 'undefined' && global.Roadmap120Engine) return global.Roadmap120Engine;
       if (typeof require !== 'undefined') return require('./roadmap-120-engine');
-    } catch (_) {}
+    } catch (_) { }
     return null;
   };
 
@@ -119,6 +119,8 @@
               this.progress.dsa120Roadmap = r120.generateBaselineTemplate(this.progress.userStates || {}, { track: 'dual_stream_120' });
               this.saveProgress();
             }
+          } else if (r120 && typeof r120.syncCurriculumQuestionOrder === 'function' && r120.syncCurriculumQuestionOrder(this.progress)) {
+            this.saveProgress();
           }
         }
       } catch (e) {
@@ -906,8 +908,8 @@
     generateMultiTopicMixedProblems(allProblems, selectedTopics = [], options = {}, userStates = null) {
       if (!selectedTopics || selectedTopics.length === 0) return [];
       const diffPref = options.difficulty || 'balanced';
-      const targetCount = options.count && options.count !== 'auto' 
-        ? parseInt(options.count, 10) 
+      const targetCount = options.count && options.count !== 'auto'
+        ? parseInt(options.count, 10)
         : (selectedTopics.length <= 2 ? 3 : Math.min(4, selectedTopics.length));
 
       const selected = [];
@@ -2376,8 +2378,8 @@
         }
       }
       const SRSEngineRef = (typeof window !== 'undefined' && window.SRSEngine) ||
-                           (typeof global !== 'undefined' && global.SRSEngine) ||
-                           (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
+        (typeof global !== 'undefined' && global.SRSEngine) ||
+        (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
       const canon = SRSEngineRef ? SRSEngineRef.canonicalizeTopic(trimmed) : trimmed;
       if (this.CANONICAL_TOPICS.includes(canon)) {
         return canon;
@@ -2444,13 +2446,13 @@
         const d = new Date(state.lastReviewed);
         if (isNaN(d.getTime())) return false;
         return d.getFullYear() === now.getFullYear() &&
-               d.getMonth() === now.getMonth() &&
-               d.getDate() === now.getDate();
+          d.getMonth() === now.getMonth() &&
+          d.getDate() === now.getDate();
       };
 
       const SRSEngineRef = (typeof window !== 'undefined' && window.SRSEngine) ||
-                           (typeof global !== 'undefined' && global.SRSEngine) ||
-                           (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
+        (typeof global !== 'undefined' && global.SRSEngine) ||
+        (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
 
       if (streamName === 'learn') {
         const learningTopic = options.learningTopic || this.getCurrentLearningTopic(allProblems, userStates);
@@ -2785,8 +2787,8 @@
 
       // Canonical stream name normalization
       const normStream = (streamName === 'topicRevise' || streamName === 'topicRevision') ? 'topicRevision'
-                       : (streamName === 'spacedRevise' || streamName === 'spacedRevision') ? 'spacedRevision'
-                       : 'learn';
+        : (streamName === 'spacedRevise' || streamName === 'spacedRevision') ? 'spacedRevision'
+          : 'learn';
 
       let streamIds = [];
       let streamTopic = '';
@@ -2806,13 +2808,13 @@
         const d = new Date(state.lastReviewed);
         if (isNaN(d.getTime())) return false;
         return d.getFullYear() === now.getFullYear() &&
-               d.getMonth() === now.getMonth() &&
-               d.getDate() === now.getDate();
+          d.getMonth() === now.getMonth() &&
+          d.getDate() === now.getDate();
       };
 
       const SRSEngineRef = (typeof window !== 'undefined' && window.SRSEngine) ||
-                           (typeof global !== 'undefined' && global.SRSEngine) ||
-                           (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
+        (typeof global !== 'undefined' && global.SRSEngine) ||
+        (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
 
       // Identify marked vs unmarked in target stream
       const markedIds = [];
@@ -3170,8 +3172,8 @@
       }
 
       const SRSEngineRef = (typeof window !== 'undefined' && window.SRSEngine) ||
-                           (typeof global !== 'undefined' && global.SRSEngine) ||
-                           (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
+        (typeof global !== 'undefined' && global.SRSEngine) ||
+        (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
 
       const canonTopic = (t) => {
         const s = SRSEngineRef && typeof SRSEngineRef.canonicalizeTopic === 'function'
@@ -3231,6 +3233,9 @@
           const dA = diffRank[a.difficulty] || 2;
           const dB = diffRank[b.difficulty] || 2;
           if (dA !== dB) return dA - dB;
+          const oiA = typeof a.orderIndex === 'number' ? a.orderIndex : Number.MAX_SAFE_INTEGER;
+          const oiB = typeof b.orderIndex === 'number' ? b.orderIndex : Number.MAX_SAFE_INTEGER;
+          if (oiA !== oiB) return oiA - oiB;
           return String(a.id).localeCompare(String(b.id));
         });
 
@@ -3287,6 +3292,9 @@
         streamATask.problemIds = [...preservedA, ...replA];
         streamATask.targetCount = streamATask.problemIds.length;
         streamATask.status = streamATask.problemIds.length > 0 ? 'pending' : 'completed';
+        if (Array.isArray(streamATask.carriedOverIds)) {
+          streamATask.carriedOverIds = streamATask.carriedOverIds.filter(id => preservedA.includes(id));
+        }
         addedStreamA = replA.length;
         removedStreamA = solvedA.length;
       }
@@ -3318,14 +3326,21 @@
         streamBTask.problemIds = [...preservedB, ...replB];
         streamBTask.targetCount = streamBTask.problemIds.length;
         streamBTask.status = streamBTask.problemIds.length > 0 ? 'pending' : 'completed';
+        if (Array.isArray(streamBTask.carriedOverIds)) {
+          streamBTask.carriedOverIds = streamBTask.carriedOverIds.filter(id => preservedB.includes(id));
+        }
         streamBTask._manuallyEdited = true;
         addedStreamB = replB.length;
         removedStreamB = solvedB.length;
       }
 
       delete activeDay._isCompleted;
+      const removedAll = [...(removedStreamA ? solvedA : []), ...(removedStreamB ? solvedB : [])];
+      if (activeDay.carriedOverMap) {
+        removedAll.forEach(id => { delete activeDay.carriedOverMap[id]; });
+      }
       if (this.progress.skippedTasks) {
-        [...(removedStreamA ? solvedA : []), ...(removedStreamB ? solvedB : [])].forEach(id => {
+        removedAll.forEach(id => {
           delete this.progress.skippedTasks[id];
         });
       }
@@ -3346,42 +3361,72 @@
     },
 
     /**
-     * Mark a day's assigned tasks complete and advance Today's Plan to the next uncompleted non-buffer day.
+     * Automatically carry forward missed tasks/revisions when scheduledDate < today.
      */
-    completeDayAndAdvance(dayNumber, userStates = {}) {
+    rolloverMissedDays(allProblems = [], userStates = {}, options = {}) {
       if (!this.progress) this.initProgress();
-      const roadmap = this.get120DayRoadmap(userStates);
-      if (!roadmap || !Array.isArray(roadmap.days) || roadmap.days.length === 0) {
-        return { success: false, message: 'Active roadmap not found.' };
+      const r120 = getRoadmap120();
+      if (!r120 || typeof r120.rolloverMissedDays !== 'function') {
+        return { rolledOver: false };
       }
-
-      const targetNum = dayNumber || 1;
-      const dayIdx = roadmap.days.findIndex(d => (d.sequenceIndex || d.dayNumber) === targetNum);
-      if (dayIdx === -1) {
-        return { success: false, message: `Day ${targetNum} not found in roadmap.` };
+      const res = r120.rolloverMissedDays(this.progress, allProblems, userStates, options);
+      if (res && res.rolledOver) {
+        this.saveProgress();
       }
+      return res || { rolledOver: false };
+    },
 
-      const activeDay = roadmap.days[dayIdx];
-      activeDay._isCompleted = true;
-      if (Array.isArray(activeDay.tasks)) {
-        activeDay.tasks.forEach(t => {
-          if (t.status !== 'skipped') t.status = 'completed';
+    /**
+     * Mark a day's assigned tasks complete and advance Today's Plan to the next uncompleted non-buffer day,
+     * carrying forward any unsolved Stream A or Stream B tasks/revisions into that next day.
+     */
+    completeDayAndAdvance(dayNumber, userStates = {}, allProblems = []) {
+      if (!this.progress) this.initProgress();
+      const r120 = getRoadmap120();
+      if (r120 && typeof r120.advanceDayWithRollover === 'function') {
+        const res = r120.advanceDayWithRollover(this.progress, dayNumber, allProblems, userStates);
+        if (res && res.success) {
+          this.saveProgress();
+        }
+        return res;
+      }
+      return { success: false, message: 'Active roadmap not found.' };
+    },
+
+    /**
+     * Sync problems solved directly from the Problem List by removing them from pending daily
+     * cards, recording them in Completed, and shifting unsolved problems forward within their topic.
+     */
+    syncProblemListSolve(solvedIds, userStates = {}, options = {}) {
+      if (!this.progress) this.initProgress();
+      const r120 = getRoadmap120();
+      if (r120 && typeof r120.repackSolvedFromPlan === 'function') {
+        const res = r120.repackSolvedFromPlan(this.progress, userStates, {
+          solvedIds,
+          ...options
         });
+        if (res && res.changed) {
+          this.saveProgress();
+        }
+        return res;
       }
+      return { changed: false, movedIds: [] };
+    },
 
-      const nextDay = roadmap.days.slice(dayIdx + 1).find(d =>
-        d.dayType !== 'buffer' &&
-        (d.tasks || []).some(t => t.status !== 'completed' && t.status !== 'skipped')
-      ) || null;
-
-      this.saveProgress();
-
-      return {
-        success: true,
-        completedDay: targetNum,
-        nextDayNumber: nextDay ? (nextDay.sequenceIndex || nextDay.dayNumber) : null,
-        nextTopic: nextDay?.tasks?.find(t => t.stream === 'current_learning')?.topicId || ''
-      };
+    /**
+     * Restore a previously shifted problem back into pending days if marked unsolved again.
+     */
+    unsyncProblemListSolve(probId, userStates = {}, topicHint = null) {
+      if (!this.progress) this.initProgress();
+      const r120 = getRoadmap120();
+      if (r120 && typeof r120.restoreUnsolvedToPlan === 'function') {
+        const res = r120.restoreUnsolvedToPlan(this.progress, probId, userStates, topicHint);
+        if (res && res.restored) {
+          this.saveProgress();
+        }
+        return res;
+      }
+      return { restored: false };
     },
 
     /**
@@ -3526,11 +3571,11 @@
       const now = (options.asOfDate instanceof Date) ? options.asOfDate : new Date();
       const todayStr = this.toLocalDateKey(now);
       const SRSEngineRef = (typeof window !== 'undefined' && window.SRSEngine) ||
-                           (typeof global !== 'undefined' && global.SRSEngine) ||
-                           (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
+        (typeof global !== 'undefined' && global.SRSEngine) ||
+        (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
       const GraphEngineRef = (typeof window !== 'undefined' && window.GraphEngine) ||
-                             (typeof global !== 'undefined' && global.GraphEngine) ||
-                             (typeof require !== 'undefined' ? (function () { try { return require('./graph-engine'); } catch (_) { return null; } })() : null);
+        (typeof global !== 'undefined' && global.GraphEngine) ||
+        (typeof require !== 'undefined' ? (function () { try { return require('./graph-engine'); } catch (_) { return null; } })() : null);
 
       const isDueHelper = (st) => {
         if (!st || typeof st !== 'object' || !st.lastReviewed) return false;
@@ -3557,7 +3602,7 @@
       if (GraphEngineRef && typeof GraphEngineRef.evaluateGraph === 'function') {
         try {
           graphNodes = GraphEngineRef.evaluateGraph(allProblems, userStates) || {};
-        } catch (_) {}
+        } catch (_) { }
       }
 
       const statsMap = {};
@@ -4013,16 +4058,16 @@
       const now = (options.asOfDate instanceof Date && !isNaN(options.asOfDate.getTime())) ? options.asOfDate : new Date();
 
       const SRSEngineRef = (typeof window !== 'undefined' && window.SRSEngine) ||
-                           (typeof global !== 'undefined' && global.SRSEngine) ||
-                           (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
+        (typeof global !== 'undefined' && global.SRSEngine) ||
+        (typeof require !== 'undefined' ? (function () { try { return require('./srs-engine'); } catch (_) { return null; } })() : null);
 
       const GraphEngineRef = (typeof window !== 'undefined' && window.GraphEngine) ||
-                             (typeof global !== 'undefined' && global.GraphEngine) ||
-                             (typeof require !== 'undefined' ? (function () { try { return require('./graph-engine'); } catch (_) { return null; } })() : null);
+        (typeof global !== 'undefined' && global.GraphEngine) ||
+        (typeof require !== 'undefined' ? (function () { try { return require('./graph-engine'); } catch (_) { return null; } })() : null);
 
       const AdaptiveLearningEngineRef = (typeof window !== 'undefined' && window.AdaptiveLearningEngine) ||
-                                       (typeof global !== 'undefined' && global.AdaptiveLearningEngine) ||
-                                       (typeof require !== 'undefined' ? (function () { try { return require('./adaptive-learning-engine'); } catch (_) { return null; } })() : null);
+        (typeof global !== 'undefined' && global.AdaptiveLearningEngine) ||
+        (typeof require !== 'undefined' ? (function () { try { return require('./adaptive-learning-engine'); } catch (_) { return null; } })() : null);
 
       // 1. Resolve Independent Current Learning Topic (Learner Control)
       let learningTopic = null;
@@ -4067,8 +4112,8 @@
         const d = new Date(state.lastReviewed);
         if (isNaN(d.getTime())) return false;
         return d.getFullYear() === now.getFullYear() &&
-               d.getMonth() === now.getMonth() &&
-               d.getDate() === now.getDate();
+          d.getMonth() === now.getMonth() &&
+          d.getDate() === now.getDate();
       };
 
       const todayKey = this.toLocalDateKey(now);
@@ -4334,7 +4379,7 @@
                   reason = `Recommended stepping-stone question for ${learningTopic}`;
                 }
               }
-            } catch (_) {}
+            } catch (_) { }
           }
 
           // Adaptive diagnosis priority (AdaptiveLearningEngine)
@@ -4345,7 +4390,7 @@
                 score += 40;
                 reason = rec.explanation || `Adaptive diagnosis priority`;
               }
-            } catch (_) {}
+            } catch (_) { }
           }
 
           const pDiffRank = diffRank[p.difficulty] || 2;
@@ -4524,8 +4569,8 @@
             if (h && (h.date || h.reviewedAt)) {
               const hd = new Date(h.date || h.reviewedAt);
               if (hd.getFullYear() === now.getFullYear() &&
-                  hd.getMonth() === now.getMonth() &&
-                  hd.getDate() === now.getDate()) {
+                hd.getMonth() === now.getMonth() &&
+                hd.getDate() === now.getDate()) {
                 todayMinutesLogged += (parseInt(h.timeSpentMinutes, 10) || 15);
                 if (h.rating === 'failed') failedAttemptsToday++;
                 else if (h.hintsUsed) hintAssistedToday++;
@@ -4553,8 +4598,8 @@
 
       const totalPlannedTasks = selectedLearn.length + selectedTopicRevision.length + selectedSpacedRevision.length;
       const completedPlannedTasks = selectedLearn.filter(p => p.isCompletedToday).length +
-                                    selectedTopicRevision.filter(p => p.isCompletedToday).length +
-                                    selectedSpacedRevision.filter(p => p.isCompletedToday).length;
+        selectedTopicRevision.filter(p => p.isCompletedToday).length +
+        selectedSpacedRevision.filter(p => p.isCompletedToday).length;
       const remainingPlannedTasks = Math.max(0, totalPlannedTasks - completedPlannedTasks);
       const completionPercent = totalPlannedTasks > 0
         ? Math.round((completedPlannedTasks / totalPlannedTasks) * 100)
@@ -4587,12 +4632,12 @@
       const legacyRevFiltered = isLegacyWeekCall
         ? combinedRevisionList
         : (revisionTopic === 'all_due'
-            ? selectedSpacedRevision
-            : selectedSpacedRevision.filter(p => {
-                const canonP = SRSEngineRef ? SRSEngineRef.canonicalizeTopic(p.topic) : p.topic;
-                const revNorm = (revisionTopic || '').toLowerCase();
-                return (canonP || '').toLowerCase() === revNorm || (p.topic || '').toLowerCase().includes(revNorm);
-              }));
+          ? selectedSpacedRevision
+          : selectedSpacedRevision.filter(p => {
+            const canonP = SRSEngineRef ? SRSEngineRef.canonicalizeTopic(p.topic) : p.topic;
+            const revNorm = (revisionTopic || '').toLowerCase();
+            return (canonP || '').toLowerCase() === revNorm || (p.topic || '').toLowerCase().includes(revNorm);
+          }));
 
       // Query next eligible candidates in catalog (no artificial 24-hour delay)
       const nextEligibleLearn = this.getNextEligibleQuestion('learn', allProblems, userStates, {

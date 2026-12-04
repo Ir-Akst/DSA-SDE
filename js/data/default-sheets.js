@@ -997,6 +997,48 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 47
   },
   {
+    "title": "Counting Sort",
+    "difficulty": "Easy",
+    "topic": "Sorting",
+    "pattern": "Non-Comparison Sorting",
+    "sheets": [
+      "Striver A2Z",
+      "NeetCode 150"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/counting-sort/1",
+    "companies": [
+      "Amazon",
+      "Microsoft"
+    ],
+    "notes": "Count frequencies of distinct keys in range [0, K], compute prefix sums to place elements in stable order.",
+    "timeComplexity": "O(N + K)",
+    "spaceComplexity": "O(K)",
+    "id": "prob-434-counting-sort",
+    "subtopic": "Non-Comparison & Special Sorts",
+    "orderIndex": 48
+  },
+  {
+    "title": "Sort Array by Parity II",
+    "difficulty": "Easy",
+    "topic": "Sorting",
+    "pattern": "Two Pointers In-Place",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/sort-array-by-parity-ii/",
+    "companies": [
+      "Amazon"
+    ],
+    "notes": "Two pointers (even at 0, odd at 1). Swap when arr[even] is odd and arr[odd] is even.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-439-sort-array-by-parity-ii",
+    "subtopic": "Non-Comparison & Special Sorts",
+    "orderIndex": 49
+  },
+  {
     "id": "prob-19-merge-sort",
     "title": "Merge Sort",
     "difficulty": "Medium",
@@ -1018,7 +1060,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N log N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Advanced Sorts",
-    "orderIndex": 48
+    "orderIndex": 50
   },
   {
     "id": "prob-20-quick-sort",
@@ -1042,48 +1084,6 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N log N) avg",
     "spaceComplexity": "O(log N)",
     "subtopic": "Advanced Sorts",
-    "orderIndex": 49
-  },
-  {
-    "title": "Counting Sort",
-    "difficulty": "Easy",
-    "topic": "Sorting",
-    "pattern": "Non-Comparison Sorting",
-    "sheets": [
-      "Striver A2Z",
-      "NeetCode 150"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/counting-sort/1",
-    "companies": [
-      "Amazon",
-      "Microsoft"
-    ],
-    "notes": "Count frequencies of distinct keys in range [0, K], compute prefix sums to place elements in stable order.",
-    "timeComplexity": "O(N + K)",
-    "spaceComplexity": "O(K)",
-    "id": "prob-434-counting-sort",
-    "subtopic": "Non-Comparison & Special Sorts",
-    "orderIndex": 50
-  },
-  {
-    "title": "Sort Array by Parity II",
-    "difficulty": "Easy",
-    "topic": "Sorting",
-    "pattern": "Two Pointers In-Place",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/sort-array-by-parity-ii/",
-    "companies": [
-      "Amazon"
-    ],
-    "notes": "Two pointers (even at 0, odd at 1). Swap when arr[even] is odd and arr[odd] is even.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-439-sort-array-by-parity-ii",
-    "subtopic": "Non-Comparison & Special Sorts",
     "orderIndex": 51
   },
   {
@@ -1214,6 +1214,27 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 57
   },
   {
+    "id": "prob-27-linear-search",
+    "title": "Linear Search",
+    "difficulty": "Easy",
+    "topic": "Arrays & Hashing",
+    "pattern": "Sequential Scan",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/who-will-win-1587115621/1",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Iterate from 0 to n-1 to find index of target element.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Easy Array Operations",
+    "orderIndex": 58
+  },
+  {
     "id": "prob-23-check-if-array-is-sorted-and-rotated",
     "title": "Check if Array Is Sorted and Rotated",
     "difficulty": "Easy",
@@ -1232,7 +1253,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Easy Array Operations",
-    "orderIndex": 58
+    "orderIndex": 59
   },
   {
     "id": "prob-24-remove-duplicates-from-sorted-array",
@@ -1255,7 +1276,28 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Easy Array Operations",
-    "orderIndex": 59
+    "orderIndex": 60
+  },
+  {
+    "title": "Left Rotate an Array by One",
+    "difficulty": "Easy",
+    "topic": "Arrays & Hashing",
+    "pattern": "In-place Shift",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/quick-left-rotation3806/1",
+    "companies": [
+      "Amazon",
+      "TCS"
+    ],
+    "notes": "Store first element in temp, shift arr[1..N-1] left, put temp at arr[N-1].",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-370-left-rotate-an-array-by-one",
+    "subtopic": "Easy Array Operations",
+    "orderIndex": 61
   },
   {
     "id": "prob-26-move-zeroes-to-end",
@@ -1277,28 +1319,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Easy Array Operations",
-    "orderIndex": 60
-  },
-  {
-    "id": "prob-27-linear-search",
-    "title": "Linear Search",
-    "difficulty": "Easy",
-    "topic": "Arrays & Hashing",
-    "pattern": "Sequential Scan",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/who-will-win-1587115621/1",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Iterate from 0 to n-1 to find index of target element.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Easy Array Operations",
-    "orderIndex": 61
+    "orderIndex": 62
   },
   {
     "id": "prob-28-union-of-two-sorted-arrays",
@@ -1319,7 +1340,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N + M)",
     "spaceComplexity": "O(N + M)",
     "subtopic": "Easy Array Operations",
-    "orderIndex": 62
+    "orderIndex": 63
   },
   {
     "id": "prob-29-find-missing-number",
@@ -1342,7 +1363,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Easy Array Operations",
-    "orderIndex": 63
+    "orderIndex": 64
   },
   {
     "id": "prob-30-max-consecutive-ones",
@@ -1364,7 +1385,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Easy Array Operations",
-    "orderIndex": 64
+    "orderIndex": 65
   },
   {
     "id": "prob-31-single-number-find-element-appearing-once",
@@ -1387,7 +1408,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Easy Array Operations",
-    "orderIndex": 65
+    "orderIndex": 66
   },
   {
     "title": "Count Frequency of Elements in Array",
@@ -1408,7 +1429,7 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(N)",
     "id": "prob-368-count-frequency-of-elements-in-array",
     "subtopic": "Easy Array Operations",
-    "orderIndex": 66
+    "orderIndex": 67
   },
   {
     "title": "Find Highest / Lowest Frequency Element",
@@ -1429,52 +1450,7 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(N)",
     "id": "prob-369-find-highest-lowest-frequency-element",
     "subtopic": "Easy Array Operations",
-    "orderIndex": 67
-  },
-  {
-    "title": "Left Rotate an Array by One",
-    "difficulty": "Easy",
-    "topic": "Arrays & Hashing",
-    "pattern": "In-place Shift",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/quick-left-rotation3806/1",
-    "companies": [
-      "Amazon",
-      "TCS"
-    ],
-    "notes": "Store first element in temp, shift arr[1..N-1] left, put temp at arr[N-1].",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-370-left-rotate-an-array-by-one",
-    "subtopic": "Easy Array Operations",
     "orderIndex": 68
-  },
-  {
-    "id": "prob-25-rotate-array-by-k-elements-left-right",
-    "title": "Rotate Array by K Elements (Left / Right)",
-    "difficulty": "Medium",
-    "topic": "Arrays & Hashing",
-    "pattern": "3-Step Array Reversal",
-    "sheets": [
-      "Striver A2Z",
-      "NeetCode 150"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/rotate-array/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Reverse whole array, reverse 0..k-1, reverse k..n-1.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Easy Array Operations",
-    "orderIndex": 69
   },
   {
     "id": "prob-34-two-sum",
@@ -1498,7 +1474,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 70
+    "orderIndex": 69
   },
   {
     "id": "prob-36-majority-element-n-2",
@@ -1521,7 +1497,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 71
+    "orderIndex": 70
   },
   {
     "id": "prob-39-best-time-to-buy-and-sell-stock",
@@ -1545,7 +1521,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 72
+    "orderIndex": 71
   },
   {
     "id": "prob-42-leaders-in-an-array",
@@ -1566,54 +1542,53 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 73
+    "orderIndex": 72
   },
   {
-    "id": "prob-32-longest-subarray-with-sum-k-positives",
-    "title": "Longest Subarray with Sum K (Positives)",
-    "difficulty": "Medium",
+    "id": "prob-48-pascal-s-triangle",
+    "title": "Pascal's Triangle",
+    "difficulty": "Easy",
     "topic": "Arrays & Hashing",
-    "pattern": "Sliding Window / Two Pointers",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/longest-sub-array-with-sum-k0809/1",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Expand right, shrink left while sum > k.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 74
-  },
-  {
-    "id": "prob-33-longest-subarray-with-sum-k-positives-negatives",
-    "title": "Longest Subarray with Sum K (Positives + Negatives)",
-    "difficulty": "Medium",
-    "topic": "Arrays & Hashing",
-    "pattern": "Prefix Sum + Hash Map",
+    "pattern": "Row Generation",
     "sheets": [
       "Striver A2Z",
       "Striver SDE"
     ],
     "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/longest-sub-array-with-sum-k0809/1",
+    "url": "https://leetcode.com/problems/pascals-triangle/",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Element r = prev_row[c-1] + prev_row[c].",
+    "timeComplexity": "O(N^2)",
+    "spaceComplexity": "O(1) aux",
+    "subtopic": "Hard Array Problems",
+    "orderIndex": 73
+  },
+  {
+    "id": "prob-25-rotate-array-by-k-elements-left-right",
+    "title": "Rotate Array by K Elements (Left / Right)",
+    "difficulty": "Medium",
+    "topic": "Arrays & Hashing",
+    "pattern": "3-Step Array Reversal",
+    "sheets": [
+      "Striver A2Z",
+      "NeetCode 150"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/rotate-array/",
     "companies": [
       "Google",
       "Amazon",
       "Microsoft",
       "Meta"
     ],
-    "notes": "Store first occurrence of prefix_sum in map. Check prefix_sum - k.",
+    "notes": "Reverse whole array, reverse 0..k-1, reverse k..n-1.",
     "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 75
+    "spaceComplexity": "O(1)",
+    "subtopic": "Easy Array Operations",
+    "orderIndex": 74
   },
   {
     "id": "prob-35-sort-colors-0s-1s-2s",
@@ -1638,7 +1613,54 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Array & Subarrays",
+    "orderIndex": 75
+  },
+  {
+    "id": "prob-32-longest-subarray-with-sum-k-positives",
+    "title": "Longest Subarray with Sum K (Positives)",
+    "difficulty": "Medium",
+    "topic": "Arrays & Hashing",
+    "pattern": "Sliding Window / Two Pointers",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/longest-sub-array-with-sum-k0809/1",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Expand right, shrink left while sum > k.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Medium Array & Subarrays",
     "orderIndex": 76
+  },
+  {
+    "id": "prob-33-longest-subarray-with-sum-k-positives-negatives",
+    "title": "Longest Subarray with Sum K (Positives + Negatives)",
+    "difficulty": "Medium",
+    "topic": "Arrays & Hashing",
+    "pattern": "Prefix Sum + Hash Map",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/longest-sub-array-with-sum-k0809/1",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Store first occurrence of prefix_sum in map. Check prefix_sum - k.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Medium Array & Subarrays",
+    "orderIndex": 77
   },
   {
     "id": "prob-37-maximum-subarray-kadane-s-algorithm",
@@ -1664,7 +1686,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 77
+    "orderIndex": 78
   },
   {
     "id": "prob-38-print-maximum-subarray-sum-subarray",
@@ -1688,7 +1710,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 78
+    "orderIndex": 79
   },
   {
     "id": "prob-40-rearrange-array-elements-by-sign",
@@ -1711,7 +1733,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 79
+    "orderIndex": 80
   },
   {
     "id": "prob-41-next-permutation",
@@ -1735,7 +1757,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 80
+    "orderIndex": 81
   },
   {
     "id": "prob-43-longest-consecutive-sequence",
@@ -1761,7 +1783,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 81
+    "orderIndex": 82
   },
   {
     "id": "prob-44-set-matrix-zeroes",
@@ -1787,7 +1809,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(M * N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 82
+    "orderIndex": 83
   },
   {
     "id": "prob-45-rotate-image-matrix-by-90-degrees",
@@ -1813,7 +1835,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N^2)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 83
+    "orderIndex": 84
   },
   {
     "id": "prob-46-spiral-matrix",
@@ -1839,7 +1861,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(M * N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 84
+    "orderIndex": 85
   },
   {
     "id": "prob-47-count-subarray-sum-equals-k",
@@ -1864,28 +1886,6 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Medium Array & Subarrays",
-    "orderIndex": 85
-  },
-  {
-    "id": "prob-48-pascal-s-triangle",
-    "title": "Pascal's Triangle",
-    "difficulty": "Easy",
-    "topic": "Arrays & Hashing",
-    "pattern": "Row Generation",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/pascals-triangle/",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Element r = prev_row[c-1] + prev_row[c].",
-    "timeComplexity": "O(N^2)",
-    "spaceComplexity": "O(1) aux",
-    "subtopic": "Hard Array Problems",
     "orderIndex": 86
   },
   {
@@ -2131,6 +2131,31 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 96
   },
   {
+    "title": "Container With Most Water",
+    "difficulty": "Medium",
+    "topic": "Sliding Window & Two Pointers",
+    "pattern": "Two Pointers Converging",
+    "sheets": [
+      "NeetCode 150",
+      "Blind 75",
+      "Striver A2Z"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/container-with-most-water/",
+    "companies": [
+      "Amazon",
+      "Google",
+      "Facebook",
+      "Apple"
+    ],
+    "notes": "Pointers at left and right extremes. Area = min(h[l], h[r]) * (r - l). Move the shorter pointer inward.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-440-container-with-most-water",
+    "subtopic": "Two Pointers",
+    "orderIndex": 97
+  },
+  {
     "id": "prob-50-3sum",
     "title": "3Sum",
     "difficulty": "Medium",
@@ -2154,7 +2179,29 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N^2)",
     "spaceComplexity": "O(1)",
     "subtopic": "Two Pointers",
-    "orderIndex": 97
+    "orderIndex": 98
+  },
+  {
+    "title": "3Sum Closest",
+    "difficulty": "Medium",
+    "topic": "Sliding Window & Two Pointers",
+    "pattern": "Sort + Two Pointers",
+    "sheets": [
+      "Striver A2Z",
+      "NeetCode 150"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/3sum-closest/",
+    "companies": [
+      "Amazon",
+      "Bloomberg"
+    ],
+    "notes": "Sort array, fix first element i, run two pointers (left, right) to track closest sum to target.",
+    "timeComplexity": "O(N^2)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-441-3sum-closest",
+    "subtopic": "Two Pointers",
+    "orderIndex": 99
   },
   {
     "id": "prob-51-4sum",
@@ -2177,53 +2224,6 @@ const DEFAULT_DSA_SHEETS = [
     "notes": "Sort array. 2 nested loops for first two elements, two pointers for last two.",
     "timeComplexity": "O(N^3)",
     "spaceComplexity": "O(1)",
-    "subtopic": "Two Pointers",
-    "orderIndex": 98
-  },
-  {
-    "title": "Container With Most Water",
-    "difficulty": "Medium",
-    "topic": "Sliding Window & Two Pointers",
-    "pattern": "Two Pointers Converging",
-    "sheets": [
-      "NeetCode 150",
-      "Blind 75",
-      "Striver A2Z"
-    ],
-    "sheet": "NeetCode 150",
-    "url": "https://leetcode.com/problems/container-with-most-water/",
-    "companies": [
-      "Amazon",
-      "Google",
-      "Facebook",
-      "Apple"
-    ],
-    "notes": "Pointers at left and right extremes. Area = min(h[l], h[r]) * (r - l). Move the shorter pointer inward.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-440-container-with-most-water",
-    "subtopic": "Two Pointers",
-    "orderIndex": 99
-  },
-  {
-    "title": "3Sum Closest",
-    "difficulty": "Medium",
-    "topic": "Sliding Window & Two Pointers",
-    "pattern": "Sort + Two Pointers",
-    "sheets": [
-      "Striver A2Z",
-      "NeetCode 150"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/3sum-closest/",
-    "companies": [
-      "Amazon",
-      "Bloomberg"
-    ],
-    "notes": "Sort array, fix first element i, run two pointers (left, right) to track closest sum to target.",
-    "timeComplexity": "O(N^2)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-441-3sum-closest",
     "subtopic": "Two Pointers",
     "orderIndex": 100
   },
@@ -2250,29 +2250,25 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 101
   },
   {
-    "id": "prob-152-trapping-rain-water",
-    "title": "Trapping Rain Water",
-    "difficulty": "Hard",
+    "title": "Minimum Size Subarray Sum",
+    "difficulty": "Medium",
     "topic": "Sliding Window & Two Pointers",
-    "pattern": "Two Pointers Max Boundaries",
+    "pattern": "Sliding Window Dynamic Size",
     "sheets": [
-      "Blind 75",
       "NeetCode 150",
-      "Striver A2Z",
-      "Striver SDE"
+      "Striver A2Z"
     ],
-    "sheet": "Blind 75",
-    "url": "https://leetcode.com/problems/trapping-rain-water/",
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/minimum-size-subarray-sum/",
     "companies": [
       "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
+      "Facebook"
     ],
-    "notes": "Maintain left_max and right_max, advance pointer with smaller max boundary.",
+    "notes": "Expand window sum >= target, shrink from left while maintaining sum >= target to minimize window length.",
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
-    "subtopic": "Two Pointers",
+    "id": "prob-444-minimum-size-subarray-sum",
+    "subtopic": "Variable Window (Distinct & Counting)",
     "orderIndex": 102
   },
   {
@@ -2349,45 +2345,49 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 105
   },
   {
-    "title": "Count Number of Substrings With At Most K Distinct Characters",
+    "title": "Maximum Erasure Value",
     "difficulty": "Medium",
     "topic": "Sliding Window & Two Pointers",
-    "pattern": "Sliding Window Exactly K = AtMost(K) - AtMost(K-1)",
+    "pattern": "Unique Elements Window Sum",
     "sheets": [
       "Striver A2Z"
     ],
     "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/count-number-of-substrings4528/1",
+    "url": "https://leetcode.com/problems/maximum-erasure-value/",
     "companies": [
-      "Amazon"
+      "Amazon",
+      "Google"
     ],
-    "notes": "Count substrings with at most K distinct chars: each valid window adds (right - left + 1).",
+    "notes": "Sliding window with hash set tracking seen numbers, maximize running window sum.",
     "timeComplexity": "O(N)",
-    "spaceComplexity": "O(K)",
-    "id": "prob-374-count-number-of-substrings-with-at-most-k-distinct-characters",
+    "spaceComplexity": "O(N)",
+    "id": "prob-448-maximum-erasure-value",
     "subtopic": "Variable Window (Distinct & Counting)",
     "orderIndex": 106
   },
   {
-    "title": "Minimum Size Subarray Sum",
+    "id": "prob-165-longest-repeating-character-replacement",
+    "title": "Longest Repeating Character Replacement",
     "difficulty": "Medium",
     "topic": "Sliding Window & Two Pointers",
-    "pattern": "Sliding Window Dynamic Size",
+    "pattern": "Window Length - Max Frequency <= K",
     "sheets": [
+      "Blind 75",
       "NeetCode 150",
       "Striver A2Z"
     ],
-    "sheet": "NeetCode 150",
-    "url": "https://leetcode.com/problems/minimum-size-subarray-sum/",
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/longest-repeating-character-replacement/",
     "companies": [
       "Google",
-      "Facebook"
+      "Amazon",
+      "Microsoft",
+      "Meta"
     ],
-    "notes": "Expand window sum >= target, shrink from left while maintaining sum >= target to minimize window length.",
+    "notes": "If window_len - max_count > k, shrink left pointer.",
     "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-444-minimum-size-subarray-sum",
-    "subtopic": "Variable Window (Distinct & Counting)",
+    "spaceComplexity": "O(26)",
+    "subtopic": "Hard Sliding Window",
     "orderIndex": 107
   },
   {
@@ -2435,6 +2435,29 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 109
   },
   {
+    "id": "prob-169-maximum-points-you-can-obtain-from-cards",
+    "title": "Maximum Points You Can Obtain from Cards",
+    "difficulty": "Medium",
+    "topic": "Sliding Window & Two Pointers",
+    "pattern": "Fixed Window of Size N - K",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/maximum-points-you-can-obtain-from-cards/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Total sum minus minimum subarray sum of length n - k.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Hard Sliding Window",
+    "orderIndex": 110
+  },
+  {
     "title": "Subarray Product Less Than K",
     "difficulty": "Medium",
     "topic": "Sliding Window & Two Pointers",
@@ -2453,27 +2476,6 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "id": "prob-447-subarray-product-less-than-k",
-    "subtopic": "Variable Window (Distinct & Counting)",
-    "orderIndex": 110
-  },
-  {
-    "title": "Maximum Erasure Value",
-    "difficulty": "Medium",
-    "topic": "Sliding Window & Two Pointers",
-    "pattern": "Unique Elements Window Sum",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/maximum-erasure-value/",
-    "companies": [
-      "Amazon",
-      "Google"
-    ],
-    "notes": "Sliding window with hash set tracking seen numbers, maximize running window sum.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-448-maximum-erasure-value",
     "subtopic": "Variable Window (Distinct & Counting)",
     "orderIndex": 111
   },
@@ -2500,31 +2502,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 112
   },
   {
-    "id": "prob-165-longest-repeating-character-replacement",
-    "title": "Longest Repeating Character Replacement",
-    "difficulty": "Medium",
-    "topic": "Sliding Window & Two Pointers",
-    "pattern": "Window Length - Max Frequency <= K",
-    "sheets": [
-      "Blind 75",
-      "NeetCode 150",
-      "Striver A2Z"
-    ],
-    "sheet": "Blind 75",
-    "url": "https://leetcode.com/problems/longest-repeating-character-replacement/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "If window_len - max_count > k, shrink left pointer.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(26)",
-    "subtopic": "Hard Sliding Window",
-    "orderIndex": 113
-  },
-  {
     "id": "prob-166-binary-subarrays-with-sum",
     "title": "Binary Subarrays With Sum",
     "difficulty": "Medium",
@@ -2545,7 +2522,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Hard Sliding Window",
-    "orderIndex": 114
+    "orderIndex": 113
   },
   {
     "id": "prob-167-count-number-of-nice-subarrays",
@@ -2568,7 +2545,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Hard Sliding Window",
-    "orderIndex": 115
+    "orderIndex": 114
   },
   {
     "id": "prob-168-number-of-substrings-containing-all-three-characters",
@@ -2591,30 +2568,27 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Hard Sliding Window",
-    "orderIndex": 116
+    "orderIndex": 115
   },
   {
-    "id": "prob-169-maximum-points-you-can-obtain-from-cards",
-    "title": "Maximum Points You Can Obtain from Cards",
+    "title": "Count Number of Substrings With At Most K Distinct Characters",
     "difficulty": "Medium",
     "topic": "Sliding Window & Two Pointers",
-    "pattern": "Fixed Window of Size N - K",
+    "pattern": "Sliding Window Exactly K = AtMost(K) - AtMost(K-1)",
     "sheets": [
       "Striver A2Z"
     ],
     "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/maximum-points-you-can-obtain-from-cards/",
+    "url": "https://www.geeksforgeeks.org/problems/count-number-of-substrings4528/1",
     "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
+      "Amazon"
     ],
-    "notes": "Total sum minus minimum subarray sum of length n - k.",
+    "notes": "Count substrings with at most K distinct chars: each valid window adds (right - left + 1).",
     "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Hard Sliding Window",
-    "orderIndex": 117
+    "spaceComplexity": "O(K)",
+    "id": "prob-374-count-number-of-substrings-with-at-most-k-distinct-characters",
+    "subtopic": "Variable Window (Distinct & Counting)",
+    "orderIndex": 116
   },
   {
     "id": "prob-170-subarrays-with-k-different-integers",
@@ -2637,6 +2611,32 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(K)",
     "subtopic": "Hard Sliding Window",
+    "orderIndex": 117
+  },
+  {
+    "id": "prob-152-trapping-rain-water",
+    "title": "Trapping Rain Water",
+    "difficulty": "Hard",
+    "topic": "Sliding Window & Two Pointers",
+    "pattern": "Two Pointers Max Boundaries",
+    "sheets": [
+      "Blind 75",
+      "NeetCode 150",
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/trapping-rain-water/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Maintain left_max and right_max, advance pointer with smaller max boundary.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Two Pointers",
     "orderIndex": 118
   },
   {
@@ -2773,27 +2773,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 124
   },
   {
-    "id": "prob-65-count-occurrences-in-sorted-array",
-    "title": "Count Occurrences in Sorted Array",
-    "difficulty": "Easy",
-    "topic": "Binary Search",
-    "pattern": "Upper Bound - Lower Bound",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/number-of-occurrence2259/1",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Count = last_occurrence - first_occurrence + 1.",
-    "timeComplexity": "O(log N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "BS on 1D Arrays",
-    "orderIndex": 125
-  },
-  {
     "title": "Floor and Ceil in Sorted Array",
     "difficulty": "Easy",
     "topic": "Binary Search",
@@ -2812,7 +2791,7 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(1)",
     "id": "prob-371-floor-and-ceil-in-sorted-array",
     "subtopic": "BS on 1D Arrays",
-    "orderIndex": 126
+    "orderIndex": 125
   },
   {
     "id": "prob-64-first-and-last-position-of-element-in-sorted-array",
@@ -2833,6 +2812,27 @@ const DEFAULT_DSA_SHEETS = [
       "Meta"
     ],
     "notes": "Run BS twice for left and right boundaries.",
+    "timeComplexity": "O(log N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "BS on 1D Arrays",
+    "orderIndex": 126
+  },
+  {
+    "id": "prob-65-count-occurrences-in-sorted-array",
+    "title": "Count Occurrences in Sorted Array",
+    "difficulty": "Easy",
+    "topic": "Binary Search",
+    "pattern": "Upper Bound - Lower Bound",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/number-of-occurrence2259/1",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Count = last_occurrence - first_occurrence + 1.",
     "timeComplexity": "O(log N)",
     "spaceComplexity": "O(1)",
     "subtopic": "BS on 1D Arrays",
@@ -3219,6 +3219,27 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 143
   },
   {
+    "title": "Minimize Max Distance to Gas Stations",
+    "difficulty": "Hard",
+    "topic": "Binary Search",
+    "pattern": "BS on Floating Answer Space",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/minimize-max-distance-to-gas-station/",
+    "companies": [
+      "Google",
+      "Amazon"
+    ],
+    "notes": "Binary search on distance D in [0, max_gap] with 1e-6 precision.",
+    "timeComplexity": "O(N * log(range / 1e-6))",
+    "spaceComplexity": "O(1)",
+    "id": "prob-372-minimize-max-distance-to-gas-stations",
+    "subtopic": "BS on Answers",
+    "orderIndex": 144
+  },
+  {
     "id": "prob-81-median-of-two-sorted-arrays",
     "title": "Median of Two Sorted Arrays",
     "difficulty": "Hard",
@@ -3241,27 +3262,6 @@ const DEFAULT_DSA_SHEETS = [
     "notes": "Partition smaller array so max_left <= min_right on both arrays.",
     "timeComplexity": "O(log(min(N, M)))",
     "spaceComplexity": "O(1)",
-    "subtopic": "BS on Answers",
-    "orderIndex": 144
-  },
-  {
-    "title": "Minimize Max Distance to Gas Stations",
-    "difficulty": "Hard",
-    "topic": "Binary Search",
-    "pattern": "BS on Floating Answer Space",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/minimize-max-distance-to-gas-station/",
-    "companies": [
-      "Google",
-      "Amazon"
-    ],
-    "notes": "Binary search on distance D in [0, max_gap] with 1e-6 precision.",
-    "timeComplexity": "O(N * log(range / 1e-6))",
-    "spaceComplexity": "O(1)",
-    "id": "prob-372-minimize-max-distance-to-gas-stations",
     "subtopic": "BS on Answers",
     "orderIndex": 145
   },
@@ -3492,6 +3492,49 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 155
   },
   {
+    "id": "prob-94-maximum-nesting-depth-of-the-parentheses",
+    "title": "Maximum Nesting Depth of the Parentheses",
+    "difficulty": "Easy",
+    "topic": "Strings",
+    "pattern": "Running Balance Counter",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/maximum-nesting-depth-of-the-parentheses/",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "curr_depth++ on '(', curr_depth-- on ')', track max_depth.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Medium Strings",
+    "orderIndex": 156
+  },
+  {
+    "id": "prob-95-roman-to-integer",
+    "title": "Roman to Integer",
+    "difficulty": "Easy",
+    "topic": "Strings",
+    "pattern": "Subtractive Roman Rule",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/roman-to-integer/",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "If val[i] < val[i+1], subtract val[i]. Otherwise add.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Medium Strings",
+    "orderIndex": 157
+  },
+  {
     "id": "prob-88-reverse-words-in-a-string",
     "title": "Reverse Words in a String",
     "difficulty": "Medium",
@@ -3514,7 +3557,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Basic Strings",
-    "orderIndex": 156
+    "orderIndex": 158
   },
   {
     "id": "prob-93-sort-characters-by-frequency",
@@ -3538,49 +3581,6 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Basic Strings",
-    "orderIndex": 157
-  },
-  {
-    "id": "prob-94-maximum-nesting-depth-of-the-parentheses",
-    "title": "Maximum Nesting Depth of the Parentheses",
-    "difficulty": "Easy",
-    "topic": "Strings",
-    "pattern": "Running Balance Counter",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/maximum-nesting-depth-of-the-parentheses/",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "curr_depth++ on '(', curr_depth-- on ')', track max_depth.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Medium Strings",
-    "orderIndex": 158
-  },
-  {
-    "id": "prob-95-roman-to-integer",
-    "title": "Roman to Integer",
-    "difficulty": "Easy",
-    "topic": "Strings",
-    "pattern": "Subtractive Roman Rule",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/roman-to-integer/",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "If val[i] < val[i+1], subtract val[i]. Otherwise add.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Medium Strings",
     "orderIndex": 159
   },
   {
@@ -3631,6 +3631,29 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 161
   },
   {
+    "id": "prob-100-minimum-add-to-make-parentheses-valid",
+    "title": "Minimum Add to Make Parentheses Valid",
+    "difficulty": "Medium",
+    "topic": "Strings",
+    "pattern": "Stack / Balance Tracking",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/minimum-add-to-make-parentheses-valid/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Track unmatched '(' and unmatched ')'. Total = open + close.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Medium Strings",
+    "orderIndex": 162
+  },
+  {
     "id": "prob-98-longest-palindromic-substring",
     "title": "Longest Palindromic Substring",
     "difficulty": "Medium",
@@ -3654,7 +3677,28 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N^2)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Strings",
-    "orderIndex": 162
+    "orderIndex": 163
+  },
+  {
+    "title": "Sum of Beauty of All Substrings",
+    "difficulty": "Medium",
+    "topic": "Strings",
+    "pattern": "Nested Frequency Counting",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/sum-of-beauty-of-all-substrings/",
+    "companies": [
+      "Google",
+      "Amazon"
+    ],
+    "notes": "For all substrings s[i..j], compute max_freq - min_freq (non-zero) and accumulate.",
+    "timeComplexity": "O(N^2 * 26)",
+    "spaceComplexity": "O(26)",
+    "id": "prob-375-sum-of-beauty-of-all-substrings",
+    "subtopic": "Medium Strings",
+    "orderIndex": 164
   },
   {
     "id": "prob-99-count-number-of-substrings-with-k-distinct-chars",
@@ -3676,50 +3720,6 @@ const DEFAULT_DSA_SHEETS = [
     "notes": "Count exact k distinct = atMost(k) - atMost(k-1).",
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(26)",
-    "subtopic": "Medium Strings",
-    "orderIndex": 163
-  },
-  {
-    "id": "prob-100-minimum-add-to-make-parentheses-valid",
-    "title": "Minimum Add to Make Parentheses Valid",
-    "difficulty": "Medium",
-    "topic": "Strings",
-    "pattern": "Stack / Balance Tracking",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/minimum-add-to-make-parentheses-valid/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Track unmatched '(' and unmatched ')'. Total = open + close.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Medium Strings",
-    "orderIndex": 164
-  },
-  {
-    "title": "Sum of Beauty of All Substrings",
-    "difficulty": "Medium",
-    "topic": "Strings",
-    "pattern": "Nested Frequency Counting",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/sum-of-beauty-of-all-substrings/",
-    "companies": [
-      "Google",
-      "Amazon"
-    ],
-    "notes": "For all substrings s[i..j], compute max_freq - min_freq (non-zero) and accumulate.",
-    "timeComplexity": "O(N^2 * 26)",
-    "spaceComplexity": "O(26)",
-    "id": "prob-375-sum-of-beauty-of-all-substrings",
     "subtopic": "Medium Strings",
     "orderIndex": 165
   },
@@ -3748,25 +3748,25 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 166
   },
   {
-    "id": "prob-359-shortest-palindrome-kmp-prefix-table",
-    "title": "Shortest Palindrome (KMP Prefix Table)",
+    "title": "Rabin-Karp Algorithm for Pattern Searching",
     "difficulty": "Hard",
     "topic": "Strings",
-    "pattern": "KMP Table on s + '#' + rev(s)",
+    "pattern": "Rolling Hash",
     "sheets": [
-      "Striver A2Z"
+      "Striver A2Z",
+      "Striver SDE"
     ],
     "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/shortest-palindrome/",
+    "url": "https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/",
     "companies": [
-      "Google",
       "Amazon",
       "Microsoft",
-      "Meta"
+      "Google"
     ],
-    "notes": "Compute LPS array of s + '#' + rev(s). Prepend unmatched suffix to front.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
+    "notes": "Maintain rolling polynomial hash of window size M. Compare hash values in O(1) and verify matches.",
+    "timeComplexity": "O(N + M) average",
+    "spaceComplexity": "O(1)",
+    "id": "prob-432-rabin-karp-algorithm-for-pattern-searching",
     "subtopic": "Advanced Strings & Pattern Matching",
     "orderIndex": 167
   },
@@ -3819,28 +3819,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 169
   },
   {
-    "title": "Shortest Palindrome (KMP LPS)",
-    "difficulty": "Hard",
-    "topic": "Strings",
-    "pattern": "KMP LPS Optimization",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/shortest-palindrome/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft"
-    ],
-    "notes": "Construct string s + '#' + rev(s), compute LPS array. The last LPS value gives length of longest palindromic prefix.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-430-shortest-palindrome-kmp-lps",
-    "subtopic": "Advanced Strings & Pattern Matching",
-    "orderIndex": 170
-  },
-  {
     "title": "Longest Happy Prefix",
     "difficulty": "Hard",
     "topic": "Strings",
@@ -3859,30 +3837,7 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(N)",
     "id": "prob-431-longest-happy-prefix",
     "subtopic": "Advanced Strings & Pattern Matching",
-    "orderIndex": 171
-  },
-  {
-    "title": "Rabin-Karp Algorithm for Pattern Searching",
-    "difficulty": "Hard",
-    "topic": "Strings",
-    "pattern": "Rolling Hash",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/",
-    "companies": [
-      "Amazon",
-      "Microsoft",
-      "Google"
-    ],
-    "notes": "Maintain rolling polynomial hash of window size M. Compare hash values in O(1) and verify matches.",
-    "timeComplexity": "O(N + M) average",
-    "spaceComplexity": "O(1)",
-    "id": "prob-432-rabin-karp-algorithm-for-pattern-searching",
-    "subtopic": "Advanced Strings & Pattern Matching",
-    "orderIndex": 172
+    "orderIndex": 170
   },
   {
     "title": "Minimum Characters to Add at Front for Palindrome",
@@ -3902,6 +3857,51 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "id": "prob-433-minimum-characters-to-add-at-front-for-palindrome",
+    "subtopic": "Advanced Strings & Pattern Matching",
+    "orderIndex": 171
+  },
+  {
+    "id": "prob-359-shortest-palindrome-kmp-prefix-table",
+    "title": "Shortest Palindrome (KMP Prefix Table)",
+    "difficulty": "Hard",
+    "topic": "Strings",
+    "pattern": "KMP Table on s + '#' + rev(s)",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/shortest-palindrome/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Compute LPS array of s + '#' + rev(s). Prepend unmatched suffix to front.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Advanced Strings & Pattern Matching",
+    "orderIndex": 172
+  },
+  {
+    "title": "Shortest Palindrome (KMP LPS)",
+    "difficulty": "Hard",
+    "topic": "Strings",
+    "pattern": "KMP LPS Optimization",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/shortest-palindrome/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft"
+    ],
+    "notes": "Construct string s + '#' + rev(s), compute LPS array. The last LPS value gives length of longest palindromic prefix.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-430-shortest-palindrome-kmp-lps",
     "subtopic": "Advanced Strings & Pattern Matching",
     "orderIndex": 173
   },
@@ -3948,156 +3948,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 175
   },
   {
-    "title": "Segregate Odd and Even Nodes in Linked List",
-    "difficulty": "Medium",
-    "topic": "Linked List",
-    "pattern": "Two Pointers Re-wiring",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/odd-even-linked-list/",
-    "companies": [
-      "Amazon",
-      "Bloomberg",
-      "Google"
-    ],
-    "notes": "Maintain odd and even pointer chains, connect odd tail to even head.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-378-segregate-odd-and-even-nodes-in-linked-list",
-    "subtopic": "Singly Linked List Basics",
-    "orderIndex": 176
-  },
-  {
-    "title": "Sort a Linked List of 0s, 1s and 2s",
-    "difficulty": "Medium",
-    "topic": "Linked List",
-    "pattern": "Dummy Node Partitioning",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/given-a-linked-list-of-0s-1s-and-2s-sort-it/1",
-    "companies": [
-      "Amazon",
-      "Microsoft",
-      "Paytm"
-    ],
-    "notes": "Maintain 3 dummy heads for 0, 1, 2. Attach matching nodes and concatenate chains.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-379-sort-a-linked-list-of-0s-1s-and-2s",
-    "subtopic": "Singly Linked List Basics",
-    "orderIndex": 177
-  },
-  {
-    "title": "Add 1 to a Number Represented as Linked List",
-    "difficulty": "Medium",
-    "topic": "Linked List",
-    "pattern": "Backtracking / Recursion",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/add-1-to-a-number-represented-as-linked-list/1",
-    "companies": [
-      "Amazon",
-      "Microsoft"
-    ],
-    "notes": "Recurse to end of list, add carry 1 from right to left.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N) recursion stack",
-    "id": "prob-380-add-1-to-a-number-represented-as-linked-list",
-    "subtopic": "Singly Linked List Basics",
-    "orderIndex": 178
-  },
-  {
-    "id": "prob-330-introduction-to-doubly-linked-list",
-    "title": "Introduction to Doubly Linked List",
-    "difficulty": "Easy",
-    "topic": "Linked List",
-    "pattern": "DLL Node Construction",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/introduction-to-doubly-linked-list/1",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Construct DLL with prev and next pointer links.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Doubly Linked List Basics",
-    "orderIndex": 179
-  },
-  {
-    "id": "prob-331-insert-a-node-in-doubly-linked-list",
-    "title": "Insert a Node in Doubly Linked List",
-    "difficulty": "Easy",
-    "topic": "Linked List",
-    "pattern": "Pointer Manipulation",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/insert-a-node-in-doubly-linked-list/1",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Re-link prev and next pointers at position k.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Doubly Linked List Basics",
-    "orderIndex": 180
-  },
-  {
-    "id": "prob-332-delete-a-node-in-doubly-linked-list",
-    "title": "Delete a Node in Doubly Linked List",
-    "difficulty": "Easy",
-    "topic": "Linked List",
-    "pattern": "Pointer Manipulation",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/delete-node-in-doubly-linked-list/1",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Bypass node: node.prev.next = node.next; node.next.prev = node.prev.",
-    "timeComplexity": "O(1)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Doubly Linked List Basics",
-    "orderIndex": 181
-  },
-  {
-    "id": "prob-333-reverse-a-doubly-linked-list",
-    "title": "Reverse a Doubly Linked List",
-    "difficulty": "Easy",
-    "topic": "Linked List",
-    "pattern": "Swap Next and Prev Pointers",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/reverse-a-doubly-linked-list/1",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "For each node, swap node.prev and node.next.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Doubly Linked List Basics",
-    "orderIndex": 182
-  },
-  {
     "id": "prob-101-middle-of-the-linked-list",
     "title": "Middle of the Linked List",
     "difficulty": "Easy",
@@ -4118,7 +3968,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Linked List",
-    "orderIndex": 183
+    "orderIndex": 176
   },
   {
     "id": "prob-102-reverse-linked-list",
@@ -4142,7 +3992,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Linked List",
-    "orderIndex": 184
+    "orderIndex": 177
   },
   {
     "id": "prob-103-linked-list-cycle-detection",
@@ -4166,7 +4016,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Linked List",
-    "orderIndex": 185
+    "orderIndex": 178
   },
   {
     "id": "prob-105-find-length-of-loop-in-linked-list",
@@ -4187,7 +4037,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Linked List",
-    "orderIndex": 186
+    "orderIndex": 179
   },
   {
     "id": "prob-106-palindrome-linked-list",
@@ -4209,7 +4059,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Linked List",
-    "orderIndex": 187
+    "orderIndex": 180
   },
   {
     "id": "prob-111-sort-a-ll-of-0-s-1-s-and-2-s",
@@ -4230,7 +4080,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Linked List",
-    "orderIndex": 188
+    "orderIndex": 181
   },
   {
     "id": "prob-112-intersection-point-of-two-linked-lists",
@@ -4252,7 +4102,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N + M)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Linked List",
-    "orderIndex": 189
+    "orderIndex": 182
   },
   {
     "id": "prob-104-linked-list-cycle-ii-find-start-of-cycle",
@@ -4277,30 +4127,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Linked List",
-    "orderIndex": 190
-  },
-  {
-    "id": "prob-107-segregate-odd-and-even-nodes-in-ll",
-    "title": "Segregate Odd and Even Nodes in LL",
-    "difficulty": "Medium",
-    "topic": "Linked List",
-    "pattern": "Two List Pointers (odd & even)",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/odd-even-linked-list/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Maintain odd and even pointers, connect odd tail to even head.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Medium Linked List",
-    "orderIndex": 191
+    "orderIndex": 183
   },
   {
     "id": "prob-108-remove-nth-node-from-end-of-list",
@@ -4326,7 +4153,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Linked List",
-    "orderIndex": 192
+    "orderIndex": 184
   },
   {
     "id": "prob-109-delete-middle-node-of-linked-list",
@@ -4349,31 +4176,95 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Linked List",
-    "orderIndex": 193
+    "orderIndex": 185
   },
   {
-    "id": "prob-110-sort-linked-list-merge-sort-on-ll",
-    "title": "Sort Linked List (Merge Sort on LL)",
+    "title": "Segregate Odd and Even Nodes in Linked List",
     "difficulty": "Medium",
     "topic": "Linked List",
-    "pattern": "Divide and Conquer (Merge Sort)",
+    "pattern": "Two Pointers Re-wiring",
     "sheets": [
-      "Striver A2Z",
-      "NeetCode 150"
+      "Striver A2Z"
     ],
     "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/sort-list/",
+    "url": "https://leetcode.com/problems/odd-even-linked-list/",
+    "companies": [
+      "Amazon",
+      "Bloomberg",
+      "Google"
+    ],
+    "notes": "Maintain odd and even pointer chains, connect odd tail to even head.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-378-segregate-odd-and-even-nodes-in-linked-list",
+    "subtopic": "Singly Linked List Basics",
+    "orderIndex": 186
+  },
+  {
+    "id": "prob-107-segregate-odd-and-even-nodes-in-ll",
+    "title": "Segregate Odd and Even Nodes in LL",
+    "difficulty": "Medium",
+    "topic": "Linked List",
+    "pattern": "Two List Pointers (odd & even)",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/odd-even-linked-list/",
     "companies": [
       "Google",
       "Amazon",
       "Microsoft",
       "Meta"
     ],
-    "notes": "Find middle with fast/slow, split into two lists, recursively sort and merge.",
-    "timeComplexity": "O(N log N)",
-    "spaceComplexity": "O(log N)",
+    "notes": "Maintain odd and even pointers, connect odd tail to even head.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
     "subtopic": "Medium Linked List",
-    "orderIndex": 194
+    "orderIndex": 187
+  },
+  {
+    "title": "Sort a Linked List of 0s, 1s and 2s",
+    "difficulty": "Medium",
+    "topic": "Linked List",
+    "pattern": "Dummy Node Partitioning",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/given-a-linked-list-of-0s-1s-and-2s-sort-it/1",
+    "companies": [
+      "Amazon",
+      "Microsoft",
+      "Paytm"
+    ],
+    "notes": "Maintain 3 dummy heads for 0, 1, 2. Attach matching nodes and concatenate chains.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-379-sort-a-linked-list-of-0s-1s-and-2s",
+    "subtopic": "Singly Linked List Basics",
+    "orderIndex": 188
+  },
+  {
+    "title": "Add 1 to a Number Represented as Linked List",
+    "difficulty": "Medium",
+    "topic": "Linked List",
+    "pattern": "Backtracking / Recursion",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/add-1-to-a-number-represented-as-linked-list/1",
+    "companies": [
+      "Amazon",
+      "Microsoft"
+    ],
+    "notes": "Recurse to end of list, add carry 1 from right to left.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N) recursion stack",
+    "id": "prob-380-add-1-to-a-number-represented-as-linked-list",
+    "subtopic": "Singly Linked List Basics",
+    "orderIndex": 189
   },
   {
     "id": "prob-113-add-two-numbers-represented-by-ll",
@@ -4398,7 +4289,241 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(max(N, M))",
     "spaceComplexity": "O(1) aux",
     "subtopic": "Medium Linked List",
+    "orderIndex": 190
+  },
+  {
+    "id": "prob-110-sort-linked-list-merge-sort-on-ll",
+    "title": "Sort Linked List (Merge Sort on LL)",
+    "difficulty": "Medium",
+    "topic": "Linked List",
+    "pattern": "Divide and Conquer (Merge Sort)",
+    "sheets": [
+      "Striver A2Z",
+      "NeetCode 150"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/sort-list/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Find middle with fast/slow, split into two lists, recursively sort and merge.",
+    "timeComplexity": "O(N log N)",
+    "spaceComplexity": "O(log N)",
+    "subtopic": "Medium Linked List",
+    "orderIndex": 191
+  },
+  {
+    "id": "prob-330-introduction-to-doubly-linked-list",
+    "title": "Introduction to Doubly Linked List",
+    "difficulty": "Easy",
+    "topic": "Linked List",
+    "pattern": "DLL Node Construction",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/introduction-to-doubly-linked-list/1",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Construct DLL with prev and next pointer links.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Doubly Linked List Basics",
+    "orderIndex": 192
+  },
+  {
+    "id": "prob-331-insert-a-node-in-doubly-linked-list",
+    "title": "Insert a Node in Doubly Linked List",
+    "difficulty": "Easy",
+    "topic": "Linked List",
+    "pattern": "Pointer Manipulation",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/insert-a-node-in-doubly-linked-list/1",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Re-link prev and next pointers at position k.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Doubly Linked List Basics",
+    "orderIndex": 193
+  },
+  {
+    "id": "prob-332-delete-a-node-in-doubly-linked-list",
+    "title": "Delete a Node in Doubly Linked List",
+    "difficulty": "Easy",
+    "topic": "Linked List",
+    "pattern": "Pointer Manipulation",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/delete-node-in-doubly-linked-list/1",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Bypass node: node.prev.next = node.next; node.next.prev = node.prev.",
+    "timeComplexity": "O(1)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Doubly Linked List Basics",
+    "orderIndex": 194
+  },
+  {
+    "id": "prob-333-reverse-a-doubly-linked-list",
+    "title": "Reverse a Doubly Linked List",
+    "difficulty": "Easy",
+    "topic": "Linked List",
+    "pattern": "Swap Next and Prev Pointers",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/reverse-a-doubly-linked-list/1",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "For each node, swap node.prev and node.next.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Doubly Linked List Basics",
     "orderIndex": 195
+  },
+  {
+    "id": "prob-335-find-pairs-with-given-sum-in-sorted-dll",
+    "title": "Find pairs with given sum in sorted DLL",
+    "difficulty": "Easy",
+    "topic": "Linked List",
+    "pattern": "Two Pointers on DLL (head & tail)",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/find-pairs-with-given-sum-in-doubly-linked-list/1",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Left pointer at head, right pointer at tail, move inward.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Hard Linked List & DLL",
+    "orderIndex": 196
+  },
+  {
+    "title": "Find Pairs with Given Sum in Doubly Linked List",
+    "difficulty": "Easy",
+    "topic": "Linked List",
+    "pattern": "Two Pointers DLL",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/find-pairs-with-given-sum-in-doubly-linked-list/1",
+    "companies": [
+      "Amazon"
+    ],
+    "notes": "Two pointers from head (left) and tail (right). Move towards each other based on sum.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-382-find-pairs-with-given-sum-in-doubly-linked-list",
+    "subtopic": "Hard Linked List & DLL",
+    "orderIndex": 197
+  },
+  {
+    "id": "prob-336-remove-duplicates-from-sorted-dll",
+    "title": "Remove duplicates from sorted DLL",
+    "difficulty": "Easy",
+    "topic": "Linked List",
+    "pattern": "Adjacent Duplicate Unlinking",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/remove-duplicates-from-a-sorted-doubly-linked-list/1",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Skip matching next nodes and update prev pointers.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Hard Linked List & DLL",
+    "orderIndex": 198
+  },
+  {
+    "title": "Remove Duplicates from Sorted Doubly Linked List",
+    "difficulty": "Easy",
+    "topic": "Linked List",
+    "pattern": "Doubly Linked List",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/remove-duplicates-from-a-sorted-doubly-linked-list/1",
+    "companies": [
+      "Amazon"
+    ],
+    "notes": "While curr->next has same val, adjust next pointers to skip duplicates.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-383-remove-duplicates-from-sorted-doubly-linked-list",
+    "subtopic": "Hard Linked List & DLL",
+    "orderIndex": 199
+  },
+  {
+    "id": "prob-334-delete-all-occurrences-of-a-key-in-dll",
+    "title": "Delete all occurrences of a Key in DLL",
+    "difficulty": "Medium",
+    "topic": "Linked List",
+    "pattern": "DLL Traversal & Unlink",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/delete-all-occurrences-of-a-given-key-in-a-doubly-linked-list/1",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Traverse DLL and unlink matching nodes.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Hard Linked List & DLL",
+    "orderIndex": 200
+  },
+  {
+    "title": "Delete All Occurrences of a Key in Doubly Linked List",
+    "difficulty": "Medium",
+    "topic": "Linked List",
+    "pattern": "Doubly Linked List",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/delete-all-occurrences-of-a-given-key-in-a-doubly-linked-list/1",
+    "companies": [
+      "Amazon"
+    ],
+    "notes": "Unlink matching node by setting prev->next = next and next->prev = prev.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-381-delete-all-occurrences-of-a-key-in-doubly-linked-list",
+    "subtopic": "Hard Linked List & DLL",
+    "orderIndex": 201
   },
   {
     "id": "prob-115-rotate-list",
@@ -4422,114 +4547,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Linked List",
-    "orderIndex": 196
-  },
-  {
-    "id": "prob-114-reverse-nodes-in-k-group",
-    "title": "Reverse Nodes in k-Group",
-    "difficulty": "Hard",
-    "topic": "Linked List",
-    "pattern": "K-Group Reversal Recursion",
-    "sheets": [
-      "NeetCode 150",
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "NeetCode 150",
-    "url": "https://leetcode.com/problems/reverse-nodes-in-k-group/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Check if >= k nodes remain. Reverse k nodes, connect to recursive call.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Medium Linked List",
-    "orderIndex": 197
-  },
-  {
-    "id": "prob-335-find-pairs-with-given-sum-in-sorted-dll",
-    "title": "Find pairs with given sum in sorted DLL",
-    "difficulty": "Easy",
-    "topic": "Linked List",
-    "pattern": "Two Pointers on DLL (head & tail)",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/find-pairs-with-given-sum-in-doubly-linked-list/1",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Left pointer at head, right pointer at tail, move inward.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Hard Linked List & DLL",
-    "orderIndex": 198
-  },
-  {
-    "id": "prob-336-remove-duplicates-from-sorted-dll",
-    "title": "Remove duplicates from sorted DLL",
-    "difficulty": "Easy",
-    "topic": "Linked List",
-    "pattern": "Adjacent Duplicate Unlinking",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/remove-duplicates-from-a-sorted-doubly-linked-list/1",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Skip matching next nodes and update prev pointers.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Hard Linked List & DLL",
-    "orderIndex": 199
-  },
-  {
-    "title": "Find Pairs with Given Sum in Doubly Linked List",
-    "difficulty": "Easy",
-    "topic": "Linked List",
-    "pattern": "Two Pointers DLL",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/find-pairs-with-given-sum-in-doubly-linked-list/1",
-    "companies": [
-      "Amazon"
-    ],
-    "notes": "Two pointers from head (left) and tail (right). Move towards each other based on sum.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-382-find-pairs-with-given-sum-in-doubly-linked-list",
-    "subtopic": "Hard Linked List & DLL",
-    "orderIndex": 200
-  },
-  {
-    "title": "Remove Duplicates from Sorted Doubly Linked List",
-    "difficulty": "Easy",
-    "topic": "Linked List",
-    "pattern": "Doubly Linked List",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/remove-duplicates-from-a-sorted-doubly-linked-list/1",
-    "companies": [
-      "Amazon"
-    ],
-    "notes": "While curr->next has same val, adjust next pointers to skip duplicates.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-383-remove-duplicates-from-sorted-doubly-linked-list",
-    "subtopic": "Hard Linked List & DLL",
-    "orderIndex": 201
+    "orderIndex": 202
   },
   {
     "id": "prob-116-flattening-of-a-linked-list",
@@ -4553,7 +4571,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * M)",
     "spaceComplexity": "O(1)",
     "subtopic": "Hard Linked List & DLL",
-    "orderIndex": 202
+    "orderIndex": 203
   },
   {
     "id": "prob-117-copy-list-with-random-pointer",
@@ -4579,7 +4597,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Hard Linked List & DLL",
-    "orderIndex": 203
+    "orderIndex": 204
   },
   {
     "id": "prob-118-lru-cache",
@@ -4605,49 +4623,31 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(1) all ops",
     "spaceComplexity": "O(Capacity)",
     "subtopic": "Hard Linked List & DLL",
-    "orderIndex": 204
+    "orderIndex": 205
   },
   {
-    "id": "prob-334-delete-all-occurrences-of-a-key-in-dll",
-    "title": "Delete all occurrences of a Key in DLL",
-    "difficulty": "Medium",
+    "id": "prob-114-reverse-nodes-in-k-group",
+    "title": "Reverse Nodes in k-Group",
+    "difficulty": "Hard",
     "topic": "Linked List",
-    "pattern": "DLL Traversal & Unlink",
+    "pattern": "K-Group Reversal Recursion",
     "sheets": [
-      "Striver A2Z"
+      "NeetCode 150",
+      "Striver A2Z",
+      "Striver SDE"
     ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/delete-all-occurrences-of-a-given-key-in-a-doubly-linked-list/1",
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/reverse-nodes-in-k-group/",
     "companies": [
       "Google",
       "Amazon",
       "Microsoft",
       "Meta"
     ],
-    "notes": "Traverse DLL and unlink matching nodes.",
+    "notes": "Check if >= k nodes remain. Reverse k nodes, connect to recursive call.",
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
-    "subtopic": "Hard Linked List & DLL",
-    "orderIndex": 205
-  },
-  {
-    "title": "Delete All Occurrences of a Key in Doubly Linked List",
-    "difficulty": "Medium",
-    "topic": "Linked List",
-    "pattern": "Doubly Linked List",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/delete-all-occurrences-of-a-given-key-in-a-doubly-linked-list/1",
-    "companies": [
-      "Amazon"
-    ],
-    "notes": "Unlink matching node by setting prev->next = next and next->prev = prev.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-381-delete-all-occurrences-of-a-key-in-doubly-linked-list",
-    "subtopic": "Hard Linked List & DLL",
+    "subtopic": "Medium Linked List",
     "orderIndex": 206
   },
   {
@@ -4696,6 +4696,69 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 208
   },
   {
+    "title": "Implement Queue using Array",
+    "difficulty": "Easy",
+    "topic": "Stack & Queue",
+    "pattern": "Circular Array",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/implement-queue-using-array/1",
+    "companies": [
+      "Amazon",
+      "Infosys"
+    ],
+    "notes": "Maintain front and rear pointers with modulo arithmetic.",
+    "timeComplexity": "O(1)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-390-implement-queue-using-array",
+    "subtopic": "Basics & Implementations",
+    "orderIndex": 209
+  },
+  {
+    "title": "Implement Stack using Linked List",
+    "difficulty": "Easy",
+    "topic": "Stack & Queue",
+    "pattern": "Linked List Stack",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/implement-stack-using-linked-list/1",
+    "companies": [
+      "Amazon",
+      "Microsoft"
+    ],
+    "notes": "Push adds node to head; pop removes node from head.",
+    "timeComplexity": "O(1)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-391-implement-stack-using-linked-list",
+    "subtopic": "Basics & Implementations",
+    "orderIndex": 210
+  },
+  {
+    "title": "Implement Queue using Linked List",
+    "difficulty": "Easy",
+    "topic": "Stack & Queue",
+    "pattern": "Linked List Queue",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/implement-queue-using-linked-list/1",
+    "companies": [
+      "Amazon",
+      "Microsoft"
+    ],
+    "notes": "Maintain head and tail pointers. Enqueue at tail, dequeue at head.",
+    "timeComplexity": "O(1)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-392-implement-queue-using-linked-list",
+    "subtopic": "Basics & Implementations",
+    "orderIndex": 211
+  },
+  {
     "id": "prob-147-implement-queue-using-stacks",
     "title": "Implement Queue using Stacks",
     "difficulty": "Easy",
@@ -4716,7 +4779,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(1) amortized",
     "spaceComplexity": "O(N)",
     "subtopic": "Basics & Implementations",
-    "orderIndex": 209
+    "orderIndex": 212
   },
   {
     "id": "prob-148-implement-stack-using-queues",
@@ -4739,70 +4802,31 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N) push, O(1) pop",
     "spaceComplexity": "O(N)",
     "subtopic": "Basics & Implementations",
-    "orderIndex": 210
-  },
-  {
-    "title": "Implement Queue using Array",
-    "difficulty": "Easy",
-    "topic": "Stack & Queue",
-    "pattern": "Circular Array",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/implement-queue-using-array/1",
-    "companies": [
-      "Amazon",
-      "Infosys"
-    ],
-    "notes": "Maintain front and rear pointers with modulo arithmetic.",
-    "timeComplexity": "O(1)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-390-implement-queue-using-array",
-    "subtopic": "Basics & Implementations",
-    "orderIndex": 211
-  },
-  {
-    "title": "Implement Stack using Linked List",
-    "difficulty": "Easy",
-    "topic": "Stack & Queue",
-    "pattern": "Linked List Stack",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/implement-stack-using-linked-list/1",
-    "companies": [
-      "Amazon",
-      "Microsoft"
-    ],
-    "notes": "Push adds node to head; pop removes node from head.",
-    "timeComplexity": "O(1)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-391-implement-stack-using-linked-list",
-    "subtopic": "Basics & Implementations",
-    "orderIndex": 212
-  },
-  {
-    "title": "Implement Queue using Linked List",
-    "difficulty": "Easy",
-    "topic": "Stack & Queue",
-    "pattern": "Linked List Queue",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/implement-queue-using-linked-list/1",
-    "companies": [
-      "Amazon",
-      "Microsoft"
-    ],
-    "notes": "Maintain head and tail pointers. Enqueue at tail, dequeue at head.",
-    "timeComplexity": "O(1)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-392-implement-queue-using-linked-list",
-    "subtopic": "Basics & Implementations",
     "orderIndex": 213
+  },
+  {
+    "id": "prob-145-valid-parentheses",
+    "title": "Valid Parentheses",
+    "difficulty": "Easy",
+    "topic": "Stack & Queue",
+    "pattern": "Matching Bracket Stack",
+    "sheets": [
+      "Blind 75",
+      "NeetCode 150",
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/valid-parentheses/",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Push open brackets; check and pop on matching closing bracket.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Monotonic Stack & Queue",
+    "orderIndex": 214
   },
   {
     "id": "prob-146-min-stack",
@@ -4828,7 +4852,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(1) all ops",
     "spaceComplexity": "O(N)",
     "subtopic": "Basics & Implementations",
-    "orderIndex": 214
+    "orderIndex": 215
   },
   {
     "id": "prob-337-infix-to-postfix-conversion-using-stack",
@@ -4851,7 +4875,28 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Infix, Prefix & Postfix",
-    "orderIndex": 215
+    "orderIndex": 216
+  },
+  {
+    "title": "Infix to Prefix Conversion",
+    "difficulty": "Medium",
+    "topic": "Stack & Queue",
+    "pattern": "Stack Expression Parsing",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/infix-to-prefix-conversion/1",
+    "companies": [
+      "Amazon",
+      "Samsung"
+    ],
+    "notes": "Reverse string, swap '(' with ')', apply infix to postfix, reverse result.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-393-infix-to-prefix-conversion",
+    "subtopic": "Infix, Prefix & Postfix",
+    "orderIndex": 217
   },
   {
     "id": "prob-338-prefix-to-infix-conversion",
@@ -4874,7 +4919,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Infix, Prefix & Postfix",
-    "orderIndex": 216
+    "orderIndex": 218
   },
   {
     "id": "prob-339-prefix-to-postfix-conversion",
@@ -4897,7 +4942,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Infix, Prefix & Postfix",
-    "orderIndex": 217
+    "orderIndex": 219
   },
   {
     "id": "prob-340-postfix-to-prefix-conversion",
@@ -4920,7 +4965,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Infix, Prefix & Postfix",
-    "orderIndex": 218
+    "orderIndex": 220
   },
   {
     "id": "prob-341-postfix-to-infix-conversion",
@@ -4943,51 +4988,6 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Infix, Prefix & Postfix",
-    "orderIndex": 219
-  },
-  {
-    "title": "Infix to Prefix Conversion",
-    "difficulty": "Medium",
-    "topic": "Stack & Queue",
-    "pattern": "Stack Expression Parsing",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/infix-to-prefix-conversion/1",
-    "companies": [
-      "Amazon",
-      "Samsung"
-    ],
-    "notes": "Reverse string, swap '(' with ')', apply infix to postfix, reverse result.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-393-infix-to-prefix-conversion",
-    "subtopic": "Infix, Prefix & Postfix",
-    "orderIndex": 220
-  },
-  {
-    "id": "prob-145-valid-parentheses",
-    "title": "Valid Parentheses",
-    "difficulty": "Easy",
-    "topic": "Stack & Queue",
-    "pattern": "Matching Bracket Stack",
-    "sheets": [
-      "Blind 75",
-      "NeetCode 150",
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Blind 75",
-    "url": "https://leetcode.com/problems/valid-parentheses/",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Push open brackets; check and pop on matching closing bracket.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "subtopic": "Monotonic Stack & Queue",
     "orderIndex": 221
   },
   {
@@ -5062,6 +5062,27 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 224
   },
   {
+    "title": "Number of NGEs to the Right",
+    "difficulty": "Medium",
+    "topic": "Stack & Queue",
+    "pattern": "Monotonic Stack / Fenwick Tree",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/number-of-nges-to-the-right/1",
+    "companies": [
+      "Amazon",
+      "Directi"
+    ],
+    "notes": "For given queries, count how many elements to the right are strictly greater.",
+    "timeComplexity": "O(Q * N)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-394-number-of-nges-to-the-right",
+    "subtopic": "Monotonic Stack & Queue",
+    "orderIndex": 225
+  },
+  {
     "id": "prob-153-asteroid-collision",
     "title": "Asteroid Collision",
     "difficulty": "Medium",
@@ -5083,53 +5104,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Monotonic Stack & Queue",
-    "orderIndex": 225
-  },
-  {
-    "id": "prob-154-sum-of-subarray-minimums",
-    "title": "Sum of Subarray Minimums",
-    "difficulty": "Medium",
-    "topic": "Stack & Queue",
-    "pattern": "Monotonic Stack (PSEE & NSE)",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/sum-of-subarray-minimums/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Find Previous Smaller Equal and Next Smaller Element: left_count * right_count * val.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "subtopic": "Monotonic Stack & Queue",
     "orderIndex": 226
-  },
-  {
-    "id": "prob-155-sum-of-subarray-ranges",
-    "title": "Sum of Subarray Ranges",
-    "difficulty": "Medium",
-    "topic": "Stack & Queue",
-    "pattern": "Sum(Subarray Max) - Sum(Subarray Min)",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/sum-of-subarray-ranges/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Compute sum of subarray maximums and sum of subarray minimums using monotonic stacks.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "subtopic": "Monotonic Stack & Queue",
-    "orderIndex": 227
   },
   {
     "id": "prob-156-remove-k-digits",
@@ -5152,28 +5127,102 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Monotonic Stack & Queue",
-    "orderIndex": 228
+    "orderIndex": 227
   },
   {
-    "title": "Number of NGEs to the Right",
+    "id": "prob-154-sum-of-subarray-minimums",
+    "title": "Sum of Subarray Minimums",
     "difficulty": "Medium",
     "topic": "Stack & Queue",
-    "pattern": "Monotonic Stack / Fenwick Tree",
+    "pattern": "Monotonic Stack (PSEE & NSE)",
     "sheets": [
       "Striver A2Z"
     ],
     "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/number-of-nges-to-the-right/1",
+    "url": "https://leetcode.com/problems/sum-of-subarray-minimums/",
     "companies": [
+      "Google",
       "Amazon",
-      "Directi"
+      "Microsoft",
+      "Meta"
     ],
-    "notes": "For given queries, count how many elements to the right are strictly greater.",
-    "timeComplexity": "O(Q * N)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-394-number-of-nges-to-the-right",
+    "notes": "Find Previous Smaller Equal and Next Smaller Element: left_count * right_count * val.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Monotonic Stack & Queue",
+    "orderIndex": 228
+  },
+  {
+    "id": "prob-155-sum-of-subarray-ranges",
+    "title": "Sum of Subarray Ranges",
+    "difficulty": "Medium",
+    "topic": "Stack & Queue",
+    "pattern": "Sum(Subarray Max) - Sum(Subarray Min)",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/sum-of-subarray-ranges/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Compute sum of subarray maximums and sum of subarray minimums using monotonic stacks.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
     "subtopic": "Monotonic Stack & Queue",
     "orderIndex": 229
+  },
+  {
+    "id": "prob-160-online-stock-span",
+    "title": "Online Stock Span",
+    "difficulty": "Medium",
+    "topic": "Stack & Queue",
+    "pattern": "Monotonic Stack (price, span)",
+    "sheets": [
+      "NeetCode 150",
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/online-stock-span/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Pop while price >= stack.top().price, accumulate spans.",
+    "timeComplexity": "O(1) amortized",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Implementation Problems",
+    "orderIndex": 230
+  },
+  {
+    "id": "prob-161-the-celebrity-problem",
+    "title": "The Celebrity Problem",
+    "difficulty": "Medium",
+    "topic": "Stack & Queue",
+    "pattern": "Two Pointers / Elimination Stack",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/the-celebrity-problem/1",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "If knows(A, B) -> A is not celebrity. Eliminate to 1 candidate, verify.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Implementation Problems",
+    "orderIndex": 231
   },
   {
     "id": "prob-157-largest-rectangle-in-histogram",
@@ -5199,7 +5248,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Monotonic Stack & Queue",
-    "orderIndex": 230
+    "orderIndex": 232
   },
   {
     "id": "prob-158-maximal-rectangle-in-binary-matrix",
@@ -5223,7 +5272,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(M * N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Monotonic Stack & Queue",
-    "orderIndex": 231
+    "orderIndex": 233
   },
   {
     "id": "prob-159-sliding-window-maximum",
@@ -5248,77 +5297,76 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(K)",
     "subtopic": "Monotonic Stack & Queue",
-    "orderIndex": 232
-  },
-  {
-    "id": "prob-160-online-stock-span",
-    "title": "Online Stock Span",
-    "difficulty": "Medium",
-    "topic": "Stack & Queue",
-    "pattern": "Monotonic Stack (price, span)",
-    "sheets": [
-      "NeetCode 150",
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "NeetCode 150",
-    "url": "https://leetcode.com/problems/online-stock-span/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Pop while price >= stack.top().price, accumulate spans.",
-    "timeComplexity": "O(1) amortized",
-    "spaceComplexity": "O(N)",
-    "subtopic": "Implementation Problems",
-    "orderIndex": 233
-  },
-  {
-    "id": "prob-161-the-celebrity-problem",
-    "title": "The Celebrity Problem",
-    "difficulty": "Medium",
-    "topic": "Stack & Queue",
-    "pattern": "Two Pointers / Elimination Stack",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/the-celebrity-problem/1",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "If knows(A, B) -> A is not celebrity. Eliminate to 1 candidate, verify.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Implementation Problems",
     "orderIndex": 234
   },
   {
-    "title": "Preorder, Inorder, and Postorder in One Traversal",
-    "difficulty": "Medium",
+    "id": "prob-197-maximum-depth-of-binary-tree",
+    "title": "Maximum Depth of Binary Tree",
+    "difficulty": "Easy",
     "topic": "Binary Trees & BST",
-    "pattern": "State Stack Traversal",
+    "pattern": "Postorder DFS / BFS Level Order",
     "sheets": [
+      "Blind 75",
+      "NeetCode 150",
       "Striver A2Z"
     ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/tree-traversals/1",
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/maximum-depth-of-binary-tree/",
     "companies": [
       "Amazon",
-      "Samsung"
+      "Apple"
     ],
-    "notes": "Stack stores pair (node, state). State 1 = Preorder (push left, state++), State 2 = Inorder (push right, state++), State 3 = Postorder (pop).",
-    "timeComplexity": "O(3N)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-404-preorder-inorder-and-postorder-in-one-traversal",
-    "subtopic": "Tree Traversals & Structure",
+    "notes": "1 + max(maxDepth(left), maxDepth(right)).",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(H)",
+    "subtopic": "Medium Tree Problems",
     "orderIndex": 235
+  },
+  {
+    "id": "prob-196-invert-binary-tree",
+    "title": "Invert Binary Tree",
+    "difficulty": "Easy",
+    "topic": "Binary Trees & BST",
+    "pattern": "DFS Tree Inversion",
+    "sheets": [
+      "Blind 75",
+      "NeetCode 150",
+      "Striver A2Z"
+    ],
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/invert-binary-tree/",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Swap root.left and root.right; recurse left and right.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(H)",
+    "subtopic": "Medium Tree Problems",
+    "orderIndex": 236
+  },
+  {
+    "id": "prob-200-same-tree",
+    "title": "Same Tree",
+    "difficulty": "Easy",
+    "topic": "Binary Trees & BST",
+    "pattern": "Simultaneous DFS",
+    "sheets": [
+      "Blind 75",
+      "NeetCode 150",
+      "Striver A2Z"
+    ],
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/same-tree/",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "If both null -> true. If vals differ or one null -> false. Recurse left & right.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(H)",
+    "subtopic": "Medium Tree Problems",
+    "orderIndex": 237
   },
   {
     "id": "prob-202-binary-tree-level-order-traversal",
@@ -5344,7 +5392,139 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Tree Traversals & Structure",
-    "orderIndex": 236
+    "orderIndex": 238
+  },
+  {
+    "id": "prob-199-balanced-binary-tree",
+    "title": "Balanced Binary Tree",
+    "difficulty": "Easy",
+    "topic": "Binary Trees & BST",
+    "pattern": "Bottom-Up Height DFS",
+    "sheets": [
+      "NeetCode 150",
+      "Striver A2Z"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/balanced-binary-tree/",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Return -1 if subtree is unbalanced (|left_h - right_h| > 1).",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(H)",
+    "subtopic": "Medium Tree Problems",
+    "orderIndex": 239
+  },
+  {
+    "id": "prob-198-diameter-of-binary-tree",
+    "title": "Diameter of Binary Tree",
+    "difficulty": "Easy",
+    "topic": "Binary Trees & BST",
+    "pattern": "Postorder DFS / Height Sum",
+    "sheets": [
+      "NeetCode 150",
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/diameter-of-binary-tree/",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "diameter = left_height + right_height. Return 1 + max(lh, rh).",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(H)",
+    "subtopic": "Medium Tree Problems",
+    "orderIndex": 240
+  },
+  {
+    "id": "prob-201-symmetric-tree",
+    "title": "Symmetric Tree",
+    "difficulty": "Easy",
+    "topic": "Binary Trees & BST",
+    "pattern": "Mirror DFS (t1.left == t2.right)",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE",
+      "NeetCode 150"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/symmetric-tree/",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Check isMirror(t1.left, t2.right) and isMirror(t1.right, t2.left).",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(H)",
+    "subtopic": "Medium Tree Problems",
+    "orderIndex": 241
+  },
+  {
+    "title": "Iterative Preorder Traversal",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "Explicit Stack",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/binary-tree-preorder-traversal/",
+    "companies": [
+      "Amazon",
+      "Microsoft"
+    ],
+    "notes": "Push root to stack. While stack not empty: pop node, process it, push right child, push left child.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-401-iterative-preorder-traversal",
+    "subtopic": "Tree Traversals & Structure",
+    "orderIndex": 242
+  },
+  {
+    "title": "Iterative Inorder Traversal",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "Explicit Stack",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/binary-tree-inorder-traversal/",
+    "companies": [
+      "Amazon",
+      "Microsoft",
+      "Google"
+    ],
+    "notes": "Traverse left chain pushing to stack until null, pop, visit, then move to right child.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-402-iterative-inorder-traversal",
+    "subtopic": "Tree Traversals & Structure",
+    "orderIndex": 243
+  },
+  {
+    "title": "Preorder, Inorder, and Postorder in One Traversal",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "State Stack Traversal",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/tree-traversals/1",
+    "companies": [
+      "Amazon",
+      "Samsung"
+    ],
+    "notes": "Stack stores pair (node, state). State 1 = Preorder (push left, state++), State 2 = Inorder (push right, state++), State 3 = Postorder (pop).",
+    "timeComplexity": "O(3N)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-404-preorder-inorder-and-postorder-in-one-traversal",
+    "subtopic": "Tree Traversals & Structure",
+    "orderIndex": 244
   },
   {
     "id": "prob-203-binary-tree-zigzag-level-order-traversal",
@@ -5368,7 +5548,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Tree Traversals & Structure",
-    "orderIndex": 237
+    "orderIndex": 245
   },
   {
     "id": "prob-204-boundary-traversal-of-binary-tree",
@@ -5392,122 +5572,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(H)",
     "subtopic": "Tree Traversals & Structure",
-    "orderIndex": 238
-  },
-  {
-    "id": "prob-342-morris-inorder-traversal-of-binary-tree",
-    "title": "Morris Inorder Traversal of Binary Tree",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "Threaded Binary Tree",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/binary-tree-inorder-traversal/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Make temporary thread from rightmost node of left subtree to current.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Tree Traversals & Structure",
-    "orderIndex": 239
-  },
-  {
-    "id": "prob-343-morris-preorder-traversal-of-binary-tree",
-    "title": "Morris Preorder Traversal of Binary Tree",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "Threaded Binary Tree",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/binary-tree-preorder-traversal/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Print value before creating temporary right thread.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Tree Traversals & Structure",
-    "orderIndex": 240
-  },
-  {
-    "title": "Iterative Preorder Traversal",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "Explicit Stack",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/binary-tree-preorder-traversal/",
-    "companies": [
-      "Amazon",
-      "Microsoft"
-    ],
-    "notes": "Push root to stack. While stack not empty: pop node, process it, push right child, push left child.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-401-iterative-preorder-traversal",
-    "subtopic": "Tree Traversals & Structure",
-    "orderIndex": 241
-  },
-  {
-    "title": "Iterative Inorder Traversal",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "Explicit Stack",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/binary-tree-inorder-traversal/",
-    "companies": [
-      "Amazon",
-      "Microsoft",
-      "Google"
-    ],
-    "notes": "Traverse left chain pushing to stack until null, pop, visit, then move to right child.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-402-iterative-inorder-traversal",
-    "subtopic": "Tree Traversals & Structure",
-    "orderIndex": 242
-  },
-  {
-    "id": "prob-205-vertical-order-traversal-of-a-binary-tree",
-    "title": "Vertical Order Traversal of a Binary Tree",
-    "difficulty": "Hard",
-    "topic": "Binary Trees & BST",
-    "pattern": "Coordinate BFS (x, y, val)",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/vertical-order-traversal-of-a-binary-tree/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Map col -> row -> multiset of values. Traverse by column left to right.",
-    "timeComplexity": "O(N log N)",
-    "spaceComplexity": "O(N)",
-    "subtopic": "Tree Traversals & Structure",
-    "orderIndex": 243
+    "orderIndex": 246
   },
   {
     "title": "Iterative Postorder Traversal (Using 1 Stack)",
@@ -5528,192 +5593,7 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(N)",
     "id": "prob-403-iterative-postorder-traversal-using-1-stack",
     "subtopic": "Tree Traversals & Structure",
-    "orderIndex": 244
-  },
-  {
-    "id": "prob-196-invert-binary-tree",
-    "title": "Invert Binary Tree",
-    "difficulty": "Easy",
-    "topic": "Binary Trees & BST",
-    "pattern": "DFS Tree Inversion",
-    "sheets": [
-      "Blind 75",
-      "NeetCode 150",
-      "Striver A2Z"
-    ],
-    "sheet": "Blind 75",
-    "url": "https://leetcode.com/problems/invert-binary-tree/",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Swap root.left and root.right; recurse left and right.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(H)",
-    "subtopic": "Medium Tree Problems",
-    "orderIndex": 245
-  },
-  {
-    "id": "prob-197-maximum-depth-of-binary-tree",
-    "title": "Maximum Depth of Binary Tree",
-    "difficulty": "Easy",
-    "topic": "Binary Trees & BST",
-    "pattern": "Postorder DFS / BFS Level Order",
-    "sheets": [
-      "Blind 75",
-      "NeetCode 150",
-      "Striver A2Z"
-    ],
-    "sheet": "Blind 75",
-    "url": "https://leetcode.com/problems/maximum-depth-of-binary-tree/",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "1 + max(maxDepth(left), maxDepth(right)).",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(H)",
-    "subtopic": "Medium Tree Problems",
-    "orderIndex": 246
-  },
-  {
-    "id": "prob-198-diameter-of-binary-tree",
-    "title": "Diameter of Binary Tree",
-    "difficulty": "Easy",
-    "topic": "Binary Trees & BST",
-    "pattern": "Postorder DFS / Height Sum",
-    "sheets": [
-      "NeetCode 150",
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "NeetCode 150",
-    "url": "https://leetcode.com/problems/diameter-of-binary-tree/",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "diameter = left_height + right_height. Return 1 + max(lh, rh).",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(H)",
-    "subtopic": "Medium Tree Problems",
     "orderIndex": 247
-  },
-  {
-    "id": "prob-199-balanced-binary-tree",
-    "title": "Balanced Binary Tree",
-    "difficulty": "Easy",
-    "topic": "Binary Trees & BST",
-    "pattern": "Bottom-Up Height DFS",
-    "sheets": [
-      "NeetCode 150",
-      "Striver A2Z"
-    ],
-    "sheet": "NeetCode 150",
-    "url": "https://leetcode.com/problems/balanced-binary-tree/",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Return -1 if subtree is unbalanced (|left_h - right_h| > 1).",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(H)",
-    "subtopic": "Medium Tree Problems",
-    "orderIndex": 248
-  },
-  {
-    "id": "prob-200-same-tree",
-    "title": "Same Tree",
-    "difficulty": "Easy",
-    "topic": "Binary Trees & BST",
-    "pattern": "Simultaneous DFS",
-    "sheets": [
-      "Blind 75",
-      "NeetCode 150",
-      "Striver A2Z"
-    ],
-    "sheet": "Blind 75",
-    "url": "https://leetcode.com/problems/same-tree/",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "If both null -> true. If vals differ or one null -> false. Recurse left & right.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(H)",
-    "subtopic": "Medium Tree Problems",
-    "orderIndex": 249
-  },
-  {
-    "id": "prob-201-symmetric-tree",
-    "title": "Symmetric Tree",
-    "difficulty": "Easy",
-    "topic": "Binary Trees & BST",
-    "pattern": "Mirror DFS (t1.left == t2.right)",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE",
-      "NeetCode 150"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/symmetric-tree/",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Check isMirror(t1.left, t2.right) and isMirror(t1.right, t2.left).",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(H)",
-    "subtopic": "Medium Tree Problems",
-    "orderIndex": 250
-  },
-  {
-    "id": "prob-206-top-view-of-binary-tree",
-    "title": "Top View of Binary Tree",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "BFS Column Map (First Node Seen)",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/top-view-of-binary-tree/1",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Queue stores (node, line). Store first node at each line coordinate.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "subtopic": "Medium Tree Problems",
-    "orderIndex": 251
-  },
-  {
-    "id": "prob-207-bottom-view-of-binary-tree",
-    "title": "Bottom View of Binary Tree",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "BFS Column Map (Last Node Overwrite)",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/bottom-view-of-binary-tree/1",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Queue stores (node, line). Overwrite map with latest node at each line.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "subtopic": "Medium Tree Problems",
-    "orderIndex": 252
   },
   {
     "id": "prob-208-binary-tree-right-side-view",
@@ -5737,7 +5617,101 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(H)",
     "subtopic": "Medium Tree Problems",
-    "orderIndex": 253
+    "orderIndex": 248
+  },
+  {
+    "id": "prob-206-top-view-of-binary-tree",
+    "title": "Top View of Binary Tree",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "BFS Column Map (First Node Seen)",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/top-view-of-binary-tree/1",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Queue stores (node, line). Store first node at each line coordinate.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Medium Tree Problems",
+    "orderIndex": 249
+  },
+  {
+    "id": "prob-207-bottom-view-of-binary-tree",
+    "title": "Bottom View of Binary Tree",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "BFS Column Map (Last Node Overwrite)",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/bottom-view-of-binary-tree/1",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Queue stores (node, line). Overwrite map with latest node at each line.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Medium Tree Problems",
+    "orderIndex": 250
+  },
+  {
+    "id": "prob-205-vertical-order-traversal-of-a-binary-tree",
+    "title": "Vertical Order Traversal of a Binary Tree",
+    "difficulty": "Hard",
+    "topic": "Binary Trees & BST",
+    "pattern": "Coordinate BFS (x, y, val)",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/vertical-order-traversal-of-a-binary-tree/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Map col -> row -> multiset of values. Traverse by column left to right.",
+    "timeComplexity": "O(N log N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Tree Traversals & Structure",
+    "orderIndex": 251
+  },
+  {
+    "title": "Root to Node Path in Binary Tree",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "DFS Backtracking",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/root-to-leaf-paths/1",
+    "companies": [
+      "Amazon",
+      "Microsoft"
+    ],
+    "notes": "Push node->val to path. If node is target, return true. If not in left or right subtree, pop node->val.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(H)",
+    "id": "prob-405-root-to-node-path-in-binary-tree",
+    "subtopic": "Medium Tree Problems",
+    "orderIndex": 252
   },
   {
     "id": "prob-209-lowest-common-ancestor-of-a-binary-tree",
@@ -5763,7 +5737,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(H)",
     "subtopic": "Medium Tree Problems",
-    "orderIndex": 254
+    "orderIndex": 253
   },
   {
     "id": "prob-344-maximum-width-of-binary-tree",
@@ -5786,6 +5760,28 @@ const DEFAULT_DSA_SHEETS = [
     "notes": "Assign zero-based indices at each level to prevent integer overflow. Width = last_idx - first_idx + 1.",
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
+    "subtopic": "Medium Tree Problems",
+    "orderIndex": 254
+  },
+  {
+    "title": "Check for Children Sum Property in Binary Tree",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "Tree Modification / Top-Down",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/children-sum-parent/1",
+    "companies": [
+      "Amazon",
+      "Flipkart"
+    ],
+    "notes": "Before recursing down: if children sum < parent val, increase child to parent val. After returning: set parent val = left + right.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(H)",
+    "id": "prob-406-check-for-children-sum-property-in-binary-tree",
     "subtopic": "Medium Tree Problems",
     "orderIndex": 255
   },
@@ -5814,50 +5810,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 256
   },
   {
-    "title": "Root to Node Path in Binary Tree",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "DFS Backtracking",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/root-to-leaf-paths/1",
-    "companies": [
-      "Amazon",
-      "Microsoft"
-    ],
-    "notes": "Push node->val to path. If node is target, return true. If not in left or right subtree, pop node->val.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(H)",
-    "id": "prob-405-root-to-node-path-in-binary-tree",
-    "subtopic": "Medium Tree Problems",
-    "orderIndex": 257
-  },
-  {
-    "title": "Check for Children Sum Property in Binary Tree",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "Tree Modification / Top-Down",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/children-sum-parent/1",
-    "companies": [
-      "Amazon",
-      "Flipkart"
-    ],
-    "notes": "Before recursing down: if children sum < parent val, increase child to parent val. After returning: set parent val = left + right.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(H)",
-    "id": "prob-406-check-for-children-sum-property-in-binary-tree",
-    "subtopic": "Medium Tree Problems",
-    "orderIndex": 258
-  },
-  {
     "id": "prob-210-binary-tree-maximum-path-sum",
     "title": "Binary Tree Maximum Path Sum",
     "difficulty": "Hard",
@@ -5881,7 +5833,78 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(H)",
     "subtopic": "Medium Tree Problems",
+    "orderIndex": 257
+  },
+  {
+    "id": "prob-346-all-nodes-distance-k-in-binary-tree",
+    "title": "All Nodes Distance K in Binary Tree",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "Parent Pointers Map + BFS",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE",
+      "NeetCode 150"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/all-nodes-distance-k-in-binary-tree/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Build parent map via DFS. Run BFS from target up, left, and right up to distance K.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Hard Tree Problems",
+    "orderIndex": 258
+  },
+  {
+    "id": "prob-347-minimum-time-taken-to-burn-binary-tree-from-a-node",
+    "title": "Minimum time taken to BURN Binary Tree from a Node",
+    "difficulty": "Hard",
+    "topic": "Binary Trees & BST",
+    "pattern": "Parent Map + Infection BFS",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/burning-tree/1",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Map parents. Multi-directional BFS from target node measuring max radial depth.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Hard Tree Problems",
     "orderIndex": 259
+  },
+  {
+    "id": "prob-348-count-total-nodes-in-a-complete-binary-tree",
+    "title": "Count total Nodes in a Complete Binary Tree",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "Left and Right Height Comparison",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/count-complete-tree-nodes/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "If left_h == right_h, subtree has (2^h - 1) nodes in O(log^2 N) time.",
+    "timeComplexity": "O(log^2 N)",
+    "spaceComplexity": "O(log N)",
+    "subtopic": "Hard Tree Problems",
+    "orderIndex": 260
   },
   {
     "id": "prob-211-construct-tree-from-preorder-and-inorder",
@@ -5907,7 +5930,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Hard Tree Problems",
-    "orderIndex": 260
+    "orderIndex": 261
   },
   {
     "id": "prob-212-construct-tree-from-postorder-and-inorder",
@@ -5931,81 +5954,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Hard Tree Problems",
-    "orderIndex": 261
-  },
-  {
-    "id": "prob-214-flatten-binary-tree-to-linked-list",
-    "title": "Flatten Binary Tree to Linked List",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "Reverse Postorder / Morris Traversal",
-    "sheets": [
-      "Blind 75",
-      "NeetCode 150",
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Blind 75",
-    "url": "https://leetcode.com/problems/flatten-binary-tree-to-linked-list/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "curr.right = prev, curr.left = null; prev = curr in right->left->root DFS.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1) aux",
-    "subtopic": "Hard Tree Problems",
     "orderIndex": 262
-  },
-  {
-    "id": "prob-346-all-nodes-distance-k-in-binary-tree",
-    "title": "All Nodes Distance K in Binary Tree",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "Parent Pointers Map + BFS",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE",
-      "NeetCode 150"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/all-nodes-distance-k-in-binary-tree/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Build parent map via DFS. Run BFS from target up, left, and right up to distance K.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "subtopic": "Hard Tree Problems",
-    "orderIndex": 263
-  },
-  {
-    "id": "prob-348-count-total-nodes-in-a-complete-binary-tree",
-    "title": "Count total Nodes in a Complete Binary Tree",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "Left and Right Height Comparison",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/count-complete-tree-nodes/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "If left_h == right_h, subtree has (2^h - 1) nodes in O(log^2 N) time.",
-    "timeComplexity": "O(log^2 N)",
-    "spaceComplexity": "O(log N)",
-    "subtopic": "Hard Tree Problems",
-    "orderIndex": 264
   },
   {
     "title": "Construct Binary Tree from Inorder and Postorder",
@@ -6027,7 +5976,7 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(N)",
     "id": "prob-407-construct-binary-tree-from-inorder-and-postorder",
     "subtopic": "Hard Tree Problems",
-    "orderIndex": 265
+    "orderIndex": 263
   },
   {
     "id": "prob-213-serialize-and-deserialize-binary-tree",
@@ -6053,28 +6002,79 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Hard Tree Problems",
-    "orderIndex": 266
+    "orderIndex": 264
   },
   {
-    "id": "prob-347-minimum-time-taken-to-burn-binary-tree-from-a-node",
-    "title": "Minimum time taken to BURN Binary Tree from a Node",
-    "difficulty": "Hard",
+    "id": "prob-342-morris-inorder-traversal-of-binary-tree",
+    "title": "Morris Inorder Traversal of Binary Tree",
+    "difficulty": "Medium",
     "topic": "Binary Trees & BST",
-    "pattern": "Parent Map + Infection BFS",
+    "pattern": "Threaded Binary Tree",
     "sheets": [
-      "Striver A2Z"
+      "Striver A2Z",
+      "Striver SDE"
     ],
     "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/burning-tree/1",
+    "url": "https://leetcode.com/problems/binary-tree-inorder-traversal/",
     "companies": [
       "Google",
       "Amazon",
       "Microsoft",
       "Meta"
     ],
-    "notes": "Map parents. Multi-directional BFS from target node measuring max radial depth.",
+    "notes": "Make temporary thread from rightmost node of left subtree to current.",
     "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Tree Traversals & Structure",
+    "orderIndex": 265
+  },
+  {
+    "id": "prob-343-morris-preorder-traversal-of-binary-tree",
+    "title": "Morris Preorder Traversal of Binary Tree",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "Threaded Binary Tree",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/binary-tree-preorder-traversal/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Print value before creating temporary right thread.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Tree Traversals & Structure",
+    "orderIndex": 266
+  },
+  {
+    "id": "prob-214-flatten-binary-tree-to-linked-list",
+    "title": "Flatten Binary Tree to Linked List",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "Reverse Postorder / Morris Traversal",
+    "sheets": [
+      "Blind 75",
+      "NeetCode 150",
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/flatten-binary-tree-to-linked-list/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "curr.right = prev, curr.left = null; prev = curr in right->left->root DFS.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1) aux",
     "subtopic": "Hard Tree Problems",
     "orderIndex": 267
   },
@@ -6209,22 +6209,26 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 273
   },
   {
-    "id": "prob-224-two-sum-iv-input-is-a-bst",
-    "title": "Two Sum IV - Input is a BST",
-    "difficulty": "Easy",
+    "id": "prob-220-validate-binary-search-tree",
+    "title": "Validate Binary Search Tree",
+    "difficulty": "Medium",
     "topic": "Binary Trees & BST",
-    "pattern": "Two BST Iterators (Next & Before)",
+    "pattern": "Range Validation (min_val, max_val)",
     "sheets": [
+      "Blind 75",
+      "NeetCode 150",
       "Striver A2Z",
       "Striver SDE"
     ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/two-sum-iv-input-is-a-bst/",
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/validate-binary-search-tree/",
     "companies": [
+      "Google",
       "Amazon",
-      "Apple"
+      "Microsoft",
+      "Meta"
     ],
-    "notes": "Two BST Iterators acting as left and right pointers in O(H) space.",
+    "notes": "Pass valid range down recursion: min_val < node.val < max_val.",
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(H)",
     "subtopic": "Medium & Hard BST",
@@ -6257,32 +6261,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 275
   },
   {
-    "id": "prob-220-validate-binary-search-tree",
-    "title": "Validate Binary Search Tree",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "Range Validation (min_val, max_val)",
-    "sheets": [
-      "Blind 75",
-      "NeetCode 150",
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Blind 75",
-    "url": "https://leetcode.com/problems/validate-binary-search-tree/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Pass valid range down recursion: min_val < node.val < max_val.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(H)",
-    "subtopic": "Medium & Hard BST",
-    "orderIndex": 276
-  },
-  {
     "id": "prob-221-lowest-common-ancestor-of-a-bst",
     "title": "Lowest Common Ancestor of a BST",
     "difficulty": "Medium",
@@ -6306,7 +6284,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(H)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium & Hard BST",
-    "orderIndex": 277
+    "orderIndex": 276
   },
   {
     "id": "prob-222-construct-bst-from-preorder-traversal",
@@ -6330,7 +6308,53 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(H)",
     "subtopic": "Medium & Hard BST",
+    "orderIndex": 277
+  },
+  {
+    "id": "prob-349-inorder-successor-and-predecessor-in-bst",
+    "title": "Inorder Successor and Predecessor in BST",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "BST Property Search",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/predecessor-and-successor/1",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Successor is smallest value > key; predecessor is largest value < key.",
+    "timeComplexity": "O(H)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Medium & Hard BST",
     "orderIndex": 278
+  },
+  {
+    "title": "Inorder Predecessor and Successor in BST",
+    "difficulty": "Medium",
+    "topic": "Binary Trees & BST",
+    "pattern": "BST Search",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/predecessor-and-successor/1",
+    "companies": [
+      "Amazon",
+      "Microsoft"
+    ],
+    "notes": "Successor: smallest node > key. Predecessor: largest node < key.",
+    "timeComplexity": "O(H)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-410-inorder-predecessor-and-successor-in-bst",
+    "subtopic": "Medium & Hard BST",
+    "orderIndex": 279
   },
   {
     "id": "prob-223-binary-search-tree-iterator",
@@ -6356,7 +6380,29 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(1) avg",
     "spaceComplexity": "O(H)",
     "subtopic": "Medium & Hard BST",
-    "orderIndex": 279
+    "orderIndex": 280
+  },
+  {
+    "id": "prob-224-two-sum-iv-input-is-a-bst",
+    "title": "Two Sum IV - Input is a BST",
+    "difficulty": "Easy",
+    "topic": "Binary Trees & BST",
+    "pattern": "Two BST Iterators (Next & Before)",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/two-sum-iv-input-is-a-bst/",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Two BST Iterators acting as left and right pointers in O(H) space.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(H)",
+    "subtopic": "Medium & Hard BST",
+    "orderIndex": 281
   },
   {
     "id": "prob-225-recover-binary-search-tree",
@@ -6378,52 +6424,6 @@ const DEFAULT_DSA_SHEETS = [
     "notes": "Track first, middle, and last anomaly in inorder traversal and swap values.",
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(H)",
-    "subtopic": "Medium & Hard BST",
-    "orderIndex": 280
-  },
-  {
-    "id": "prob-349-inorder-successor-and-predecessor-in-bst",
-    "title": "Inorder Successor and Predecessor in BST",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "BST Property Search",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/predecessor-and-successor/1",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Successor is smallest value > key; predecessor is largest value < key.",
-    "timeComplexity": "O(H)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Medium & Hard BST",
-    "orderIndex": 281
-  },
-  {
-    "title": "Inorder Predecessor and Successor in BST",
-    "difficulty": "Medium",
-    "topic": "Binary Trees & BST",
-    "pattern": "BST Search",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/predecessor-and-successor/1",
-    "companies": [
-      "Amazon",
-      "Microsoft"
-    ],
-    "notes": "Successor: smallest node > key. Predecessor: largest node < key.",
-    "timeComplexity": "O(H)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-410-inorder-predecessor-and-successor-in-bst",
     "subtopic": "Medium & Hard BST",
     "orderIndex": 282
   },
@@ -6496,30 +6496,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 285
   },
   {
-    "id": "prob-253-strongly-connected-components-kosaraju-s-algorithm",
-    "title": "Strongly Connected Components (Kosaraju's Algorithm)",
-    "difficulty": "Hard",
-    "topic": "Graphs",
-    "pattern": "Kosaraju's 3-Step Algorithm",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/strongly-connected-components-kosarajus-algo/1",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "1. Sort by finish time (DFS stack). 2. Transpose graph. 3. DFS in stack order.",
-    "timeComplexity": "O(V + E)",
-    "spaceComplexity": "O(V + E)",
-    "subtopic": "Graph Basics & Traversals",
-    "orderIndex": 286
-  },
-  {
     "id": "prob-228-flood-fill",
     "title": "Flood Fill",
     "difficulty": "Easy",
@@ -6539,7 +6515,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(M * N)",
     "spaceComplexity": "O(M * N)",
     "subtopic": "Grid Problems (BFS/DFS)",
-    "orderIndex": 287
+    "orderIndex": 286
   },
   {
     "id": "prob-227-number-of-islands",
@@ -6565,7 +6541,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(M * N)",
     "spaceComplexity": "O(M * N)",
     "subtopic": "Grid Problems (BFS/DFS)",
-    "orderIndex": 288
+    "orderIndex": 287
   },
   {
     "id": "prob-229-rotting-oranges",
@@ -6590,7 +6566,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(M * N)",
     "spaceComplexity": "O(M * N)",
     "subtopic": "Grid Problems (BFS/DFS)",
-    "orderIndex": 289
+    "orderIndex": 288
   },
   {
     "id": "prob-230-0-1-matrix-distance-to-nearest-0",
@@ -6613,7 +6589,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(M * N)",
     "spaceComplexity": "O(M * N)",
     "subtopic": "Grid Problems (BFS/DFS)",
-    "orderIndex": 290
+    "orderIndex": 289
   },
   {
     "id": "prob-231-surrounded-regions-capture-o-s",
@@ -6637,7 +6613,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(M * N)",
     "spaceComplexity": "O(M * N)",
     "subtopic": "Grid Problems (BFS/DFS)",
-    "orderIndex": 291
+    "orderIndex": 290
   },
   {
     "id": "prob-232-number-of-enclaves",
@@ -6660,30 +6636,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(M * N)",
     "spaceComplexity": "O(M * N)",
     "subtopic": "Grid Problems (BFS/DFS)",
-    "orderIndex": 292
-  },
-  {
-    "id": "prob-251-making-a-large-island",
-    "title": "Making a Large Island",
-    "difficulty": "Hard",
-    "topic": "Graphs",
-    "pattern": "DSU Island Sizes + 4-Way Flip Check",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/making-a-large-island/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Color each island and record area. For each '0', sum areas of distinct neighboring islands + 1.",
-    "timeComplexity": "O(N^2)",
-    "spaceComplexity": "O(N^2)",
-    "subtopic": "Grid Problems (BFS/DFS)",
-    "orderIndex": 293
+    "orderIndex": 291
   },
   {
     "id": "prob-234-is-graph-bipartite",
@@ -6707,7 +6660,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(V + E)",
     "spaceComplexity": "O(V)",
     "subtopic": "Cycles & Bipartite",
-    "orderIndex": 294
+    "orderIndex": 292
   },
   {
     "id": "prob-235-course-schedule-cycle-detection-in-directed-graph",
@@ -6733,7 +6686,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(V + E)",
     "spaceComplexity": "O(V + E)",
     "subtopic": "Cycles & Bipartite",
-    "orderIndex": 295
+    "orderIndex": 293
   },
   {
     "id": "prob-236-course-schedule-ii-task-order",
@@ -6758,7 +6711,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(V + E)",
     "spaceComplexity": "O(V + E)",
     "subtopic": "Topological Sort",
-    "orderIndex": 296
+    "orderIndex": 294
   },
   {
     "id": "prob-237-find-eventual-safe-states",
@@ -6781,7 +6734,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(V + E)",
     "spaceComplexity": "O(V + E)",
     "subtopic": "Topological Sort",
-    "orderIndex": 297
+    "orderIndex": 295
   },
   {
     "id": "prob-239-shortest-path-in-directed-acyclic-graph-dag",
@@ -6804,7 +6757,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(V + E)",
     "spaceComplexity": "O(V)",
     "subtopic": "Topological Sort",
-    "orderIndex": 298
+    "orderIndex": 296
   },
   {
     "id": "prob-238-alien-dictionary",
@@ -6830,7 +6783,33 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(Total Chars)",
     "spaceComplexity": "O(V + E)",
     "subtopic": "Topological Sort",
-    "orderIndex": 299
+    "orderIndex": 297
+  },
+  {
+    "id": "prob-233-word-ladder",
+    "title": "Word Ladder",
+    "difficulty": "Hard",
+    "topic": "Graphs",
+    "pattern": "BFS Shortest Transformation Path",
+    "sheets": [
+      "Blind 75",
+      "NeetCode 150",
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/word-ladder/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Queue BFS: for current word, change each character a-z, check if in wordSet.",
+    "timeComplexity": "O(N * L * 26)",
+    "spaceComplexity": "O(N * L)",
+    "subtopic": "Other Graph Algorithms",
+    "orderIndex": 298
   },
   {
     "id": "prob-240-dijkstra-s-algorithm-shortest-path",
@@ -6854,7 +6833,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(E log V)",
     "spaceComplexity": "O(V)",
     "subtopic": "Shortest Paths",
-    "orderIndex": 300
+    "orderIndex": 299
   },
   {
     "id": "prob-241-shortest-path-in-binary-matrix",
@@ -6878,7 +6857,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N^2)",
     "spaceComplexity": "O(N^2)",
     "subtopic": "Shortest Paths",
-    "orderIndex": 301
+    "orderIndex": 300
   },
   {
     "id": "prob-242-path-with-minimum-effort",
@@ -6902,7 +6881,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(M * N log(M * N))",
     "spaceComplexity": "O(M * N)",
     "subtopic": "Shortest Paths",
-    "orderIndex": 302
+    "orderIndex": 301
   },
   {
     "id": "prob-243-cheapest-flights-within-k-stops",
@@ -6926,7 +6905,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(K * E)",
     "spaceComplexity": "O(V)",
     "subtopic": "Shortest Paths",
-    "orderIndex": 303
+    "orderIndex": 302
   },
   {
     "id": "prob-244-network-delay-time",
@@ -6950,7 +6929,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(E log V)",
     "spaceComplexity": "O(V + E)",
     "subtopic": "Shortest Paths",
-    "orderIndex": 304
+    "orderIndex": 303
   },
   {
     "id": "prob-351-minimum-multiplications-to-reach-end",
@@ -6972,6 +6951,27 @@ const DEFAULT_DSA_SHEETS = [
     "notes": "Queue BFS with visited array of size 100000.",
     "timeComplexity": "O(100000 * N)",
     "spaceComplexity": "O(100000)",
+    "subtopic": "Shortest Paths",
+    "orderIndex": 304
+  },
+  {
+    "title": "Minimum Steps to Reach End by Multiplication",
+    "difficulty": "Medium",
+    "topic": "Graphs",
+    "pattern": "BFS Shortest Path Modulo",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/minimum-multiplications-to-reach-end/1",
+    "companies": [
+      "Amazon",
+      "Ola"
+    ],
+    "notes": "BFS over state space 0..99999 where each transition multiplies by arr[i] % 100000.",
+    "timeComplexity": "O(100000 * N)",
+    "spaceComplexity": "O(100000)",
+    "id": "prob-412-minimum-steps-to-reach-end-by-multiplication",
     "subtopic": "Shortest Paths",
     "orderIndex": 305
   },
@@ -7022,51 +7022,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 307
   },
   {
-    "title": "Minimum Steps to Reach End by Multiplication",
-    "difficulty": "Medium",
-    "topic": "Graphs",
-    "pattern": "BFS Shortest Path Modulo",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/minimum-multiplications-to-reach-end/1",
-    "companies": [
-      "Amazon",
-      "Ola"
-    ],
-    "notes": "BFS over state space 0..99999 where each transition multiplies by arr[i] % 100000.",
-    "timeComplexity": "O(100000 * N)",
-    "spaceComplexity": "O(100000)",
-    "id": "prob-412-minimum-steps-to-reach-end-by-multiplication",
-    "subtopic": "Shortest Paths",
-    "orderIndex": 308
-  },
-  {
-    "id": "prob-354-swim-in-rising-water",
-    "title": "Swim in Rising Water",
-    "difficulty": "Hard",
-    "topic": "Graphs",
-    "pattern": "Dijkstra (Min-Heap on Max Elevation)",
-    "sheets": [
-      "NeetCode 150",
-      "Striver A2Z"
-    ],
-    "sheet": "NeetCode 150",
-    "url": "https://leetcode.com/problems/swim-in-rising-water/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Min-Heap stores (max_elevation_so_far, r, c). Dijkstra 4 directions.",
-    "timeComplexity": "O(N^2 log N)",
-    "spaceComplexity": "O(N^2)",
-    "subtopic": "Shortest Paths",
-    "orderIndex": 309
-  },
-  {
     "id": "prob-245-minimum-spanning-tree-prim-s-algorithm",
     "title": "Minimum Spanning Tree (Prim's Algorithm)",
     "difficulty": "Medium",
@@ -7088,7 +7043,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(E log E)",
     "spaceComplexity": "O(V + E)",
     "subtopic": "Minimum Spanning Tree & Disjoint Set",
-    "orderIndex": 310
+    "orderIndex": 308
   },
   {
     "id": "prob-246-kruskal-s-algorithm-mst-using-dsu",
@@ -7112,7 +7067,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(E log E)",
     "spaceComplexity": "O(V)",
     "subtopic": "Minimum Spanning Tree & Disjoint Set",
-    "orderIndex": 311
+    "orderIndex": 309
   },
   {
     "id": "prob-247-redundant-connection",
@@ -7136,7 +7091,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(E * alpha(V))",
     "spaceComplexity": "O(V)",
     "subtopic": "Minimum Spanning Tree & Disjoint Set",
-    "orderIndex": 312
+    "orderIndex": 310
   },
   {
     "id": "prob-248-number-of-operations-to-make-network-connected",
@@ -7159,7 +7114,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(V + E)",
     "spaceComplexity": "O(V)",
     "subtopic": "Minimum Spanning Tree & Disjoint Set",
-    "orderIndex": 313
+    "orderIndex": 311
   },
   {
     "id": "prob-249-most-stones-removed-with-same-row-or-column",
@@ -7182,7 +7137,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * alpha(N))",
     "spaceComplexity": "O(N)",
     "subtopic": "Minimum Spanning Tree & Disjoint Set",
-    "orderIndex": 314
+    "orderIndex": 312
   },
   {
     "id": "prob-250-accounts-merge",
@@ -7206,31 +7161,76 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * M log(N * M))",
     "spaceComplexity": "O(N * M)",
     "subtopic": "Minimum Spanning Tree & Disjoint Set",
-    "orderIndex": 315
+    "orderIndex": 313
   },
   {
-    "id": "prob-233-word-ladder",
-    "title": "Word Ladder",
+    "id": "prob-251-making-a-large-island",
+    "title": "Making a Large Island",
     "difficulty": "Hard",
     "topic": "Graphs",
-    "pattern": "BFS Shortest Transformation Path",
+    "pattern": "DSU Island Sizes + 4-Way Flip Check",
     "sheets": [
-      "Blind 75",
-      "NeetCode 150",
-      "Striver A2Z",
-      "Striver SDE"
+      "Striver A2Z"
     ],
-    "sheet": "Blind 75",
-    "url": "https://leetcode.com/problems/word-ladder/",
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/making-a-large-island/",
     "companies": [
       "Google",
       "Amazon",
       "Microsoft",
       "Meta"
     ],
-    "notes": "Queue BFS: for current word, change each character a-z, check if in wordSet.",
-    "timeComplexity": "O(N * L * 26)",
-    "spaceComplexity": "O(N * L)",
+    "notes": "Color each island and record area. For each '0', sum areas of distinct neighboring islands + 1.",
+    "timeComplexity": "O(N^2)",
+    "spaceComplexity": "O(N^2)",
+    "subtopic": "Grid Problems (BFS/DFS)",
+    "orderIndex": 314
+  },
+  {
+    "id": "prob-354-swim-in-rising-water",
+    "title": "Swim in Rising Water",
+    "difficulty": "Hard",
+    "topic": "Graphs",
+    "pattern": "Dijkstra (Min-Heap on Max Elevation)",
+    "sheets": [
+      "NeetCode 150",
+      "Striver A2Z"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/swim-in-rising-water/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Min-Heap stores (max_elevation_so_far, r, c). Dijkstra 4 directions.",
+    "timeComplexity": "O(N^2 log N)",
+    "spaceComplexity": "O(N^2)",
+    "subtopic": "Shortest Paths",
+    "orderIndex": 315
+  },
+  {
+    "id": "prob-253-strongly-connected-components-kosaraju-s-algorithm",
+    "title": "Strongly Connected Components (Kosaraju's Algorithm)",
+    "difficulty": "Hard",
+    "topic": "Graphs",
+    "pattern": "Kosaraju's 3-Step Algorithm",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/strongly-connected-components-kosarajus-algo/1",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "1. Sort by finish time (DFS stack). 2. Transpose graph. 3. DFS in stack order.",
+    "timeComplexity": "O(V + E)",
+    "spaceComplexity": "O(V + E)",
     "subtopic": "Other Graph Algorithms",
     "orderIndex": 316
   },
@@ -7327,6 +7327,50 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 320
   },
   {
+    "id": "prob-356-frog-jump-with-k-distance",
+    "title": "Frog Jump with K Distance",
+    "difficulty": "Medium",
+    "topic": "Dynamic Programming",
+    "pattern": "1D DP over K Jumps",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/minimal-cost/1",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "dp[i] = min(dp[i-j] + abs(h[i]-h[i-j])) for j in 1..k.",
+    "timeComplexity": "O(N * K)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Introduction & 1D DP",
+    "orderIndex": 321
+  },
+  {
+    "title": "Frog Jump with K Distances",
+    "difficulty": "Medium",
+    "topic": "Dynamic Programming",
+    "pattern": "1D DP",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/minimal-cost/1",
+    "companies": [
+      "Amazon",
+      "Atlassian"
+    ],
+    "notes": "dp[i] = min(dp[i-j] + abs(height[i] - height[i-j])) for j in [1..K].",
+    "timeComplexity": "O(N * K)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-413-frog-jump-with-k-distances",
+    "subtopic": "Introduction & 1D DP",
+    "orderIndex": 322
+  },
+  {
     "id": "prob-256-house-robber",
     "title": "House Robber",
     "difficulty": "Medium",
@@ -7349,7 +7393,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Introduction & 1D DP",
-    "orderIndex": 321
+    "orderIndex": 323
   },
   {
     "id": "prob-257-house-robber-ii-circular",
@@ -7374,7 +7418,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Introduction & 1D DP",
-    "orderIndex": 322
+    "orderIndex": 324
   },
   {
     "id": "prob-258-ninja-s-training-2d-activity-dp",
@@ -7396,50 +7440,6 @@ const DEFAULT_DSA_SHEETS = [
     "notes": "dp[day][last] = max(points[day][task] + dp[day-1][task]) for task != last.",
     "timeComplexity": "O(N * 4 * 3)",
     "spaceComplexity": "O(4)",
-    "subtopic": "Introduction & 1D DP",
-    "orderIndex": 323
-  },
-  {
-    "id": "prob-356-frog-jump-with-k-distance",
-    "title": "Frog Jump with K Distance",
-    "difficulty": "Medium",
-    "topic": "Dynamic Programming",
-    "pattern": "1D DP over K Jumps",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/minimal-cost/1",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "dp[i] = min(dp[i-j] + abs(h[i]-h[i-j])) for j in 1..k.",
-    "timeComplexity": "O(N * K)",
-    "spaceComplexity": "O(N)",
-    "subtopic": "Introduction & 1D DP",
-    "orderIndex": 324
-  },
-  {
-    "title": "Frog Jump with K Distances",
-    "difficulty": "Medium",
-    "topic": "Dynamic Programming",
-    "pattern": "1D DP",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/minimal-cost/1",
-    "companies": [
-      "Amazon",
-      "Atlassian"
-    ],
-    "notes": "dp[i] = min(dp[i-j] + abs(height[i] - height[i-j])) for j in [1..K].",
-    "timeComplexity": "O(N * K)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-413-frog-jump-with-k-distances",
     "subtopic": "Introduction & 1D DP",
     "orderIndex": 325
   },
@@ -7679,6 +7679,50 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 335
   },
   {
+    "id": "prob-357-count-subsets-with-given-difference",
+    "title": "Count Subsets with Given Difference",
+    "difficulty": "Medium",
+    "topic": "Dynamic Programming",
+    "pattern": "Subset Sum S1 = (Total + Diff) / 2",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/partitions-with-given-difference/1",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Target sum = (total_sum + diff) // 2. Run subset sum ways DP.",
+    "timeComplexity": "O(N * Target)",
+    "spaceComplexity": "O(Target)",
+    "subtopic": "DP on Subsequences / Knapsack",
+    "orderIndex": 336
+  },
+  {
+    "title": "Count Partitions with Given Difference",
+    "difficulty": "Medium",
+    "topic": "Dynamic Programming",
+    "pattern": "Target Subset Sum",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/partitions-with-given-difference/1",
+    "companies": [
+      "Amazon",
+      "Accolite"
+    ],
+    "notes": "s1 - s2 = d and s1 + s2 = total => s1 = (total + d) / 2. Count subsets with sum s1.",
+    "timeComplexity": "O(N * target)",
+    "spaceComplexity": "O(target)",
+    "id": "prob-416-count-partitions-with-given-difference",
+    "subtopic": "DP on Subsequences / Knapsack",
+    "orderIndex": 337
+  },
+  {
     "id": "prob-269-0-1-knapsack-problem",
     "title": "0/1 Knapsack Problem",
     "difficulty": "Medium",
@@ -7700,7 +7744,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * W)",
     "spaceComplexity": "O(W)",
     "subtopic": "DP on Subsequences / Knapsack",
-    "orderIndex": 336
+    "orderIndex": 338
   },
   {
     "id": "prob-270-target-sum",
@@ -7724,7 +7768,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * S1)",
     "spaceComplexity": "O(S1)",
     "subtopic": "DP on Subsequences / Knapsack",
-    "orderIndex": 337
+    "orderIndex": 339
   },
   {
     "id": "prob-271-coin-change-minimum-coins",
@@ -7750,7 +7794,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(Amount * N)",
     "spaceComplexity": "O(Amount)",
     "subtopic": "DP on Subsequences / Knapsack",
-    "orderIndex": 338
+    "orderIndex": 340
   },
   {
     "id": "prob-272-coin-change-ii-number-of-ways",
@@ -7774,7 +7818,49 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(Amount * N)",
     "spaceComplexity": "O(Amount)",
     "subtopic": "DP on Subsequences / Knapsack",
-    "orderIndex": 339
+    "orderIndex": 341
+  },
+  {
+    "title": "Unbounded Knapsack",
+    "difficulty": "Medium",
+    "topic": "Dynamic Programming",
+    "pattern": "Unbounded Knapsack",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/knapsack-with-duplicate-items4201/1",
+    "companies": [
+      "Amazon",
+      "Paytm"
+    ],
+    "notes": "Items can be used unlimited times: dp[w] = max(dp[w], val[i] + dp[w - wt[i]]).",
+    "timeComplexity": "O(N * W)",
+    "spaceComplexity": "O(W)",
+    "id": "prob-417-unbounded-knapsack",
+    "subtopic": "DP on Subsequences / Knapsack",
+    "orderIndex": 342
+  },
+  {
+    "title": "Rod Cutting Problem",
+    "difficulty": "Medium",
+    "topic": "Dynamic Programming",
+    "pattern": "Unbounded Knapsack",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/rod-cutting0840/1",
+    "companies": [
+      "Amazon",
+      "Microsoft"
+    ],
+    "notes": "Cut rod of length N to maximize price. dp[i] = max(price[j-1] + dp[i-j]) for j in 1..i.",
+    "timeComplexity": "O(N^2)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-418-rod-cutting-problem",
+    "subtopic": "DP on Subsequences / Knapsack",
+    "orderIndex": 343
   },
   {
     "id": "prob-273-unbounded-knapsack-rod-cutting",
@@ -7796,92 +7882,6 @@ const DEFAULT_DSA_SHEETS = [
     "notes": "dp[len] = max(dp[len], price[i] + dp[len - (i+1)]).",
     "timeComplexity": "O(N * N)",
     "spaceComplexity": "O(N)",
-    "subtopic": "DP on Subsequences / Knapsack",
-    "orderIndex": 340
-  },
-  {
-    "id": "prob-357-count-subsets-with-given-difference",
-    "title": "Count Subsets with Given Difference",
-    "difficulty": "Medium",
-    "topic": "Dynamic Programming",
-    "pattern": "Subset Sum S1 = (Total + Diff) / 2",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/partitions-with-given-difference/1",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Target sum = (total_sum + diff) // 2. Run subset sum ways DP.",
-    "timeComplexity": "O(N * Target)",
-    "spaceComplexity": "O(Target)",
-    "subtopic": "DP on Subsequences / Knapsack",
-    "orderIndex": 341
-  },
-  {
-    "title": "Count Partitions with Given Difference",
-    "difficulty": "Medium",
-    "topic": "Dynamic Programming",
-    "pattern": "Target Subset Sum",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/partitions-with-given-difference/1",
-    "companies": [
-      "Amazon",
-      "Accolite"
-    ],
-    "notes": "s1 - s2 = d and s1 + s2 = total => s1 = (total + d) / 2. Count subsets with sum s1.",
-    "timeComplexity": "O(N * target)",
-    "spaceComplexity": "O(target)",
-    "id": "prob-416-count-partitions-with-given-difference",
-    "subtopic": "DP on Subsequences / Knapsack",
-    "orderIndex": 342
-  },
-  {
-    "title": "Unbounded Knapsack",
-    "difficulty": "Medium",
-    "topic": "Dynamic Programming",
-    "pattern": "Unbounded Knapsack",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/knapsack-with-duplicate-items4201/1",
-    "companies": [
-      "Amazon",
-      "Paytm"
-    ],
-    "notes": "Items can be used unlimited times: dp[w] = max(dp[w], val[i] + dp[w - wt[i]]).",
-    "timeComplexity": "O(N * W)",
-    "spaceComplexity": "O(W)",
-    "id": "prob-417-unbounded-knapsack",
-    "subtopic": "DP on Subsequences / Knapsack",
-    "orderIndex": 343
-  },
-  {
-    "title": "Rod Cutting Problem",
-    "difficulty": "Medium",
-    "topic": "Dynamic Programming",
-    "pattern": "Unbounded Knapsack",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/rod-cutting0840/1",
-    "companies": [
-      "Amazon",
-      "Microsoft"
-    ],
-    "notes": "Cut rod of length N to maximize price. dp[i] = max(price[j-1] + dp[i-j]) for j in 1..i.",
-    "timeComplexity": "O(N^2)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-418-rod-cutting-problem",
     "subtopic": "DP on Subsequences / Knapsack",
     "orderIndex": 344
   },
@@ -7909,31 +7909,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 345
   },
   {
-    "id": "prob-358-maximum-profit-in-job-scheduling",
-    "title": "Maximum Profit in Job Scheduling",
-    "difficulty": "Hard",
-    "topic": "Dynamic Programming",
-    "pattern": "Weighted Interval Scheduling (DP + Binary Search)",
-    "sheets": [
-      "NeetCode 150",
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "NeetCode 150",
-    "url": "https://leetcode.com/problems/maximum-profit-in-job-scheduling/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Sort jobs by end time. dp[i] = max(dp[i-1], profit + dp[latest_non_overlapping]).",
-    "timeComplexity": "O(N log N)",
-    "spaceComplexity": "O(N)",
-    "subtopic": "DP on Subsequences / Knapsack",
-    "orderIndex": 346
-  },
-  {
     "title": "Partition Set Into 2 Subsets With Min Absolute Sum Difference",
     "difficulty": "Hard",
     "topic": "Dynamic Programming",
@@ -7953,7 +7928,7 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(total_sum)",
     "id": "prob-415-partition-set-into-2-subsets-with-min-absolute-sum-difference",
     "subtopic": "DP on Subsequences / Knapsack",
-    "orderIndex": 347
+    "orderIndex": 346
   },
   {
     "id": "prob-274-longest-common-subsequence-lcs",
@@ -7979,7 +7954,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * M)",
     "spaceComplexity": "O(N * M)",
     "subtopic": "DP on Strings",
-    "orderIndex": 348
+    "orderIndex": 347
   },
   {
     "id": "prob-275-print-longest-common-subsequence",
@@ -8001,6 +7976,27 @@ const DEFAULT_DSA_SHEETS = [
     "notes": "Follow DP table pointers: if chars match, prepend char and move diagonally.",
     "timeComplexity": "O(N + M)",
     "spaceComplexity": "O(N * M)",
+    "subtopic": "DP on Strings",
+    "orderIndex": 348
+  },
+  {
+    "title": "Longest Common Substring",
+    "difficulty": "Medium",
+    "topic": "Dynamic Programming",
+    "pattern": "2D Substring DP",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/longest-common-substring1452/1",
+    "companies": [
+      "Amazon",
+      "Morgan Stanley"
+    ],
+    "notes": "If s1[i-1] == s2[j-1], dp[i][j] = 1 + dp[i-1][j-1]; else dp[i][j] = 0.",
+    "timeComplexity": "O(M * N)",
+    "spaceComplexity": "O(M * N)",
+    "id": "prob-419-longest-common-substring",
     "subtopic": "DP on Strings",
     "orderIndex": 349
   },
@@ -8053,52 +8049,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 351
   },
   {
-    "id": "prob-282-best-time-to-buy-and-sell-stock-ii-infinite-transactions",
-    "title": "Best Time to Buy and Sell Stock II (Infinite Transactions)",
-    "difficulty": "Medium",
-    "topic": "Dynamic Programming",
-    "pattern": "Greedy Sum of Positive Spreads / DP",
-    "sheets": [
-      "Blind 75",
-      "NeetCode 150",
-      "Striver A2Z"
-    ],
-    "sheet": "Blind 75",
-    "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Accumulate profit += max(0, prices[i] - prices[i-1]).",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "DP on Strings",
-    "orderIndex": 352
-  },
-  {
-    "title": "Longest Common Substring",
-    "difficulty": "Medium",
-    "topic": "Dynamic Programming",
-    "pattern": "2D Substring DP",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/longest-common-substring1452/1",
-    "companies": [
-      "Amazon",
-      "Morgan Stanley"
-    ],
-    "notes": "If s1[i-1] == s2[j-1], dp[i][j] = 1 + dp[i-1][j-1]; else dp[i][j] = 0.",
-    "timeComplexity": "O(M * N)",
-    "spaceComplexity": "O(M * N)",
-    "id": "prob-419-longest-common-substring",
-    "subtopic": "DP on Strings",
-    "orderIndex": 353
-  },
-  {
     "title": "Minimum Insertions / Deletions to Convert String A to B",
     "difficulty": "Medium",
     "topic": "Dynamic Programming",
@@ -8117,7 +8067,7 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(M * N)",
     "id": "prob-420-minimum-insertions-deletions-to-convert-string-a-to-b",
     "subtopic": "DP on Strings",
-    "orderIndex": 354
+    "orderIndex": 352
   },
   {
     "id": "prob-278-shortest-common-supersequence",
@@ -8140,7 +8090,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * M)",
     "spaceComplexity": "O(N * M)",
     "subtopic": "DP on Strings",
-    "orderIndex": 355
+    "orderIndex": 353
   },
   {
     "id": "prob-279-distinct-subsequences",
@@ -8164,7 +8114,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * M)",
     "spaceComplexity": "O(M)",
     "subtopic": "DP on Strings",
-    "orderIndex": 356
+    "orderIndex": 354
   },
   {
     "id": "prob-280-edit-distance",
@@ -8190,7 +8140,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(M * N)",
     "spaceComplexity": "O(M * N)",
     "subtopic": "DP on Strings",
-    "orderIndex": 357
+    "orderIndex": 355
   },
   {
     "id": "prob-281-wildcard-matching",
@@ -8213,30 +8163,53 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * M)",
     "spaceComplexity": "O(M)",
     "subtopic": "DP on Strings",
-    "orderIndex": 358
+    "orderIndex": 356
   },
   {
-    "id": "prob-283-best-time-to-buy-and-sell-stock-iii-at-most-2-transactions",
-    "title": "Best Time to Buy and Sell Stock III (At most 2 transactions)",
-    "difficulty": "Hard",
+    "id": "prob-282-best-time-to-buy-and-sell-stock-ii-infinite-transactions",
+    "title": "Best Time to Buy and Sell Stock II (Infinite Transactions)",
+    "difficulty": "Medium",
     "topic": "Dynamic Programming",
-    "pattern": "DP with State (buy1, sell1, buy2, sell2)",
+    "pattern": "Greedy Sum of Positive Spreads / DP",
     "sheets": [
+      "Blind 75",
+      "NeetCode 150",
       "Striver A2Z"
     ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iii/",
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/",
     "companies": [
       "Google",
       "Amazon",
       "Microsoft",
       "Meta"
     ],
-    "notes": "Maintain max profit after first buy, first sell, second buy, second sell.",
+    "notes": "Accumulate profit += max(0, prices[i] - prices[i-1]).",
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
-    "subtopic": "DP on Strings",
-    "orderIndex": 359
+    "subtopic": "DP on Stocks",
+    "orderIndex": 357
+  },
+  {
+    "title": "Best Time to Buy and Sell Stock with Transaction Fee",
+    "difficulty": "Medium",
+    "topic": "Dynamic Programming",
+    "pattern": "State Machine DP",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-transaction-fee/",
+    "companies": [
+      "Amazon",
+      "Facebook"
+    ],
+    "notes": "buy = max(buy, prev_sell - price - fee), sell = max(sell, prev_buy + price).",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-421-best-time-to-buy-and-sell-stock-with-transaction-fee",
+    "subtopic": "DP on Stocks",
+    "orderIndex": 358
   },
   {
     "id": "prob-285-best-time-to-buy-and-sell-stock-with-cooldown",
@@ -8260,28 +8233,30 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "DP on Stocks",
-    "orderIndex": 360
+    "orderIndex": 359
   },
   {
-    "title": "Best Time to Buy and Sell Stock with Transaction Fee",
-    "difficulty": "Medium",
+    "id": "prob-283-best-time-to-buy-and-sell-stock-iii-at-most-2-transactions",
+    "title": "Best Time to Buy and Sell Stock III (At most 2 transactions)",
+    "difficulty": "Hard",
     "topic": "Dynamic Programming",
-    "pattern": "State Machine DP",
+    "pattern": "DP with State (buy1, sell1, buy2, sell2)",
     "sheets": [
       "Striver A2Z"
     ],
     "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-with-transaction-fee/",
+    "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iii/",
     "companies": [
+      "Google",
       "Amazon",
-      "Facebook"
+      "Microsoft",
+      "Meta"
     ],
-    "notes": "buy = max(buy, prev_sell - price - fee), sell = max(sell, prev_buy + price).",
+    "notes": "Maintain max profit after first buy, first sell, second buy, second sell.",
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
-    "id": "prob-421-best-time-to-buy-and-sell-stock-with-transaction-fee",
     "subtopic": "DP on Stocks",
-    "orderIndex": 361
+    "orderIndex": 360
   },
   {
     "id": "prob-284-best-time-to-buy-and-sell-stock-iv-at-most-k-transactions",
@@ -8305,7 +8280,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * K)",
     "spaceComplexity": "O(K)",
     "subtopic": "DP on Stocks",
-    "orderIndex": 362
+    "orderIndex": 361
   },
   {
     "id": "prob-286-longest-increasing-subsequence-lis",
@@ -8331,7 +8306,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N log N)",
     "spaceComplexity": "O(N)",
     "subtopic": "DP on LIS (Longest Increasing Subsequence)",
-    "orderIndex": 363
+    "orderIndex": 362
   },
   {
     "id": "prob-287-print-longest-increasing-subsequence",
@@ -8354,7 +8329,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N^2)",
     "spaceComplexity": "O(N)",
     "subtopic": "DP on LIS (Longest Increasing Subsequence)",
-    "orderIndex": 364
+    "orderIndex": 363
   },
   {
     "id": "prob-288-largest-divisible-subset",
@@ -8377,7 +8352,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N^2)",
     "spaceComplexity": "O(N)",
     "subtopic": "DP on LIS (Longest Increasing Subsequence)",
-    "orderIndex": 365
+    "orderIndex": 364
   },
   {
     "id": "prob-289-longest-string-chain",
@@ -8401,7 +8376,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N log N + N * L^2)",
     "spaceComplexity": "O(N)",
     "subtopic": "DP on LIS (Longest Increasing Subsequence)",
-    "orderIndex": 366
+    "orderIndex": 365
   },
   {
     "id": "prob-290-longest-bitonic-subsequence",
@@ -8424,7 +8399,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N^2)",
     "spaceComplexity": "O(N)",
     "subtopic": "DP on LIS (Longest Increasing Subsequence)",
-    "orderIndex": 367
+    "orderIndex": 366
   },
   {
     "id": "prob-291-number-of-longest-increasing-subsequences",
@@ -8448,30 +8423,32 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N^2)",
     "spaceComplexity": "O(N)",
     "subtopic": "DP on LIS (Longest Increasing Subsequence)",
-    "orderIndex": 368
+    "orderIndex": 367
   },
   {
-    "id": "prob-297-partition-array-for-maximum-sum",
-    "title": "Partition Array for Maximum Sum",
-    "difficulty": "Medium",
+    "id": "prob-358-maximum-profit-in-job-scheduling",
+    "title": "Maximum Profit in Job Scheduling",
+    "difficulty": "Hard",
     "topic": "Dynamic Programming",
-    "pattern": "1D Front Partition DP of Size <= K",
+    "pattern": "Weighted Interval Scheduling (DP + Binary Search)",
     "sheets": [
-      "Striver A2Z"
+      "NeetCode 150",
+      "Striver A2Z",
+      "Striver SDE"
     ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/partition-array-for-maximum-sum/",
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/maximum-profit-in-job-scheduling/",
     "companies": [
       "Google",
       "Amazon",
       "Microsoft",
       "Meta"
     ],
-    "notes": "dp[i] = max(max_val * len + dp[i + len]) for len from 1 to k.",
-    "timeComplexity": "O(N * K)",
+    "notes": "Sort jobs by end time. dp[i] = max(dp[i-1], profit + dp[latest_non_overlapping]).",
+    "timeComplexity": "O(N log N)",
     "spaceComplexity": "O(N)",
-    "subtopic": "Partition DP / MCM",
-    "orderIndex": 369
+    "subtopic": "DP on Subsequences / Knapsack",
+    "orderIndex": 368
   },
   {
     "id": "prob-292-matrix-chain-multiplication-mcm",
@@ -8495,7 +8472,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N^3)",
     "spaceComplexity": "O(N^2)",
     "subtopic": "Partition DP / MCM",
-    "orderIndex": 370
+    "orderIndex": 369
   },
   {
     "id": "prob-293-cost-to-cut-a-stick",
@@ -8517,6 +8494,27 @@ const DEFAULT_DSA_SHEETS = [
     "notes": "Sort cuts, add 0 and n. cost = (cuts[j]-cuts[i]) + dp(i,k) + dp(k,j).",
     "timeComplexity": "O(C^3)",
     "spaceComplexity": "O(C^2)",
+    "subtopic": "Partition DP / MCM",
+    "orderIndex": 370
+  },
+  {
+    "title": "Minimum Cost to Cut a Stick",
+    "difficulty": "Hard",
+    "topic": "Dynamic Programming",
+    "pattern": "Partition DP",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/minimum-cost-to-cut-a-stick/",
+    "companies": [
+      "Google",
+      "Amazon"
+    ],
+    "notes": "Sort cuts and pad with 0 and N. dp[i][j] = min(cuts[j] - cuts[i] + dp[i][k] + dp[k][j]) for k in i+1..j-1.",
+    "timeComplexity": "O(C^3)",
+    "spaceComplexity": "O(C^2)",
+    "id": "prob-422-minimum-cost-to-cut-a-stick",
     "subtopic": "Partition DP / MCM",
     "orderIndex": 371
   },
@@ -8568,6 +8566,29 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 373
   },
   {
+    "id": "prob-297-partition-array-for-maximum-sum",
+    "title": "Partition Array for Maximum Sum",
+    "difficulty": "Medium",
+    "topic": "Dynamic Programming",
+    "pattern": "1D Front Partition DP of Size <= K",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/partition-array-for-maximum-sum/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "dp[i] = max(max_val * len + dp[i + len]) for len from 1 to k.",
+    "timeComplexity": "O(N * K)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Partition DP / MCM",
+    "orderIndex": 374
+  },
+  {
     "id": "prob-296-palindrome-partitioning-ii-min-cuts",
     "title": "Palindrome Partitioning II (Min Cuts)",
     "difficulty": "Hard",
@@ -8587,27 +8608,6 @@ const DEFAULT_DSA_SHEETS = [
     "notes": "dp[i] = 1 + min(dp[j+1]) for all j where s[i..j] is a palindrome.",
     "timeComplexity": "O(N^2)",
     "spaceComplexity": "O(N)",
-    "subtopic": "Partition DP / MCM",
-    "orderIndex": 374
-  },
-  {
-    "title": "Minimum Cost to Cut a Stick",
-    "difficulty": "Hard",
-    "topic": "Dynamic Programming",
-    "pattern": "Partition DP",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/minimum-cost-to-cut-a-stick/",
-    "companies": [
-      "Google",
-      "Amazon"
-    ],
-    "notes": "Sort cuts and pad with 0 and N. dp[i][j] = min(cuts[j] - cuts[i] + dp[i][k] + dp[k][j]) for k in i+1..j-1.",
-    "timeComplexity": "O(C^3)",
-    "spaceComplexity": "O(C^2)",
-    "id": "prob-422-minimum-cost-to-cut-a-stick",
     "subtopic": "Partition DP / MCM",
     "orderIndex": 375
   },
@@ -8678,6 +8678,27 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 378
   },
   {
+    "title": "Generate All Binary Strings Without Consecutive 1s",
+    "difficulty": "Medium",
+    "topic": "Recursion & Backtracking",
+    "pattern": "Backtracking",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/generate-all-binary-strings/1",
+    "companies": [
+      "Amazon",
+      "Paytm"
+    ],
+    "notes": "At each index: append '0' and recurse; if previous was not '1', append '1' and recurse.",
+    "timeComplexity": "O(2^N)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-384-generate-all-binary-strings-without-consecutive-1s",
+    "subtopic": "Subsequences & Subsets",
+    "orderIndex": 379
+  },
+  {
     "id": "prob-120-generate-parentheses",
     "title": "Generate Parentheses",
     "difficulty": "Medium",
@@ -8700,7 +8721,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(4^N / sqrt(N))",
     "spaceComplexity": "O(N)",
     "subtopic": "Subsequences & Subsets",
-    "orderIndex": 379
+    "orderIndex": 380
   },
   {
     "id": "prob-121-subsets",
@@ -8725,7 +8746,28 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * 2^N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Subsequences & Subsets",
-    "orderIndex": 380
+    "orderIndex": 381
+  },
+  {
+    "title": "Count Subsequences with Sum K",
+    "difficulty": "Medium",
+    "topic": "Recursion & Backtracking",
+    "pattern": "Include / Exclude Recursion",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/perfect-sum-problem5633/1",
+    "companies": [
+      "Amazon",
+      "Paytm"
+    ],
+    "notes": "return solve(idx+1, sum + arr[idx]) + solve(idx+1, sum).",
+    "timeComplexity": "O(2^N)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-385-count-subsequences-with-sum-k",
+    "subtopic": "Permutations & Combinations",
+    "orderIndex": 382
   },
   {
     "id": "prob-122-subsets-ii-with-duplicates",
@@ -8750,7 +8792,29 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * 2^N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Subsequences & Subsets",
-    "orderIndex": 381
+    "orderIndex": 383
+  },
+  {
+    "title": "Letter Case Permutation",
+    "difficulty": "Medium",
+    "topic": "Recursion & Backtracking",
+    "pattern": "Branching Recursion",
+    "sheets": [
+      "Striver A2Z",
+      "NeetCode 150"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/letter-case-permutation/",
+    "companies": [
+      "Amazon",
+      "Microsoft"
+    ],
+    "notes": "At each char: if letter, branch both lowercase and uppercase; else recurse next index.",
+    "timeComplexity": "O(2^N * N)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-470-letter-case-permutation",
+    "subtopic": "Permutations & Combinations",
+    "orderIndex": 384
   },
   {
     "id": "prob-123-combination-sum",
@@ -8776,7 +8840,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(2^Target)",
     "spaceComplexity": "O(Target)",
     "subtopic": "Subsequences & Subsets",
-    "orderIndex": 382
+    "orderIndex": 385
   },
   {
     "id": "prob-124-combination-sum-ii-no-duplicates-1-use",
@@ -8801,7 +8865,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(2^N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Subsequences & Subsets",
-    "orderIndex": 383
+    "orderIndex": 386
   },
   {
     "id": "prob-125-combination-sum-iii",
@@ -8825,7 +8889,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(9! / (9-k)!)",
     "spaceComplexity": "O(K)",
     "subtopic": "Subsequences & Subsets",
-    "orderIndex": 384
+    "orderIndex": 387
   },
   {
     "id": "prob-126-letter-combinations-of-a-phone-number",
@@ -8850,70 +8914,6 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(4^N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Subsequences & Subsets",
-    "orderIndex": 385
-  },
-  {
-    "title": "Generate All Binary Strings Without Consecutive 1s",
-    "difficulty": "Medium",
-    "topic": "Recursion & Backtracking",
-    "pattern": "Backtracking",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/generate-all-binary-strings/1",
-    "companies": [
-      "Amazon",
-      "Paytm"
-    ],
-    "notes": "At each index: append '0' and recurse; if previous was not '1', append '1' and recurse.",
-    "timeComplexity": "O(2^N)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-384-generate-all-binary-strings-without-consecutive-1s",
-    "subtopic": "Subsequences & Subsets",
-    "orderIndex": 386
-  },
-  {
-    "title": "Count Subsequences with Sum K",
-    "difficulty": "Medium",
-    "topic": "Recursion & Backtracking",
-    "pattern": "Include / Exclude Recursion",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/perfect-sum-problem5633/1",
-    "companies": [
-      "Amazon",
-      "Paytm"
-    ],
-    "notes": "return solve(idx+1, sum + arr[idx]) + solve(idx+1, sum).",
-    "timeComplexity": "O(2^N)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-385-count-subsequences-with-sum-k",
-    "subtopic": "Permutations & Combinations",
-    "orderIndex": 387
-  },
-  {
-    "title": "Letter Case Permutation",
-    "difficulty": "Medium",
-    "topic": "Recursion & Backtracking",
-    "pattern": "Branching Recursion",
-    "sheets": [
-      "Striver A2Z",
-      "NeetCode 150"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/letter-case-permutation/",
-    "companies": [
-      "Amazon",
-      "Microsoft"
-    ],
-    "notes": "At each char: if letter, branch both lowercase and uppercase; else recurse next index.",
-    "timeComplexity": "O(2^N * N)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-470-letter-case-permutation",
-    "subtopic": "Permutations & Combinations",
     "orderIndex": 388
   },
   {
@@ -8939,51 +8939,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 389
   },
   {
-    "title": "Expression Add Operators",
-    "difficulty": "Hard",
-    "topic": "Recursion & Backtracking",
-    "pattern": "Backtracking with Precedence",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/expression-add-operators/",
-    "companies": [
-      "Google",
-      "Facebook",
-      "Amazon"
-    ],
-    "notes": "Backtrack across operators (+, -, *). Keep track of evaluated value and previous operand for multiplication precedence.",
-    "timeComplexity": "O(4^N)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-386-expression-add-operators",
-    "subtopic": "Permutations & Combinations",
-    "orderIndex": 390
-  },
-  {
-    "title": "Word Break II (All Sentences)",
-    "difficulty": "Hard",
-    "topic": "Recursion & Backtracking",
-    "pattern": "DFS + Memoization",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/word-break-ii/",
-    "companies": [
-      "Amazon",
-      "Google",
-      "Bloomberg"
-    ],
-    "notes": "DFS with memoization returning list of valid sentences for suffix s[i..].",
-    "timeComplexity": "O(N^2 + 2^N)",
-    "spaceComplexity": "O(2^N)",
-    "id": "prob-472-word-break-ii-all-sentences",
-    "subtopic": "Permutations & Combinations",
-    "orderIndex": 391
-  },
-  {
     "id": "prob-127-palindrome-partitioning",
     "title": "Palindrome Partitioning",
     "difficulty": "Medium",
@@ -9006,7 +8961,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * 2^N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Hard Backtracking",
-    "orderIndex": 392
+    "orderIndex": 390
   },
   {
     "id": "prob-128-word-search-in-2d-grid",
@@ -9032,31 +8987,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N * M * 4^L)",
     "spaceComplexity": "O(L)",
     "subtopic": "Hard Backtracking",
-    "orderIndex": 393
-  },
-  {
-    "id": "prob-131-m-coloring-problem",
-    "title": "M-Coloring Problem",
-    "difficulty": "Medium",
-    "topic": "Recursion & Backtracking",
-    "pattern": "Graph Vertex Coloring",
-    "sheets": [
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/m-coloring-problem-1587115620/1",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Color vertex with colors 1..M if no adjacent vertex shares color.",
-    "timeComplexity": "O(M^V)",
-    "spaceComplexity": "O(V)",
-    "subtopic": "Hard Backtracking",
-    "orderIndex": 394
+    "orderIndex": 391
   },
   {
     "id": "prob-132-rat-in-a-maze-problem",
@@ -9080,7 +9011,31 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(4^(N^2))",
     "spaceComplexity": "O(N^2)",
     "subtopic": "Hard Backtracking",
-    "orderIndex": 395
+    "orderIndex": 392
+  },
+  {
+    "id": "prob-131-m-coloring-problem",
+    "title": "M-Coloring Problem",
+    "difficulty": "Medium",
+    "topic": "Recursion & Backtracking",
+    "pattern": "Graph Vertex Coloring",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/m-coloring-problem-1587115620/1",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Color vertex with colors 1..M if no adjacent vertex shares color.",
+    "timeComplexity": "O(M^V)",
+    "spaceComplexity": "O(V)",
+    "subtopic": "Hard Backtracking",
+    "orderIndex": 393
   },
   {
     "title": "Matchsticks to Square",
@@ -9102,7 +9057,7 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(N)",
     "id": "prob-473-matchsticks-to-square",
     "subtopic": "Hard Backtracking",
-    "orderIndex": 396
+    "orderIndex": 394
   },
   {
     "title": "Partition to K Equal Sum Subsets",
@@ -9125,7 +9080,7 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(2^N)",
     "id": "prob-474-partition-to-k-equal-sum-subsets",
     "subtopic": "Hard Backtracking",
-    "orderIndex": 397
+    "orderIndex": 395
   },
   {
     "id": "prob-129-n-queens",
@@ -9150,7 +9105,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N!)",
     "spaceComplexity": "O(N)",
     "subtopic": "Hard Backtracking",
-    "orderIndex": 398
+    "orderIndex": 396
   },
   {
     "id": "prob-130-sudoku-solver",
@@ -9174,6 +9129,51 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(9^(empty cells))",
     "spaceComplexity": "O(1)",
     "subtopic": "Hard Backtracking",
+    "orderIndex": 397
+  },
+  {
+    "title": "Expression Add Operators",
+    "difficulty": "Hard",
+    "topic": "Recursion & Backtracking",
+    "pattern": "Backtracking with Precedence",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/expression-add-operators/",
+    "companies": [
+      "Google",
+      "Facebook",
+      "Amazon"
+    ],
+    "notes": "Backtrack across operators (+, -, *). Keep track of evaluated value and previous operand for multiplication precedence.",
+    "timeComplexity": "O(4^N)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-386-expression-add-operators",
+    "subtopic": "Permutations & Combinations",
+    "orderIndex": 398
+  },
+  {
+    "title": "Word Break II (All Sentences)",
+    "difficulty": "Hard",
+    "topic": "Recursion & Backtracking",
+    "pattern": "DFS + Memoization",
+    "sheets": [
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/word-break-ii/",
+    "companies": [
+      "Amazon",
+      "Google",
+      "Bloomberg"
+    ],
+    "notes": "DFS with memoization returning list of valid sentences for suffix s[i..].",
+    "timeComplexity": "O(N^2 + 2^N)",
+    "spaceComplexity": "O(2^N)",
+    "id": "prob-472-word-break-ii-all-sentences",
+    "subtopic": "Permutations & Combinations",
     "orderIndex": 399
   },
   {
@@ -9221,27 +9221,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 401
   },
   {
-    "title": "Replace Each Array Element by Its Corresponding Rank",
-    "difficulty": "Easy",
-    "topic": "Heap / Priority Queue",
-    "pattern": "Sorting / Hash Map",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/rank-transform-of-an-array/",
-    "companies": [
-      "Amazon",
-      "Bloomberg"
-    ],
-    "notes": "Sort unique elements, map each to rank (1, 2, 3..), replace original elements.",
-    "timeComplexity": "O(N log N)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-399-replace-each-array-element-by-its-corresponding-rank",
-    "subtopic": "Heap Fundamentals & Implementation",
-    "orderIndex": 402
-  },
-  {
     "title": "Convert Min Heap to Max Heap",
     "difficulty": "Medium",
     "topic": "Heap / Priority Queue",
@@ -9259,26 +9238,48 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(1)",
     "id": "prob-397-convert-min-heap-to-max-heap",
     "subtopic": "Heap Fundamentals & Implementation",
+    "orderIndex": 402
+  },
+  {
+    "title": "Last Stone Weight",
+    "difficulty": "Easy",
+    "topic": "Heap / Priority Queue",
+    "pattern": "Max-Heap Simulation",
+    "sheets": [
+      "NeetCode 150",
+      "Striver A2Z"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/last-stone-weight/",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Push all stones into max-heap. Pop top two, if unequal push difference back.",
+    "timeComplexity": "O(N log N)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-458-last-stone-weight",
+    "subtopic": "Hard Heap Problems",
     "orderIndex": 403
   },
   {
-    "title": "Sort a K Sorted Array (Nearly Sorted Array)",
-    "difficulty": "Medium",
+    "title": "Replace Each Array Element by Its Corresponding Rank",
+    "difficulty": "Easy",
     "topic": "Heap / Priority Queue",
-    "pattern": "Min Heap Window",
+    "pattern": "Sorting / Hash Map",
     "sheets": [
       "Striver A2Z"
     ],
     "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/nearly-sorted-1587115620/1",
+    "url": "https://leetcode.com/problems/rank-transform-of-an-array/",
     "companies": [
       "Amazon",
-      "Flipkart"
+      "Bloomberg"
     ],
-    "notes": "Maintain min-heap of size K+1. Pop min element into result array.",
-    "timeComplexity": "O(N log K)",
-    "spaceComplexity": "O(K)",
-    "id": "prob-398-sort-a-k-sorted-array-nearly-sorted-array",
+    "notes": "Sort unique elements, map each to rank (1, 2, 3..), replace original elements.",
+    "timeComplexity": "O(N log N)",
+    "spaceComplexity": "O(N)",
+    "id": "prob-399-replace-each-array-element-by-its-corresponding-rank",
     "subtopic": "Heap Fundamentals & Implementation",
     "orderIndex": 404
   },
@@ -9356,6 +9357,27 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 407
   },
   {
+    "title": "Sort a K Sorted Array (Nearly Sorted Array)",
+    "difficulty": "Medium",
+    "topic": "Heap / Priority Queue",
+    "pattern": "Min Heap Window",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/nearly-sorted-1587115620/1",
+    "companies": [
+      "Amazon",
+      "Flipkart"
+    ],
+    "notes": "Maintain min-heap of size K+1. Pop min element into result array.",
+    "timeComplexity": "O(N log K)",
+    "spaceComplexity": "O(K)",
+    "id": "prob-398-sort-a-k-sorted-array-nearly-sorted-array",
+    "subtopic": "Heap Fundamentals & Implementation",
+    "orderIndex": 408
+  },
+  {
     "id": "prob-174-sort-k-sorted-nearly-sorted-array",
     "title": "Sort K-Sorted (Nearly Sorted) Array",
     "difficulty": "Medium",
@@ -9376,7 +9398,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N log K)",
     "spaceComplexity": "O(K)",
     "subtopic": "Medium Heap Problems",
-    "orderIndex": 408
+    "orderIndex": 409
   },
   {
     "id": "prob-175-k-closest-points-to-origin",
@@ -9400,7 +9422,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N log K)",
     "spaceComplexity": "O(K)",
     "subtopic": "Medium Heap Problems",
-    "orderIndex": 409
+    "orderIndex": 410
   },
   {
     "id": "prob-176-top-k-frequent-elements",
@@ -9425,7 +9447,53 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Medium Heap Problems",
-    "orderIndex": 410
+    "orderIndex": 411
+  },
+  {
+    "title": "Find K Pairs with Smallest Sums",
+    "difficulty": "Medium",
+    "topic": "Heap / Priority Queue",
+    "pattern": "Min-Heap Frontier Expansion",
+    "sheets": [
+      "Striver A2Z",
+      "NeetCode 150"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/find-k-pairs-with-smallest-sums/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Uber"
+    ],
+    "notes": "Push (nums1[i] + nums2[0], i, 0) into min-heap. When popped, push next pair (i, j+1).",
+    "timeComplexity": "O(K log K)",
+    "spaceComplexity": "O(K)",
+    "id": "prob-460-find-k-pairs-with-smallest-sums",
+    "subtopic": "Hard Heap Problems",
+    "orderIndex": 412
+  },
+  {
+    "title": "Reorganize String",
+    "difficulty": "Medium",
+    "topic": "Heap / Priority Queue",
+    "pattern": "Greedy Max-Heap + Cooldown",
+    "sheets": [
+      "NeetCode 150",
+      "Striver A2Z"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/reorganize-string/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Facebook"
+    ],
+    "notes": "Max-heap of char counts. Greedily place most frequent char, hold previous char until next step.",
+    "timeComplexity": "O(N log 26)",
+    "spaceComplexity": "O(26)",
+    "id": "prob-459-reorganize-string",
+    "subtopic": "Hard Heap Problems",
+    "orderIndex": 413
   },
   {
     "id": "prob-177-task-scheduler",
@@ -9449,7 +9517,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(26)",
     "subtopic": "Medium Heap Problems",
-    "orderIndex": 411
+    "orderIndex": 414
   },
   {
     "id": "prob-178-hands-of-straights",
@@ -9473,7 +9541,28 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N log N)",
     "spaceComplexity": "O(N)",
     "subtopic": "Medium Heap Problems",
-    "orderIndex": 412
+    "orderIndex": 415
+  },
+  {
+    "title": "Seat Reservation Manager",
+    "difficulty": "Medium",
+    "topic": "Heap / Priority Queue",
+    "pattern": "Min-Heap Allocation",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/seat-reservation-manager/",
+    "companies": [
+      "Amazon",
+      "Bloomberg"
+    ],
+    "notes": "Min-heap tracks lowest available unreserved seat numbers.",
+    "timeComplexity": "O(log N) per reserve / unreserve",
+    "spaceComplexity": "O(N)",
+    "id": "prob-462-seat-reservation-manager",
+    "subtopic": "Hard Heap Problems",
+    "orderIndex": 416
   },
   {
     "id": "prob-179-design-twitter",
@@ -9497,95 +9586,6 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(K log U)",
     "spaceComplexity": "O(Users + Tweets)",
     "subtopic": "Medium Heap Problems",
-    "orderIndex": 413
-  },
-  {
-    "title": "Last Stone Weight",
-    "difficulty": "Easy",
-    "topic": "Heap / Priority Queue",
-    "pattern": "Max-Heap Simulation",
-    "sheets": [
-      "NeetCode 150",
-      "Striver A2Z"
-    ],
-    "sheet": "NeetCode 150",
-    "url": "https://leetcode.com/problems/last-stone-weight/",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "Push all stones into max-heap. Pop top two, if unequal push difference back.",
-    "timeComplexity": "O(N log N)",
-    "spaceComplexity": "O(N)",
-    "id": "prob-458-last-stone-weight",
-    "subtopic": "Hard Heap Problems",
-    "orderIndex": 414
-  },
-  {
-    "title": "Reorganize String",
-    "difficulty": "Medium",
-    "topic": "Heap / Priority Queue",
-    "pattern": "Greedy Max-Heap + Cooldown",
-    "sheets": [
-      "NeetCode 150",
-      "Striver A2Z"
-    ],
-    "sheet": "NeetCode 150",
-    "url": "https://leetcode.com/problems/reorganize-string/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Facebook"
-    ],
-    "notes": "Max-heap of char counts. Greedily place most frequent char, hold previous char until next step.",
-    "timeComplexity": "O(N log 26)",
-    "spaceComplexity": "O(26)",
-    "id": "prob-459-reorganize-string",
-    "subtopic": "Hard Heap Problems",
-    "orderIndex": 415
-  },
-  {
-    "title": "Find K Pairs with Smallest Sums",
-    "difficulty": "Medium",
-    "topic": "Heap / Priority Queue",
-    "pattern": "Min-Heap Frontier Expansion",
-    "sheets": [
-      "Striver A2Z",
-      "NeetCode 150"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/find-k-pairs-with-smallest-sums/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Uber"
-    ],
-    "notes": "Push (nums1[i] + nums2[0], i, 0) into min-heap. When popped, push next pair (i, j+1).",
-    "timeComplexity": "O(K log K)",
-    "spaceComplexity": "O(K)",
-    "id": "prob-460-find-k-pairs-with-smallest-sums",
-    "subtopic": "Hard Heap Problems",
-    "orderIndex": 416
-  },
-  {
-    "title": "Seat Reservation Manager",
-    "difficulty": "Medium",
-    "topic": "Heap / Priority Queue",
-    "pattern": "Min-Heap Allocation",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/seat-reservation-manager/",
-    "companies": [
-      "Amazon",
-      "Bloomberg"
-    ],
-    "notes": "Min-heap tracks lowest available unreserved seat numbers.",
-    "timeComplexity": "O(log N) per reserve / unreserve",
-    "spaceComplexity": "O(N)",
-    "id": "prob-462-seat-reservation-manager",
-    "subtopic": "Hard Heap Problems",
     "orderIndex": 417
   },
   {
@@ -9706,6 +9706,27 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 422
   },
   {
+    "id": "prob-185-lemonade-change",
+    "title": "Lemonade Change",
+    "difficulty": "Easy",
+    "topic": "Greedy & Intervals",
+    "pattern": "Count $5 and $10 Bills",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/lemonade-change/",
+    "companies": [
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "For $20 change, greedily give $10 + $5 over 3 $5s.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Easy Greedy",
+    "orderIndex": 423
+  },
+  {
     "id": "prob-184-find-minimum-number-of-coins",
     "title": "Find Minimum Number of Coins",
     "difficulty": "Easy",
@@ -9723,27 +9744,6 @@ const DEFAULT_DSA_SHEETS = [
     ],
     "notes": "Iterate from largest denomination down, take maximum possible of each.",
     "timeComplexity": "O(V)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Easy Greedy",
-    "orderIndex": 423
-  },
-  {
-    "id": "prob-185-lemonade-change",
-    "title": "Lemonade Change",
-    "difficulty": "Easy",
-    "topic": "Greedy & Intervals",
-    "pattern": "Count $5 and $10 Bills",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/lemonade-change/",
-    "companies": [
-      "Amazon",
-      "Apple"
-    ],
-    "notes": "For $20 change, greedily give $10 + $5 over 3 $5s.",
-    "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Easy Greedy",
     "orderIndex": 424
@@ -9817,30 +9817,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 427
   },
   {
-    "id": "prob-186-valid-parenthesis-string-with-wildcard",
-    "title": "Valid Parenthesis String with Wildcard (*)",
-    "difficulty": "Medium",
-    "topic": "Greedy & Intervals",
-    "pattern": "Min/Max Open Balance Range",
-    "sheets": [
-      "NeetCode 150",
-      "Striver A2Z"
-    ],
-    "sheet": "NeetCode 150",
-    "url": "https://leetcode.com/problems/valid-parenthesis-string/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Track min_open and max_open possible balances. If max_open < 0 -> false.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(1)",
-    "subtopic": "Medium Greedy",
-    "orderIndex": 428
-  },
-  {
     "id": "prob-188-minimum-platforms-required-for-railway",
     "title": "Minimum Platforms Required for Railway",
     "difficulty": "Medium",
@@ -9862,7 +9838,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N log N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Greedy",
-    "orderIndex": 429
+    "orderIndex": 428
   },
   {
     "id": "prob-189-job-sequencing-problem-with-deadlines",
@@ -9886,7 +9862,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N log N + N * MaxDead)",
     "spaceComplexity": "O(MaxDead)",
     "subtopic": "Medium Greedy",
-    "orderIndex": 430
+    "orderIndex": 429
   },
   {
     "id": "prob-191-jump-game",
@@ -9911,7 +9887,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Greedy",
-    "orderIndex": 431
+    "orderIndex": 430
   },
   {
     "id": "prob-192-jump-game-ii-minimum-jumps",
@@ -9935,7 +9911,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Greedy",
-    "orderIndex": 432
+    "orderIndex": 431
   },
   {
     "id": "prob-193-gas-station-circular-tour",
@@ -9960,30 +9936,56 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(1)",
     "subtopic": "Medium Greedy",
-    "orderIndex": 433
+    "orderIndex": 432
   },
   {
-    "id": "prob-190-candy-distribute-minimum-candies",
-    "title": "Candy (Distribute Minimum Candies)",
-    "difficulty": "Hard",
+    "id": "prob-186-valid-parenthesis-string-with-wildcard",
+    "title": "Valid Parenthesis String with Wildcard (*)",
+    "difficulty": "Medium",
     "topic": "Greedy & Intervals",
-    "pattern": "Left-to-Right & Right-to-Left Passes",
+    "pattern": "Min/Max Open Balance Range",
     "sheets": [
       "NeetCode 150",
       "Striver A2Z"
     ],
     "sheet": "NeetCode 150",
-    "url": "https://leetcode.com/problems/candy/",
+    "url": "https://leetcode.com/problems/valid-parenthesis-string/",
     "companies": [
       "Google",
       "Amazon",
       "Microsoft",
       "Meta"
     ],
-    "notes": "Pass 1: if ratings[i] > ratings[i-1] -> c[i] = c[i-1] + 1. Pass 2 from right.",
+    "notes": "Track min_open and max_open possible balances. If max_open < 0 -> false.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Medium Greedy",
+    "orderIndex": 433
+  },
+  {
+    "id": "prob-195-insert-interval",
+    "title": "Insert Interval",
+    "difficulty": "Medium",
+    "topic": "Greedy & Intervals",
+    "pattern": "Linear Interval Merge",
+    "sheets": [
+      "Blind 75",
+      "NeetCode 150",
+      "Striver A2Z",
+      "Striver SDE"
+    ],
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/insert-interval/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Add left non-overlapping. Merge all overlapping with newInterval. Append remainder.",
     "timeComplexity": "O(N)",
     "spaceComplexity": "O(N)",
-    "subtopic": "Medium Greedy",
+    "subtopic": "Intervals",
     "orderIndex": 434
   },
   {
@@ -10013,32 +10015,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 435
   },
   {
-    "id": "prob-195-insert-interval",
-    "title": "Insert Interval",
-    "difficulty": "Medium",
-    "topic": "Greedy & Intervals",
-    "pattern": "Linear Interval Merge",
-    "sheets": [
-      "Blind 75",
-      "NeetCode 150",
-      "Striver A2Z",
-      "Striver SDE"
-    ],
-    "sheet": "Blind 75",
-    "url": "https://leetcode.com/problems/insert-interval/",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Add left non-overlapping. Merge all overlapping with newInterval. Append remainder.",
-    "timeComplexity": "O(N)",
-    "spaceComplexity": "O(N)",
-    "subtopic": "Intervals",
-    "orderIndex": 436
-  },
-  {
     "title": "Minimum Number of Arrows to Burst Balloons",
     "difficulty": "Medium",
     "topic": "Greedy & Intervals",
@@ -10057,6 +10033,27 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(N log N)",
     "spaceComplexity": "O(1)",
     "id": "prob-464-minimum-number-of-arrows-to-burst-balloons",
+    "subtopic": "Intervals",
+    "orderIndex": 436
+  },
+  {
+    "title": "Maximum Length of Pair Chain",
+    "difficulty": "Medium",
+    "topic": "Greedy & Intervals",
+    "pattern": "Interval Scheduling Greedy",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/maximum-length-of-pair-chain/",
+    "companies": [
+      "Amazon",
+      "Google"
+    ],
+    "notes": "Sort pairs by end value. Greedily pick pair if start > current_end.",
+    "timeComplexity": "O(N log N)",
+    "spaceComplexity": "O(1)",
+    "id": "prob-467-maximum-length-of-pair-chain",
     "subtopic": "Intervals",
     "orderIndex": 437
   },
@@ -10104,27 +10101,6 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 439
   },
   {
-    "title": "Maximum Length of Pair Chain",
-    "difficulty": "Medium",
-    "topic": "Greedy & Intervals",
-    "pattern": "Interval Scheduling Greedy",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/maximum-length-of-pair-chain/",
-    "companies": [
-      "Amazon",
-      "Google"
-    ],
-    "notes": "Sort pairs by end value. Greedily pick pair if start > current_end.",
-    "timeComplexity": "O(N log N)",
-    "spaceComplexity": "O(1)",
-    "id": "prob-467-maximum-length-of-pair-chain",
-    "subtopic": "Intervals",
-    "orderIndex": 440
-  },
-  {
     "title": "Queue Reconstruction by Height",
     "difficulty": "Medium",
     "topic": "Greedy & Intervals",
@@ -10143,6 +10119,30 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(N)",
     "id": "prob-468-queue-reconstruction-by-height",
     "subtopic": "Intervals",
+    "orderIndex": 440
+  },
+  {
+    "id": "prob-190-candy-distribute-minimum-candies",
+    "title": "Candy (Distribute Minimum Candies)",
+    "difficulty": "Hard",
+    "topic": "Greedy & Intervals",
+    "pattern": "Left-to-Right & Right-to-Left Passes",
+    "sheets": [
+      "NeetCode 150",
+      "Striver A2Z"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/candy/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Pass 1: if ratings[i] > ratings[i-1] -> c[i] = c[i-1] + 1. Pass 2 from right.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Medium Greedy",
     "orderIndex": 441
   },
   {
@@ -10659,6 +10659,27 @@ const DEFAULT_DSA_SHEETS = [
     "orderIndex": 464
   },
   {
+    "title": "Implement Trie II (Prefix Tree with Count)",
+    "difficulty": "Medium",
+    "topic": "Tries",
+    "pattern": "Trie Prefix Tree",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://www.naukri.com/code360/problems/implement-trie_1387095",
+    "companies": [
+      "Microsoft",
+      "Google"
+    ],
+    "notes": "Trie Node maintains countWordsEqualTo and countWordsStartingWith integers on each node.",
+    "timeComplexity": "O(L)",
+    "spaceComplexity": "O(26 * N * L)",
+    "id": "prob-426-implement-trie-ii-prefix-tree-with-count",
+    "subtopic": "Trie Construction & Search",
+    "orderIndex": 465
+  },
+  {
     "id": "prob-300-complete-string-longest-string-with-all-prefixes",
     "title": "Complete String (Longest String with All Prefixes)",
     "difficulty": "Medium",
@@ -10679,51 +10700,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(Total Chars)",
     "spaceComplexity": "O(Total Chars)",
     "subtopic": "Trie Construction & Search",
-    "orderIndex": 465
-  },
-  {
-    "id": "prob-301-count-distinct-substrings",
-    "title": "Count Distinct Substrings",
-    "difficulty": "Medium",
-    "topic": "Tries",
-    "pattern": "Trie Node Insertion Count",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/count-of-distinct-substrings/1",
-    "companies": [
-      "Google",
-      "Amazon",
-      "Microsoft",
-      "Meta"
-    ],
-    "notes": "Insert all suffixes into Trie. Number of distinct substrings = total distinct Trie nodes created.",
-    "timeComplexity": "O(N^2)",
-    "spaceComplexity": "O(N^2)",
-    "subtopic": "Trie Construction & Search",
     "orderIndex": 466
-  },
-  {
-    "title": "Implement Trie II (Prefix Tree with Count)",
-    "difficulty": "Medium",
-    "topic": "Tries",
-    "pattern": "Trie Prefix Tree",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.naukri.com/code360/problems/implement-trie_1387095",
-    "companies": [
-      "Microsoft",
-      "Google"
-    ],
-    "notes": "Trie Node maintains countWordsEqualTo and countWordsStartingWith integers on each node.",
-    "timeComplexity": "O(L)",
-    "spaceComplexity": "O(26 * N * L)",
-    "id": "prob-426-implement-trie-ii-prefix-tree-with-count",
-    "subtopic": "Trie Construction & Search",
-    "orderIndex": 467
   },
   {
     "title": "Longest Word With All Prefixes (Complete String)",
@@ -10744,7 +10721,7 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(N * L)",
     "id": "prob-427-longest-word-with-all-prefixes-complete-string",
     "subtopic": "Trie Construction & Search",
-    "orderIndex": 468
+    "orderIndex": 467
   },
   {
     "id": "prob-302-design-add-and-search-words",
@@ -10769,7 +10746,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(L) or O(26^L) worst",
     "spaceComplexity": "O(N)",
     "subtopic": "Advanced Trie Problems",
-    "orderIndex": 469
+    "orderIndex": 468
   },
   {
     "title": "Design Add and Search Words Data Structure",
@@ -10793,7 +10770,7 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(N * M)",
     "id": "prob-475-design-add-and-search-words-data-structure",
     "subtopic": "Advanced Trie Problems",
-    "orderIndex": 470
+    "orderIndex": 469
   },
   {
     "title": "Replace Words (Prefix Root Replacement)",
@@ -10815,95 +10792,51 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(Dict * L)",
     "id": "prob-476-replace-words-prefix-root-replacement",
     "subtopic": "Advanced Trie Problems",
-    "orderIndex": 471
+    "orderIndex": 470
   },
   {
-    "id": "prob-303-word-search-ii-boggle-with-trie",
-    "title": "Word Search II (Boggle with Trie)",
-    "difficulty": "Hard",
+    "id": "prob-301-count-distinct-substrings",
+    "title": "Count Distinct Substrings",
+    "difficulty": "Medium",
     "topic": "Tries",
-    "pattern": "2D Grid DFS + Trie Pruning",
+    "pattern": "Trie Node Insertion Count",
     "sheets": [
-      "Blind 75",
-      "NeetCode 150",
       "Striver A2Z"
     ],
-    "sheet": "Blind 75",
-    "url": "https://leetcode.com/problems/word-search-ii/",
+    "sheet": "Striver A2Z",
+    "url": "https://www.geeksforgeeks.org/problems/count-of-distinct-substrings/1",
     "companies": [
       "Google",
       "Amazon",
       "Microsoft",
       "Meta"
     ],
-    "notes": "Insert all words into Trie. DFS grid traversing only matching branches.",
-    "timeComplexity": "O(M * N * 4^L)",
-    "spaceComplexity": "O(Total Chars)",
-    "subtopic": "Advanced Trie Problems",
-    "orderIndex": 472
+    "notes": "Insert all suffixes into Trie. Number of distinct substrings = total distinct Trie nodes created.",
+    "timeComplexity": "O(N^2)",
+    "spaceComplexity": "O(N^2)",
+    "subtopic": "Trie Construction & Search",
+    "orderIndex": 471
   },
   {
-    "title": "Concatenated Words",
-    "difficulty": "Hard",
+    "title": "Number of Distinct Substrings in a String",
+    "difficulty": "Medium",
     "topic": "Tries",
-    "pattern": "Trie / Word Break DFS",
+    "pattern": "Trie Node Counting",
     "sheets": [
       "Striver A2Z"
     ],
     "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/concatenated-words/",
+    "url": "https://www.geeksforgeeks.org/problems/count-of-distinct-substrings/1",
     "companies": [
       "Amazon",
       "Google"
     ],
-    "notes": "Sort words by length. For each word, verify if it can be formed by concatenating previously inserted words in Trie.",
-    "timeComplexity": "O(N * L^2)",
-    "spaceComplexity": "O(N * L)",
-    "id": "prob-477-concatenated-words",
-    "subtopic": "Advanced Trie Problems",
-    "orderIndex": 473
-  },
-  {
-    "title": "Stream of Characters",
-    "difficulty": "Hard",
-    "topic": "Tries",
-    "pattern": "Reverse Word Trie + Suffix Query",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/stream-of-characters/",
-    "companies": [
-      "Google",
-      "Amazon"
-    ],
-    "notes": "Insert reversed words into Trie. For query(char), push to stream buffer and search suffix backwards in Trie.",
-    "timeComplexity": "O(L) per query",
-    "spaceComplexity": "O(Dict * L)",
-    "id": "prob-478-stream-of-characters",
-    "subtopic": "Advanced Trie Problems",
-    "orderIndex": 474
-  },
-  {
-    "title": "Prefix and Suffix Search",
-    "difficulty": "Hard",
-    "topic": "Tries",
-    "pattern": "Combined Suffix#Prefix Trie",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://leetcode.com/problems/prefix-and-suffix-search/",
-    "companies": [
-      "Facebook",
-      "Google"
-    ],
-    "notes": "Insert all suffix + '{' + word combinations into Trie. Query prefix as suffix + '{' + prefix.",
-    "timeComplexity": "O(N * L^2) build, O(P + S) query",
-    "spaceComplexity": "O(N * L^2)",
-    "id": "prob-479-prefix-and-suffix-search",
-    "subtopic": "Advanced Trie Problems",
-    "orderIndex": 475
+    "notes": "Insert all suffixes into Trie. Total distinct substrings = count of distinct nodes created in Trie.",
+    "timeComplexity": "O(N^2)",
+    "spaceComplexity": "O(N^2 * 26)",
+    "id": "prob-428-number-of-distinct-substrings-in-a-string",
+    "subtopic": "Bitwise Trie",
+    "orderIndex": 472
   },
   {
     "id": "prob-304-maximum-xor-of-two-numbers-in-array",
@@ -10928,28 +10861,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O(32 * N)",
     "spaceComplexity": "O(32 * N)",
     "subtopic": "Bitwise Trie",
-    "orderIndex": 476
-  },
-  {
-    "title": "Number of Distinct Substrings in a String",
-    "difficulty": "Medium",
-    "topic": "Tries",
-    "pattern": "Trie Node Counting",
-    "sheets": [
-      "Striver A2Z"
-    ],
-    "sheet": "Striver A2Z",
-    "url": "https://www.geeksforgeeks.org/problems/count-of-distinct-substrings/1",
-    "companies": [
-      "Amazon",
-      "Google"
-    ],
-    "notes": "Insert all suffixes into Trie. Total distinct substrings = count of distinct nodes created in Trie.",
-    "timeComplexity": "O(N^2)",
-    "spaceComplexity": "O(N^2 * 26)",
-    "id": "prob-428-number-of-distinct-substrings-in-a-string",
-    "subtopic": "Bitwise Trie",
-    "orderIndex": 477
+    "orderIndex": 473
   },
   {
     "id": "prob-305-maximum-xor-with-an-element-from-array",
@@ -10972,7 +10884,7 @@ const DEFAULT_DSA_SHEETS = [
     "timeComplexity": "O((N + Q) * 32)",
     "spaceComplexity": "O(N * 32)",
     "subtopic": "Bitwise Trie",
-    "orderIndex": 478
+    "orderIndex": 474
   },
   {
     "title": "Maximum XOR With an Element From Array (Offline Queries)",
@@ -10993,6 +10905,94 @@ const DEFAULT_DSA_SHEETS = [
     "spaceComplexity": "O(N * 32)",
     "id": "prob-429-maximum-xor-with-an-element-from-array-offline-queries",
     "subtopic": "Bitwise Trie",
+    "orderIndex": 475
+  },
+  {
+    "id": "prob-303-word-search-ii-boggle-with-trie",
+    "title": "Word Search II (Boggle with Trie)",
+    "difficulty": "Hard",
+    "topic": "Tries",
+    "pattern": "2D Grid DFS + Trie Pruning",
+    "sheets": [
+      "Blind 75",
+      "NeetCode 150",
+      "Striver A2Z"
+    ],
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/word-search-ii/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Microsoft",
+      "Meta"
+    ],
+    "notes": "Insert all words into Trie. DFS grid traversing only matching branches.",
+    "timeComplexity": "O(M * N * 4^L)",
+    "spaceComplexity": "O(Total Chars)",
+    "subtopic": "Advanced Trie Problems",
+    "orderIndex": 476
+  },
+  {
+    "title": "Concatenated Words",
+    "difficulty": "Hard",
+    "topic": "Tries",
+    "pattern": "Trie / Word Break DFS",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/concatenated-words/",
+    "companies": [
+      "Amazon",
+      "Google"
+    ],
+    "notes": "Sort words by length. For each word, verify if it can be formed by concatenating previously inserted words in Trie.",
+    "timeComplexity": "O(N * L^2)",
+    "spaceComplexity": "O(N * L)",
+    "id": "prob-477-concatenated-words",
+    "subtopic": "Advanced Trie Problems",
+    "orderIndex": 477
+  },
+  {
+    "title": "Stream of Characters",
+    "difficulty": "Hard",
+    "topic": "Tries",
+    "pattern": "Reverse Word Trie + Suffix Query",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/stream-of-characters/",
+    "companies": [
+      "Google",
+      "Amazon"
+    ],
+    "notes": "Insert reversed words into Trie. For query(char), push to stream buffer and search suffix backwards in Trie.",
+    "timeComplexity": "O(L) per query",
+    "spaceComplexity": "O(Dict * L)",
+    "id": "prob-478-stream-of-characters",
+    "subtopic": "Advanced Trie Problems",
+    "orderIndex": 478
+  },
+  {
+    "title": "Prefix and Suffix Search",
+    "difficulty": "Hard",
+    "topic": "Tries",
+    "pattern": "Combined Suffix#Prefix Trie",
+    "sheets": [
+      "Striver A2Z"
+    ],
+    "sheet": "Striver A2Z",
+    "url": "https://leetcode.com/problems/prefix-and-suffix-search/",
+    "companies": [
+      "Facebook",
+      "Google"
+    ],
+    "notes": "Insert all suffix + '{' + word combinations into Trie. Query prefix as suffix + '{' + prefix.",
+    "timeComplexity": "O(N * L^2) build, O(P + S) query",
+    "spaceComplexity": "O(N * L^2)",
+    "id": "prob-479-prefix-and-suffix-search",
+    "subtopic": "Advanced Trie Problems",
     "orderIndex": 479
   }
 ];

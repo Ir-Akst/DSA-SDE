@@ -22,6 +22,7 @@
   let monthlyTestHistory = [];
 
   let activeRatingProblemId = null;
+  let activeRatingSource = 'dashboard';
   let activeRatingConfidence = 4;
   let activeDetailProblemId = null;
   let currentAdaptiveRecommendation = null;
@@ -137,7 +138,7 @@
         Object.entries(cur).forEach(([prop, val]) => {
           const prevVal = out[prop];
           if (val && typeof val === 'object' && !Array.isArray(val) &&
-              prevVal && typeof prevVal === 'object' && !Array.isArray(prevVal)) {
+            prevVal && typeof prevVal === 'object' && !Array.isArray(prevVal)) {
             out[prop] = { ...prevVal, ...val };
           } else if (val !== undefined && val !== null) {
             out[prop] = val;
@@ -259,6 +260,9 @@
     loadData();
     if (window.RoadmapEngine) {
       RoadmapEngine.initProgress();
+      if (typeof RoadmapEngine.rolloverMissedDays === 'function') {
+        RoadmapEngine.rolloverMissedDays(allProblems, userStates);
+      }
     }
     populateTopicDropdown();
     setupEventListeners();
@@ -639,6 +643,14 @@
       userStates = repo.getUserStates() || {};
       monthlyTestHistory = repo.getExamHistory() || [];
     }
+    if (window.RoadmapEngine && typeof RoadmapEngine.syncProblemListSolve === 'function') {
+      const onDashboard = typeof document !== 'undefined' &&
+        Boolean(document.getElementById('view-dashboard')?.classList.contains('active'));
+      RoadmapEngine.syncProblemListSolve(null, userStates, { syncAllPending: false });
+      if (!onDashboard && repo && typeof repo.getLastSyncSource === 'function' && repo.getLastSyncSource() === 'trainer') {
+        RoadmapEngine.syncProblemListSolve(null, userStates, { syncAllPending: true });
+      }
+    }
   }
 
   // --- RENDER MASTER DISPATCHER ---
@@ -997,7 +1009,7 @@
     }
 
     // 3. Completed Today (Unique problems solved today, avoid duplicate counting)
-    const todayStr = (function() {
+    const todayStr = (function () {
       const now = new Date();
       const yr = now.getFullYear();
       const mo = String(now.getMonth() + 1).padStart(2, '0');
@@ -1010,7 +1022,7 @@
 
     Object.entries(userStates).forEach(([probId, st]) => {
       if (!st || !st.lastReviewed) return;
-      const reviewDateStr = (function(lr) {
+      const reviewDateStr = (function (lr) {
         if (typeof lr === 'string' && lr.length >= 10) return lr.slice(0, 10);
         try {
           const d = new Date(lr);
@@ -1110,7 +1122,7 @@
     if (topicMasteryListEl && window.SRSEngine) {
       const topicMasteryMap = SRSEngine.calculateTopicMastery(allProblems, userStates);
       const masteryEntries = Object.entries(topicMasteryMap);
-      
+
       const avgMastery = masteryEntries.length > 0
         ? Math.round(masteryEntries.reduce((acc, [, val]) => acc + (val.score || 0), 0) / masteryEntries.length)
         : 0;
@@ -1182,7 +1194,7 @@
           try {
             const dt = new Date(st.lastReviewed);
             dStr = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-          } catch (_) {}
+          } catch (_) { }
         }
         if (dStr) {
           solvedDateCounts[dStr] = (solvedDateCounts[dStr] || 0) + 1;
@@ -1243,6 +1255,7 @@
   let dashRevisionSearch = '';
   let dashActiveNotesProblemId = null;
   let _dashListenersWired = false;
+  let _lastRolloverDateStr = null;
   let activeSolveTimer = null; // { problemId, title, startedAt }
   let _solveTimerInterval = null;
 
@@ -1316,6 +1329,13 @@
 
     // 3. Roadmap & Day Resolution
     if (!window.RoadmapEngine) return;
+    const nowDateStr = (window.SRSEngine && typeof SRSEngine.getLocalDateString === 'function')
+      ? SRSEngine.getLocalDateString(new Date())
+      : new Date().toISOString().slice(0, 10);
+    if (_lastRolloverDateStr !== nowDateStr && typeof RoadmapEngine.rolloverMissedDays === 'function') {
+      _lastRolloverDateStr = nowDateStr;
+      RoadmapEngine.rolloverMissedDays(allProblems, userStates);
+    }
     const activeTrackId = (typeof RoadmapEngine.getActiveRoadmapId === 'function')
       ? RoadmapEngine.getActiveRoadmapId()
       : 'dual_stream_120';
@@ -1391,10 +1411,22 @@
     const dayTopicDescEl = document.getElementById('dash-day-topic-desc');
     if (dayTopicDescEl) dayTopicDescEl.textContent = streamASubtopic || 'Master daily core algorithms and data structures through deliberate practice.';
 
+    const carriedMap = todayPlan?.carriedOverMap || {};
+    const carriedACount = streamAProblems.filter(p => p && carriedMap[p.id] && !userStates[p.id]?.lastReviewed && !userStates[p.id]?.solved).length;
+    const carriedBCount = streamBProblems.filter(p => p && carriedMap[p.id] && !userStates[p.id]?.lastReviewed && !userStates[p.id]?.solved).length;
+
     const streamASubTagEl = document.getElementById('stream-a-subtopic-tag');
-    if (streamASubTagEl) streamASubTagEl.textContent = streamASubtopic;
+    if (streamASubTagEl) {
+      streamASubTagEl.textContent = carriedACount > 0
+        ? `${streamASubtopic} (+${carriedACount} missed carried forward)`
+        : streamASubtopic;
+    }
     const streamBSubTagEl = document.getElementById('stream-b-subtopic-tag');
-    if (streamBSubTagEl) streamBSubTagEl.textContent = streamBSubtopic;
+    if (streamBSubTagEl) {
+      streamBSubTagEl.textContent = carriedBCount > 0
+        ? `${streamBSubtopic} (+${carriedBCount} missed carried forward)`
+        : streamBSubtopic;
+    }
 
     // Workload Estimates
     const streamAEst = (streamAProblems.length * 25) || 75;
@@ -1582,13 +1614,13 @@
     if (checkCIcon) checkCIcon.className = (revMetrics.totalDue === 0) ? 'fa-solid fa-square-check' : 'fa-regular fa-square';
 
     // 6. Filter & Render Day-Wise Problems
-    renderDashboardProblemLists(streamAProblems, streamBProblems);
+    renderDashboardProblemLists(streamAProblems, streamBProblems, carriedMap);
 
     // 7. Render Revision Queue
     renderDashboardRevisionQueue(revMetrics);
   }
 
-  function renderDashboardProblemLists(streamAProblems, streamBProblems) {
+  function renderDashboardProblemLists(streamAProblems, streamBProblems, carriedMap = {}) {
     const isProbSolved = (p) => {
       if (!p) return false;
       const st = userStates[p.id];
@@ -1718,7 +1750,7 @@
         if (filteredA.length === 0) {
           listAEl.innerHTML = `<div class="dash-empty-filter-note" style="padding:14px; text-align:center; color:var(--text-muted); font-size:13px;">No Stream A problems match the active filter or search.</div>`;
         } else {
-          listAEl.innerHTML = filteredA.map(p => renderDashboardProblemRow(p, p.id === firstUnsolvedId)).join('');
+          listAEl.innerHTML = filteredA.map(p => renderDashboardProblemRow(p, p.id === firstUnsolvedId, carriedMap[p.id])).join('');
         }
       }
     }
@@ -1735,13 +1767,13 @@
         if (filteredB.length === 0) {
           listBEl.innerHTML = `<div class="dash-empty-filter-note" style="padding:14px; text-align:center; color:var(--text-muted); font-size:13px;">No Stream B problems match the active filter or search.</div>`;
         } else {
-          listBEl.innerHTML = filteredB.map(p => renderDashboardProblemRow(p, p.id === firstUnsolvedId)).join('');
+          listBEl.innerHTML = filteredB.map(p => renderDashboardProblemRow(p, p.id === firstUnsolvedId, carriedMap[p.id])).join('');
         }
       }
     }
   }
 
-  function renderDashboardProblemRow(p, isUpNext) {
+  function renderDashboardProblemRow(p, isUpNext, carriedFromDay = null) {
     if (!p) return '';
     const st = userStates[p.id];
     const isSolved = Boolean(st && (st.lastReviewed || st.solved));
@@ -1751,6 +1783,9 @@
     const diffClass = `badge-diff-${(p.difficulty || 'medium').toLowerCase()}`;
     const directUrl = (p.url && p.url.startsWith('http')) ? p.url : null;
     const patternSubtitle = p.pattern || p.subtopic || p.topic || 'General';
+    const carriedBadgeHtml = (carriedFromDay && !isSolved)
+      ? `<span class="badge-carried-over" style="font-size:10.5px; padding:1px 7px; border-radius:4px; background:rgba(245,158,11,0.14); color:#fbbf24; border:1px solid rgba(245,158,11,0.3); font-weight:600;" title="Missed on Day ${carriedFromDay} — carried forward">Carried · Day ${carriedFromDay}</span>`
+      : '';
 
     let srsStatusHtml = '';
     if (isSolved && st) {
@@ -1781,9 +1816,9 @@
         <div class="prob-cell-main">
           <button type="button" class="btn-prob-check btn-action-toggle-solve ${isSolved ? 'checked' : ''}" data-id="${p.id}" title="${isSolved ? 'Mark as Unsolved' : 'Mark as Solved'}" aria-label="${isSolved ? 'Mark as Unsolved' : 'Mark as Solved'}">
             ${isSolved
-              ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect><polyline points="20 6 9 17 4 12"></polyline></svg>'
-              : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect></svg>'
-            }
+        ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect><polyline points="20 6 9 17 4 12"></polyline></svg>'
+        : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect></svg>'
+      }
           </button>
           <div class="prob-title-block">
             <div class="prob-title-line">
@@ -1792,6 +1827,7 @@
               </a>
               ${directUrl ? `<a href="${directUrl}" target="_blank" rel="noopener noreferrer" class="prob-open-icon btn-prob-open" data-id="${p.id}" title="Open problem external URL"><i class="fa-solid fa-arrow-up-right-from-square sr-only"></i><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></a>` : `<span class="prob-open-icon btn-prob-open disabled" data-id="${p.id}"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></span>`}
               ${isUpNext ? '<span class="badge-up-next">UP NEXT</span>' : ''}
+              ${carriedBadgeHtml}
               ${srsStatusHtml}
               <span class="badge badge-prob-id sr-only">${p.id}</span>
             </div>
@@ -1856,7 +1892,7 @@
       });
 
       if (dashRevisionFilter === 'today') {
-        const todayStr = (function() {
+        const todayStr = (function () {
           const d = new Date();
           return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         })();
@@ -1874,7 +1910,7 @@
       emptyStateEl.style.display = 'none';
       queueListEl.style.display = 'flex';
 
-      const todayStr = (function() {
+      const todayStr = (function () {
         const d = new Date();
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       })();
@@ -2290,11 +2326,12 @@
     document.getElementById('btn-dash-advance-day')?.addEventListener('click', (e) => {
       if (!window.RoadmapEngine || typeof RoadmapEngine.completeDayAndAdvance !== 'function') return;
       const dayNum = parseInt(e.currentTarget.dataset.dayNumber, 10) || 1;
-      const res = RoadmapEngine.completeDayAndAdvance(dayNum, userStates);
+      const res = RoadmapEngine.completeDayAndAdvance(dayNum, userStates, allProblems);
       if (res && res.success) {
         renderAll();
         if (res.nextDayNumber) {
-          showPlanConfirmation(`Day ${res.completedDay} completed! Advanced to Day ${res.nextDayNumber}${res.nextTopic ? ` (${res.nextTopic})` : ''}.`);
+          const carriedSuffix = res.carriedCount > 0 ? ` (${res.carriedCount} unsolved carried over)` : '';
+          showPlanConfirmation(`Day ${res.completedDay} completed! Advanced to Day ${res.nextDayNumber}${res.nextTopic ? ` (${res.nextTopic})` : ''}${carriedSuffix}.`);
         } else {
           showPlanConfirmation(`Day ${res.completedDay} completed! Congratulations on finishing the scheduled days!`);
         }
@@ -2330,7 +2367,7 @@
             requestUnsolveConfirmation(rowEl, probId, actionsEl);
           } else {
             // First solve: open SRS rating modal so user can rate confidence & schedule revision
-            openRatingModal(probId);
+            openRatingModal(probId, 'dashboard');
           }
           return;
         }
@@ -2652,6 +2689,10 @@
     st.isMastered = false;
     st.stage = 0;
     saveUserStates();
+    if (window.RoadmapEngine && typeof RoadmapEngine.unsyncProblemListSolve === 'function') {
+      const probObj = allProblems.find(item => item.id === probId);
+      RoadmapEngine.unsyncProblemListSolve(probId, userStates, probObj ? probObj.topic : null);
+    }
   }
 
   let _activeUnsolveConfirm = null;
@@ -4761,7 +4802,7 @@
           const actionsDiv = solveBtn.parentElement;
           requestUnsolveConfirmation(actionsDiv, id, actionsDiv);
         } else {
-          openRatingModal(id);
+          openRatingModal(id, 'problems');
         }
         return;
       }
@@ -4773,7 +4814,7 @@
         e.stopPropagation();
         const id = addRevBtn.dataset.id;
         if (!userStates[id]) userStates[id] = { id };
-        const todayStr = (function() {
+        const todayStr = (function () {
           const d = new Date();
           return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         })();
@@ -5465,6 +5506,23 @@
     } else {
       if (solutionDisplay) solutionDisplay.style.display = 'none';
     }
+
+    const rsc = window.RevisionSessionController;
+    const baseState = userStates[currentId] || {};
+    const hintsActive = (session.hintsRevealed > 0) || Boolean(session.solutionRevealed);
+    const simBase = Object.assign({}, baseState, {
+      history: Array.isArray(baseState.history) ? [...baseState.history] : []
+    });
+    modal.querySelectorAll('.btn-recall-choice[data-recall-rating]').forEach(btn => {
+      const key = btn.getAttribute('data-recall-rating');
+      const mapped = rsc?.RATING_MAP?.[key];
+      const intervalSpan = btn.querySelector('.choice-interval');
+      if (mapped && intervalSpan && window.SRSEngine) {
+        const simRes = SRSEngine.processReview(simBase, mapped.rating, 0, '', mapped.confidence, { hintsUsed: hintsActive });
+        const d = simRes.intervalDays || 1;
+        intervalSpan.textContent = mapped.rating === 'failed' ? 'Reset 1d' : `+${d}d (Stg ${simRes.stage})`;
+      }
+    });
 
     modal.style.display = 'flex';
   }
@@ -6336,11 +6394,12 @@
     });
   }
 
-  function openRatingModal(problemId) {
+  function openRatingModal(problemId, source = null) {
     const p = allProblems.find(item => item.id === problemId);
     if (!p) return;
 
     activeRatingProblemId = problemId;
+    activeRatingSource = source || (document.getElementById('view-dashboard')?.classList.contains('active') ? 'dashboard' : 'problems');
     const state = userStates[problemId];
     const isFirstSolve = !(state && (state.solved || state.lastReviewed));
     activeRatingConfidence = SRSEngine.getConfidence(state) || 4;
@@ -6437,6 +6496,12 @@
     );
     saveUserStates();
 
+    let shiftedOutFromPlan = false;
+    if (rating !== 'failed' && activeRatingSource !== 'dashboard' && window.RoadmapEngine && typeof RoadmapEngine.syncProblemListSolve === 'function') {
+      const shiftRes = RoadmapEngine.syncProblemListSolve(problemId, userStates);
+      shiftedOutFromPlan = Boolean(shiftRes && (shiftRes.changed || (shiftRes.movedIds && shiftRes.movedIds.length > 0)));
+    }
+
     // Gamification XP & Badges
     if (window.GamificationEngine) {
       if (!hintsUsed && activeRatingConfidence >= 4) {
@@ -6468,6 +6533,9 @@
       confirmMsg += ` for revision on ${formatShortDate(nextDate)} (${intervalDays} ${dayWord})`;
     } else {
       confirmMsg += ` — recall recorded`;
+    }
+    if (shiftedOutFromPlan) {
+      confirmMsg += ` • Moved to Completed & shifted daily plan`;
     }
     showPlanConfirmation(confirmMsg);
   }
@@ -7178,6 +7246,7 @@
   let activeRoadmap120Filter = 'all'; // 'all' | 'today' | 'upcoming' | 'completed' | 'incomplete' | 'buffer' | 'current_learning' | 'foundation_revision'
   let roadmap120SearchQuery = '';
   let selectedRoadmap120Days = new Set();
+  let roadmap120CompletedCollapsed = false;
 
   // --- ROADMAPS LIBRARY & DETAIL CONTROLLER (PHASE 4) ---
 
@@ -7211,8 +7280,8 @@
       const q = roadmapLibrarySearchQuery.toLowerCase();
       filtered = filtered.filter(item => {
         return (item.title && item.title.toLowerCase().includes(q)) ||
-               (item.description && item.description.toLowerCase().includes(q)) ||
-               (item.tags && item.tags.some(t => t.toLowerCase().includes(q)));
+          (item.description && item.description.toLowerCase().includes(q)) ||
+          (item.tags && item.tags.some(t => t.toLowerCase().includes(q)));
       });
     }
 
@@ -7481,7 +7550,7 @@
         <div style="background:var(--bg-card); border:1px solid ${isDone ? '#34d399' : 'rgba(245, 158, 11, 0.3)'}; border-radius:var(--radius-md); padding:16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <div style="display:flex; align-items:center; gap:8px;">
-              <span class="badge" style="background:rgba(245,158,11,0.15); color:#fbbf24; font-size:11px; font-weight:700;">Buffer #${idx+1}</span>
+              <span class="badge" style="background:rgba(245,158,11,0.15); color:#fbbf24; font-size:11px; font-weight:700;">Buffer #${idx + 1}</span>
               <strong style="color:#f8fafc; font-size:14px;">Day ${dNum}</strong>
             </div>
             ${isDone ? '<span class="badge badge-success" style="font-size:10px;">Completed</span>' : '<span class="badge badge-secondary" style="font-size:10px;">Flexible Rest</span>'}
@@ -7577,15 +7646,15 @@
 
                 <div class="plan-editor-problem-chips">
                   ${probIdsA.map(pId => {
-                    const pObj = allProblems.find(item => item.id === pId);
-                    const pTitle = pObj ? pObj.title : pId;
-                    return `
+        const pObj = allProblems.find(item => item.id === pId);
+        const pTitle = pObj ? pObj.title : pId;
+        return `
                     <span class="plan-editor-prob-chip" title="${escapeHtml(pId)}">
                       <span>${escapeHtml(pTitle)}</span>
                       <button type="button" class="btn-remove-prob" data-day="${dNum}" data-stream="a" data-pid="${escapeHtml(pId)}">&times;</button>
                     </span>
                   `;
-                  }).join('')}
+      }).join('')}
                 </div>
               </div>
 
@@ -7597,15 +7666,15 @@
 
                 <div class="plan-editor-problem-chips">
                   ${probIdsB.map(pId => {
-                    const pObj = allProblems.find(item => item.id === pId);
-                    const pTitle = pObj ? pObj.title : pId;
-                    return `
+        const pObj = allProblems.find(item => item.id === pId);
+        const pTitle = pObj ? pObj.title : pId;
+        return `
                     <span class="plan-editor-prob-chip" title="${escapeHtml(pId)}">
                       <span>${escapeHtml(pTitle)}</span>
                       <button type="button" class="btn-remove-prob" data-day="${dNum}" data-stream="b" data-pid="${escapeHtml(pId)}">&times;</button>
                     </span>
                   `;
-                  }).join('')}
+      }).join('')}
                 </div>
               </div>
             </div>
@@ -7857,18 +7926,49 @@
     if (!container) return;
 
     const query = (roadmap120SearchQuery || '').toLowerCase().trim();
+    const isProbSolved = (pid) => {
+      const st = userStates[pid];
+      return Boolean(st && (st.lastReviewed || st.solved) && st.lastRating !== 'failed');
+    };
+
+    const isDualStreamMode = plan120.schemaVersion >= 8 || plan120.dualStreamMode === 'connected' || activeTrack === 'dual_stream_120';
+    const isPedagogicalMode = !isDualStreamMode && (plan120.track === 'pedagogical_120' || RoadmapEngine.progress?.activeTrack === 'pedagogical_120');
+
+    const isDayCompleted = (d) => {
+      if (d.isCompleted) return true;
+      if (d.isBufferDay || d.type === 'buffer') return false;
+      const streamAIds = d.streams?.current_learning?.problemIds || [];
+      const streamAStatus = d.streams?.current_learning?.status;
+      const revTask = (d.tasks || []).find(t => t.stream === 'foundation_revision');
+      const streamBEmptyOrDone = !revTask || revTask.empty || revTask.status === 'completed' ||
+        revTask.status === 'skipped' || (revTask.problemIds || []).length === 0;
+      const allASolved = streamAIds.length > 0 && streamAIds.every(isProbSolved);
+      if (streamAIds.length === 0 && (streamAStatus === 'completed' || d._repackedEmpty) && streamBEmptyOrDone) {
+        return true;
+      }
+      if (isPedagogicalMode && allASolved) return true;
+      if (isDualStreamMode && allASolved && streamBEmptyOrDone) return true;
+      return false;
+    };
+
+    const probLookup = new Map(allProblems.map(p => [p.id, p]));
+    const matchesProblemQuery = (id) => {
+      if (!query) return true;
+      if (id.toLowerCase().includes(query)) return true;
+      const p = probLookup.get(id);
+      return Boolean(p && ((p.title || '').toLowerCase().includes(query) || (p.topic || '').toLowerCase().includes(query) || (p.pattern || '').toLowerCase().includes(query)));
+    };
 
     const filteredDays = plan120.days.filter(d => {
-      // Filter tab check
+      const dayDone = isDayCompleted(d);
       if (activeRoadmap120Filter === 'today' && d.dayNumber !== todayPlan.dayNumber) return false;
-      if (activeRoadmap120Filter === 'upcoming' && (d.dayNumber < todayPlan.dayNumber || d.isCompleted)) return false;
-      if (activeRoadmap120Filter === 'completed' && !d.isCompleted) return false;
-      if (activeRoadmap120Filter === 'incomplete' && d.isCompleted) return false;
+      if (activeRoadmap120Filter === 'upcoming' && (d.dayNumber < todayPlan.dayNumber || dayDone)) return false;
+      if (activeRoadmap120Filter === 'completed' && !dayDone) return false;
+      if (activeRoadmap120Filter === 'incomplete' && dayDone) return false;
       if (activeRoadmap120Filter === 'buffer' && !d.isBufferDay && d.type !== 'buffer') return false;
       if (activeRoadmap120Filter === 'current_learning' && (d.isBufferDay || d.streams?.current_learning?.status === 'completed')) return false;
       if (activeRoadmap120Filter === 'foundation_revision' && (d.isBufferDay || d.streams?.foundation_revision?.status === 'completed')) return false;
 
-      // Search query check
       if (query) {
         const matchNum = `day ${d.dayNumber}`.includes(query) || `${d.dayNumber}` === query;
         const matchStreamA = (d.streams?.current_learning?.topic || '').toLowerCase().includes(query) ||
@@ -7878,14 +7978,35 @@
           (d.streams?.foundation_revision?.subtopic || '').toLowerCase().includes(query) ||
           (d.streams?.foundation_revision?.revisionObjectives || '').toLowerCase().includes(query);
         const matchBuffer = (d.bufferReason || '').toLowerCase().includes(query) || (d.notes || '').toLowerCase().includes(query);
-        const matchProb = (d.streams?.current_learning?.problemIds || []).some(id => id.toLowerCase().includes(query)) ||
-          (d.streams?.foundation_revision?.problemIds || []).some(id => id.toLowerCase().includes(query));
+        const matchProb = (d.streams?.current_learning?.problemIds || []).some(matchesProblemQuery) ||
+          (d.streams?.foundation_revision?.problemIds || []).some(matchesProblemQuery);
         if (!matchNum && !matchStreamA && !matchStreamB && !matchBuffer && !matchProb) return false;
       }
       return true;
     });
 
-    if (filteredDays.length === 0) {
+    const pendingDays = filteredDays.filter(d => !isDayCompleted(d));
+    const completedDays = filteredDays.filter(d => isDayCompleted(d));
+
+    // Gather all solved learning problems (shifted via Problem List + solved inside day cards)
+    const solvedProblemIdSet = new Set();
+    const solvedProblemsToShow = [];
+    (plan120.problemListCompletedIds || []).forEach(pid => {
+      if (isProbSolved(pid) && !solvedProblemIdSet.has(pid) && matchesProblemQuery(pid)) {
+        solvedProblemIdSet.add(pid);
+        solvedProblemsToShow.push({ id: pid, source: 'problem_list' });
+      }
+    });
+    plan120.days.forEach(d => {
+      (d.streams?.current_learning?.problemIds || []).forEach(pid => {
+        if (isProbSolved(pid) && !solvedProblemIdSet.has(pid) && matchesProblemQuery(pid)) {
+          solvedProblemIdSet.add(pid);
+          solvedProblemsToShow.push({ id: pid, source: `Day ${d.dayNumber}` });
+        }
+      });
+    });
+
+    if (filteredDays.length === 0 && (activeRoadmap120Filter !== 'completed' || solvedProblemsToShow.length === 0)) {
       container.innerHTML = `
         <div style="text-align:center; padding:48px 20px; background:var(--bg-elevated); border-radius:var(--radius-lg); border:1px dashed var(--border-color); margin-top:16px;">
           <i class="fa-solid fa-filter-circle-xmark" style="font-size:36px; margin-bottom:14px; color:var(--primary); opacity:0.6;"></i>
@@ -7906,14 +8027,10 @@
       return;
     }
 
-    let html = `<div style="display:flex; flex-direction:column; gap:16px; margin-top:16px;">`;
-
-    filteredDays.forEach(d => {
+    const renderDayCard = (d) => {
       const isToday = d.dayNumber === todayPlan.dayNumber;
       const isSelected = selectedRoadmap120Days.has(d.dayNumber);
-      // In dual-stream mode (schemaVersion 8) every day has a Stream B card (even empty ones)
-      const isDualStreamMode = plan120.schemaVersion >= 8 || plan120.dualStreamMode === 'connected' || activeTrack === 'dual_stream_120';
-      const isPedagogicalMode = !isDualStreamMode && (plan120.track === 'pedagogical_120' || RoadmapEngine.progress?.activeTrack === 'pedagogical_120');
+      const isDayEffectivelyCompleted = isDayCompleted(d);
 
       const pTopic = d.topic || d.streams?.current_learning?.topic || 'Basics & Math';
       const pSubtopic = d.subtopic || d.streams?.current_learning?.subtopic || 'Language Basics & Syntax';
@@ -7926,17 +8043,12 @@
         (d.streams?.foundation_revision?.estimatedMinutes || 0) +
         (d.streams?.srs_due?.estimatedMinutes || 0));
 
-      const allProblemsSolved = pProblemIds.length > 0 && pProblemIds.every(pid => {
-        const st = userStates[pid];
-        return st && (st.lastReviewed || st.solved || st.stage >= 2);
-      });
-      const isDayEffectivelyCompleted = d.isCompleted || allProblemsSolved;
+      const visiblePedIds = isDayEffectivelyCompleted ? pProblemIds : pProblemIds.filter(pid => !isProbSolved(pid));
+      const pedSolvedHereCount = pProblemIds.filter(isProbSolved).length;
 
-      // Sequential problem rows for pedagogical layout
-      const probRowsHtml = pProblemIds.map((pid, idx) => {
-        const p = allProblems.find(item => item.id === pid) || { id: pid, title: pid, difficulty: 'Easy' };
-        const st = userStates[p.id];
-        const isSolved = !!(st && (st.lastReviewed || st.solved || st.stage >= 2));
+      const probRowsHtml = visiblePedIds.map((pid, idx) => {
+        const p = probLookup.get(pid) || { id: pid, title: pid, difficulty: 'Easy' };
+        const isSolved = isProbSolved(p.id);
         const diff = (p.difficulty || 'Easy').toLowerCase();
         const diffColor = diff === 'easy' ? '#34d399' : (diff === 'medium' ? '#fbbf24' : '#f87171');
         return `
@@ -7957,13 +8069,8 @@
                 </div>
               </div>
             </div>
-            
             <div style="display:flex; align-items:center; gap:8px;">
-              ${isSolved ? `
-                <span class="badge badge-mastered" style="font-size:11px; padding:4px 8px;">
-                  <i class="fa-solid fa-check"></i> Solved
-                </span>
-              ` : ''}
+              ${isSolved ? `<span class="badge badge-mastered" style="font-size:11px; padding:4px 8px;"><i class="fa-solid fa-check"></i> Solved</span>` : ''}
               <button type="button" class="btn ${isSolved ? 'btn-secondary' : 'btn-primary'} btn-sm btn-action-detail" data-id="${p.id}" style="font-size:11.5px; padding:5px 12px; border-radius:6px;" title="Solve ${escapeHtml(p.title)}">
                 <i class="fa-solid ${isSolved ? 'fa-book-open' : 'fa-play'}"></i>
                 <span>${isSolved ? 'Review' : 'Solve'}</span>
@@ -7976,9 +8083,25 @@
         `;
       }).join('');
 
-      html += `
+      const streamAAllIds = d.streams?.current_learning?.problemIds || [];
+      const streamAPendingIds = isDayEffectivelyCompleted ? streamAAllIds : streamAAllIds.filter(pid => !isProbSolved(pid));
+      const streamASolvedInDayCount = streamAAllIds.filter(isProbSolved).length;
+      const streamAChipsHtml = streamAPendingIds.length > 0
+        ? streamAPendingIds.map(pid => {
+            const p = probLookup.get(pid) || { id: pid, title: pid, difficulty: 'Medium' };
+            const isSolved = isProbSolved(p.id);
+            return `
+              <button type="button" class="roadmap-120-prob-pill ${isSolved ? 'solved' : ''} btn-action-detail" data-id="${p.id}" title="${escapeHtml(p.title)}">
+                <i class="fa-solid ${isSolved ? 'fa-check' : 'fa-code'}"></i>
+                <span style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(p.title)}</span>
+                <span class="badge badge-${(p.difficulty || 'medium').toLowerCase()}" style="font-size:9px; padding:1px 4px;">${p.difficulty}</span>
+              </button>
+            `;
+          }).join('')
+        : `<div style="font-size:11.5px; color:#34d399; padding:6px 10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.22); border-radius:6px;"><i class="fa-solid fa-circle-check"></i> All learning problems completed &amp; shifted to Completed</div>`;
+
+      return `
         <div class="roadmap-120-day-card ${isDayEffectivelyCompleted ? 'completed' : ''} ${d.isBufferDay ? 'buffer-day' : ''} ${isToday ? 'today-active' : ''}" data-day-num="${d.dayNumber}">
-          <!-- Day Header -->
           <div class="roadmap-120-day-header">
             <div class="day-left">
               <input type="checkbox" class="roadmap-120-day-checkbox" data-day="${d.dayNumber}" ${isSelected ? 'checked' : ''} aria-label="Select Day ${d.dayNumber}">
@@ -7989,7 +8112,6 @@
               ${isDayEffectivelyCompleted ? `<span class="badge badge-mastered" style="font-weight:700;"><i class="fa-solid fa-check"></i> Completed</span>` : ''}
               ${!d.isBufferDay ? `<span class="badge" style="background:rgba(255,255,255,0.06); color:var(--text-muted);"><i class="fa-solid fa-clock"></i> ~${totalEstMins}m</span>` : ''}
             </div>
-
             <div class="day-actions">
               <button type="button" class="btn btn-secondary btn-sm btn-roadmap-toggle-complete" data-day="${d.dayNumber}" title="${isDayEffectivelyCompleted ? 'Mark as Incomplete' : 'Mark as Completed'}">
                 <i class="fa-solid ${isDayEffectivelyCompleted ? 'fa-arrow-rotate-left' : 'fa-circle-check'}"></i> <span>${isDayEffectivelyCompleted ? 'Undo' : 'Done'}</span>
@@ -8000,11 +8122,7 @@
               <button type="button" class="btn btn-secondary btn-sm btn-roadmap-insert-after" data-day="${d.dayNumber}" title="Insert Blank Buffer Day After This Day">
                 <i class="fa-solid fa-plus"></i> <span>Buffer</span>
               </button>
-              ${!d.isBufferDay ? `
-                <button type="button" class="btn btn-secondary btn-sm btn-roadmap-split-day" data-day="${d.dayNumber}" title="Split Workload Across Two Days">
-                  <i class="fa-solid fa-arrows-split-up-and-left"></i> <span>Split</span>
-                </button>
-              ` : ''}
+              ${!d.isBufferDay ? `<button type="button" class="btn btn-secondary btn-sm btn-roadmap-split-day" data-day="${d.dayNumber}" title="Split Workload Across Two Days"><i class="fa-solid fa-arrows-split-up-and-left"></i> <span>Split</span></button>` : ''}
               <button type="button" class="btn btn-secondary btn-sm btn-roadmap-shift-from" data-day="${d.dayNumber}" title="Shift Remaining Plan Starting Here">
                 <i class="fa-solid fa-forward-step"></i> <span>Shift</span>
               </button>
@@ -8015,28 +8133,23 @@
             </div>
           </div>
 
-          <!-- Day Body -->
           ${d.isBufferDay ? `
             <div class="roadmap-120-buffer-notice">
               <i class="fa-solid fa-mug-hot" style="font-size:24px; color:#f59e0b;"></i>
               <div>
-                <h4 style="margin:0; font-size:14px; color:#f8fafc;">Buffer & Rest Day: ${escapeHtml(d.bufferReason || 'Flex Catch-up')}</h4>
+                <h4 style="margin:0; font-size:14px; color:#f8fafc;">Buffer &amp; Rest Day: ${escapeHtml(d.bufferReason || 'Flex Catch-up')}</h4>
                 <p style="margin:4px 0 0; font-size:12.5px; color:var(--text-muted); line-height:1.4;">
                   ${escapeHtml(d.notes || 'Reserved for reviewing backlogs or taking a rest without disturbing roadmap sequence.')}
                 </p>
               </div>
             </div>
           ` : isPedagogicalMode ? `
-            <!-- Unified Pedagogical Daily Curriculum View (Single Stream, Clear Order) -->
             <div class="roadmap-pedagogical-day-body" style="padding:14px 18px; background:rgba(255,255,255,0.015); border-radius:10px; margin-top:8px;">
-              <!-- Topic & Objectives Header -->
               <div style="margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.06);">
                 <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
                   <div>
                     <div style="font-size:15px; font-weight:700; color:#f8fafc; display:flex; align-items:center; gap:8px;">
-                      <span class="badge" style="background:rgba(99,102,241,0.2); color:var(--primary-light); font-size:11px; padding:3px 8px; border-radius:6px; font-weight:700;">
-                        ${escapeHtml(pTopic)}
-                      </span>
+                      <span class="badge" style="background:rgba(99,102,241,0.2); color:var(--primary-light); font-size:11px; padding:3px 8px; border-radius:6px; font-weight:700;">${escapeHtml(pTopic)}</span>
                       <span>${escapeHtml(pSubtopic)}</span>
                     </div>
                     <p style="font-size:12.5px; color:var(--text-muted); margin:6px 0 0; line-height:1.4;">
@@ -8045,35 +8158,25 @@
                     </p>
                   </div>
                   <div style="display:flex; align-items:center; gap:8px;">
-                    <span class="badge" style="background:rgba(255,255,255,0.05); color:var(--text-dim); font-size:11.5px; padding:4px 8px;">
-                      <i class="fa-solid fa-clock"></i> ~${pEstMins}m
-                    </span>
-                    <span class="badge" style="background:rgba(255,255,255,0.05); color:var(--text-dim); font-size:11.5px; padding:4px 8px;">
-                      <i class="fa-solid fa-list-check"></i> ${pProblemIds.length} Problems
-                    </span>
+                    <span class="badge" style="background:rgba(255,255,255,0.05); color:var(--text-dim); font-size:11.5px; padding:4px 8px;"><i class="fa-solid fa-clock"></i> ~${pEstMins}m</span>
+                    <span class="badge" style="background:rgba(255,255,255,0.05); color:var(--text-dim); font-size:11.5px; padding:4px 8px;"><i class="fa-solid fa-list-check"></i> ${visiblePedIds.length} Pending</span>
                   </div>
                 </div>
               </div>
-
-              <!-- Sequential Problem Steps (Solve in Order) -->
               <div>
                 <div style="font-size:11px; font-weight:700; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px; display:flex; align-items:center; gap:6px;">
                   <i class="fa-solid fa-arrow-down-1-9" style="color:var(--primary-light);"></i>
-                  <span>Sequential Problem Practice (Solve in Order)</span>
+                  <span>${isDayEffectivelyCompleted ? 'Completed Day Problems' : 'Pending Problem Sequence (Solve in Order)'}</span>
                 </div>
-                
                 <div style="display:flex; flex-direction:column; gap:6px;">
-                  ${probRowsHtml}
+                  ${probRowsHtml || '<div style="font-size:12px; color:#34d399; padding:8px;"><i class="fa-solid fa-check"></i> All problems solved!</div>'}
                 </div>
+                ${!isDayEffectivelyCompleted && pedSolvedHereCount > 0 ? `<div style="font-size:11px; color:#34d399; margin-top:4px;"><i class="fa-solid fa-circle-check"></i> ${pedSolvedHereCount} solved problem(s) moved to Completed</div>` : ''}
               </div>
-
-              <!-- Due Spaced Repetition if isToday -->
               ${isToday && todayPlan.streamC?.dueProblems?.length > 0 ? `
                 <div style="margin-top:14px; padding:10px 14px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); border-radius:8px;">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <span style="font-size:11.5px; font-weight:700; color:#fbbf24;">
-                      <i class="fa-solid fa-clock-rotate-left"></i> Spaced Repetition Due Today (${todayPlan.streamC.dueProblems.length})
-                    </span>
+                    <span style="font-size:11.5px; font-weight:700; color:#fbbf24;"><i class="fa-solid fa-clock-rotate-left"></i> Spaced Repetition Due Today (${todayPlan.streamC.dueProblems.length})</span>
                   </div>
                   <div style="display:flex; flex-wrap:wrap; gap:6px;">
                     ${todayPlan.streamC.dueProblems.slice(0, 6).map(p => `
@@ -8087,7 +8190,6 @@
             </div>
           ` : `
             <div class="roadmap-120-streams-grid">
-              <!-- Stream A: Current Learning -->
               <div class="roadmap-120-stream-box stream-a">
                 <div class="stream-box-header">
                   <span class="stream-box-title" style="color:var(--stream-learn-accent);">
@@ -8096,8 +8198,8 @@
                   <div style="display:inline-flex; align-items:center; gap:6px;">
                     <span style="font-size:11px; color:var(--text-dim);">~${d.streams?.current_learning?.estimatedMinutes || 60}m</span>
                     <div class="quick-topic-shift-btns" title="Adjust '${escapeHtml(d.streams?.current_learning?.topic || '')}' topic order in roadmap">
-                      <button type="button" class="btn-quick-topic-shift" data-stream="current_learning" data-topic="${escapeHtml(d.streams?.current_learning?.topic || '')}" data-dir="up" title="Move Topic Up">â–²</button>
-                      <button type="button" class="btn-quick-topic-shift" data-stream="current_learning" data-topic="${escapeHtml(d.streams?.current_learning?.topic || '')}" data-dir="down" title="Move Topic Down">â–¼</button>
+                      <button type="button" class="btn-quick-topic-shift" data-stream="current_learning" data-topic="${escapeHtml(d.streams?.current_learning?.topic || '')}" data-dir="up" title="Move Topic Up">▲</button>
+                      <button type="button" class="btn-quick-topic-shift" data-stream="current_learning" data-topic="${escapeHtml(d.streams?.current_learning?.topic || '')}" data-dir="down" title="Move Topic Down">▼</button>
                     </div>
                   </div>
                 </div>
@@ -8110,21 +8212,10 @@
                 <div style="font-size:11.5px; color:var(--text-muted); margin-top:6px;">
                   <i class="fa-solid fa-bullseye" style="color:var(--stream-learn-accent);"></i> ${escapeHtml(d.streams?.current_learning?.learningObjectives || 'Master core algorithmic technique')}
                 </div>
-
                 <div class="roadmap-120-prob-chips-container" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
-                  ${(d.streams?.current_learning?.problemIds || []).map(pid => {
-        const p = allProblems.find(item => item.id === pid) || { id: pid, title: pid, difficulty: 'Medium' };
-        const isSolved = !!userStates[p.id]?.lastReviewed;
-        return `
-                      <button type="button" class="roadmap-120-prob-pill ${isSolved ? 'solved' : ''} btn-action-detail" data-id="${p.id}" title="${escapeHtml(p.title)}">
-                        <i class="fa-solid ${isSolved ? 'fa-check' : 'fa-code'}"></i>
-                        <span style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(p.title)}</span>
-                        <span class="badge badge-${(p.difficulty || 'medium').toLowerCase()}" style="font-size:9px; padding:1px 4px;">${p.difficulty}</span>
-                      </button>
-                    `;
-      }).join('')}
+                  ${streamAChipsHtml}
                 </div>
-
+                ${!isDayEffectivelyCompleted && streamASolvedInDayCount > 0 ? `<div style="font-size:11px; color:#34d399; margin-top:6px;"><i class="fa-solid fa-circle-check"></i> ${streamASolvedInDayCount} solved in Completed</div>` : ''}
                 <div style="display:flex; gap:6px; margin-top:10px; border-top:1px dashed rgba(139,124,255,0.2); padding-top:8px;">
                   <button type="button" class="btn btn-secondary btn-sm btn-roadmap-practice-topic" data-topic="${escapeHtml(d.streams?.current_learning?.topic || '')}" style="font-size:10.5px; padding:3px 7px;">
                     <i class="fa-solid fa-layer-group"></i> Practice Topic
@@ -8141,7 +8232,6 @@
                 </div>
               </div>
 
-              <!-- Stream B: Foundation Revision (Eligibility-Aware v8) -->
               <div class="roadmap-120-stream-box stream-b">
                 <div class="stream-box-header">
                   <span class="stream-box-title" style="color:var(--stream-topic-accent);">
@@ -8149,35 +8239,34 @@
                     <span style="font-size:9.5px; font-weight:400; color:var(--text-dim); margin-left:4px; background:rgba(66,214,197,0.1); padding:1px 6px; border-radius:4px; border:1px solid rgba(66,214,197,0.2);">Reinforces what you already learned</span>
                   </span>
                   <div style="display:inline-flex; align-items:center; gap:6px;">
-                    ${(function() {
-                      const revTask = (d.tasks || []).find(t => t.stream === 'foundation_revision');
-                      const isEmpty = revTask?.empty || !d.streams?.foundation_revision?.topic;
-                      if (isEmpty) return '<span style="font-size:11px; color:var(--text-dim); padding:2px 6px; background:rgba(255,255,255,0.04); border-radius:4px;">No eligible topics yet</span>';
-                      return '<span style="font-size:11px; color:var(--text-dim);">~' + (d.streams?.foundation_revision?.estimatedMinutes || 30) + 'm</span>';
-                    })()}
+                    ${(function () {
+          const revTask = (d.tasks || []).find(t => t.stream === 'foundation_revision');
+          const isEmpty = revTask?.empty || !d.streams?.foundation_revision?.topic;
+          if (isEmpty) return '<span style="font-size:11px; color:var(--text-dim); padding:2px 6px; background:rgba(255,255,255,0.04); border-radius:4px;">No eligible topics yet</span>';
+          return '<span style="font-size:11px; color:var(--text-dim);">~' + (d.streams?.foundation_revision?.estimatedMinutes || 30) + 'm</span>';
+        })()}
                     <div class="quick-topic-shift-btns" title="Adjust revision topic order">
                       <button type="button" class="btn-quick-topic-shift" data-stream="foundation_revision" data-topic="${escapeHtml(d.streams?.foundation_revision?.topic || '')}" data-dir="up" title="Move Topic Up">↑</button>
                       <button type="button" class="btn-quick-topic-shift" data-stream="foundation_revision" data-topic="${escapeHtml(d.streams?.foundation_revision?.topic || '')}" data-dir="down" title="Move Topic Down">↓</button>
                     </div>
                   </div>
                 </div>
+                ${(function () {
+          const revTask = (d.tasks || []).find(t => t.stream === 'foundation_revision');
+          const streamBData = d.streams?.foundation_revision;
+          const isEmpty = revTask?.empty || (!streamBData?.topic && !revTask?.topicId);
+          const emptyReason = revTask?.emptyReason || streamBData?.emptyReason;
+          const consolidation = revTask?.consolidationSuggestion || streamBData?.consolidationSuggestion;
+          const revisionReason = revTask?.revisionReason || streamBData?.revisionReason;
+          const revTopic = streamBData?.topic || revTask?.topicId || '';
+          const revSubtopic = streamBData?.subtopic || revTask?.subtopicId || '';
+          const revObjectives = streamBData?.revisionObjectives || streamBData?.objectives || revTask?.objectives || '';
+          const revProblemIds = streamBData?.problemIds || revTask?.problemIds || [];
+          const revStatus = streamBData?.status || revTask?.status || 'pending';
+          const isCompleted = revStatus === 'completed';
 
-                ${(function() {
-                  const revTask = (d.tasks || []).find(t => t.stream === 'foundation_revision');
-                  const streamBData = d.streams?.foundation_revision;
-                  const isEmpty = revTask?.empty || (!streamBData?.topic && !revTask?.topicId);
-                  const emptyReason = revTask?.emptyReason || streamBData?.emptyReason;
-                  const consolidation = revTask?.consolidationSuggestion || streamBData?.consolidationSuggestion;
-                  const revisionReason = revTask?.revisionReason || streamBData?.revisionReason;
-                  const revTopic = streamBData?.topic || revTask?.topicId || '';
-                  const revSubtopic = streamBData?.subtopic || revTask?.subtopicId || '';
-                  const revObjectives = streamBData?.revisionObjectives || streamBData?.objectives || revTask?.objectives || '';
-                  const revProblemIds = streamBData?.problemIds || revTask?.problemIds || [];
-                  const revStatus = streamBData?.status || revTask?.status || 'pending';
-                  const isCompleted = revStatus === 'completed';
-
-                  if (isEmpty) {
-                    return `
+          if (isEmpty) {
+            return `
                       <div style="padding:12px; background:rgba(255,255,255,0.025); border-radius:8px; margin-top:6px; border:1px dashed rgba(66,214,197,0.15);">
                         <div style="display:flex; align-items:flex-start; gap:10px;">
                           <i class="fa-solid fa-seedling" style="color:rgba(66,214,197,0.4); font-size:18px; margin-top:2px; flex-shrink:0;"></i>
@@ -8188,10 +8277,10 @@
                           </div>
                         </div>
                       </div>`;
-                  }
+          }
 
                   const probChips = revProblemIds.map(pid => {
-                    const p = allProblems.find(item => item.id === pid) || { id: pid, title: pid, difficulty: 'Easy' };
+                    const p = probLookup.get(pid) || { id: pid, title: pid, difficulty: 'Easy' };
                     const st = userStates[p.id];
                     const isSolved = !!(st && st.lastReviewed);
                     const conf = st?.confidence || (st?.lastRating === 'simple' ? 4 : st?.lastRating === 'failed' ? 1 : 3);
@@ -8200,11 +8289,11 @@
                     return `<button type="button" class="roadmap-120-prob-pill ${isSolved ? 'solved' : ''} btn-action-detail" data-id="${p.id}" title="${escapeHtml(p.title)}" style="${chipStyle}">
                       <i class="fa-solid ${instability ? 'fa-triangle-exclamation' : isSolved ? 'fa-check' : 'fa-rotate-right'}"></i>
                       <span style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(p.title)}</span>
-                      <span class="badge badge-${(p.difficulty||'easy').toLowerCase()}" style="font-size:9px; padding:1px 4px;">${p.difficulty}</span>
+                      <span class="badge badge-${(p.difficulty || 'easy').toLowerCase()}" style="font-size:9px; padding:1px 4px;">${p.difficulty}</span>
                     </button>`;
-                  }).join('');
+          }).join('');
 
-                  return `
+          return `
                     <div style="font-size:14px; font-weight:700; color:#f8fafc; margin-top:4px; display:flex; align-items:center; gap:6px;">
                       <span class="badge" style="background:rgba(66,214,197,0.12); color:rgba(66,214,197,0.9); font-size:10.5px; padding:2px 7px; border-radius:5px;">${escapeHtml(revTopic)}</span>
                       ${isCompleted ? '<span class="badge" style="background:rgba(16,185,129,0.15); color:#34d399; font-size:10px; padding:2px 6px; border-radius:4px;"><i class="fa-solid fa-check"></i> Done</span>' : ''}
@@ -8226,10 +8315,9 @@
                         <i class="fa-solid fa-clock"></i> Defer
                       </button>
                     </div>`;
-                })()}
+        })()}
               </div>
 
-              <!-- Stream C: SRS Due -->
               <div class="roadmap-120-stream-box stream-c">
                 <div class="stream-box-header">
                   <span class="stream-box-title" style="color:var(--stream-srs-accent);">
@@ -8237,13 +8325,10 @@
                   </span>
                   <span style="font-size:11px; color:var(--text-dim);">~${d.streams?.srs_due?.estimatedMinutes || 20}m</span>
                 </div>
-
                 ${isToday ? `
                   <div style="margin-top:4px;">
                     <div style="display:flex; align-items:center; gap:6px;">
-                      <span class="badge badge-due" style="font-size:12px; font-weight:700;">
-                        ${todayPlan.streamC?.dueCount || 0} Reviews Due Today
-                      </span>
+                      <span class="badge badge-due" style="font-size:12px; font-weight:700;">${todayPlan.streamC?.dueCount || 0} Reviews Due Today</span>
                     </div>
                     ${todayPlan.streamC?.dueProblems && todayPlan.streamC.dueProblems.length > 0 ? `
                       <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px; max-height:160px; overflow-y:auto;">
@@ -8257,36 +8342,111 @@
                           </div>
                         `).join('')}
                       </div>
-                    ` : `
-                      <div style="font-size:12px; color:#34d399; margin-top:10px; display:flex; align-items:center; gap:6px;">
-                        <i class="fa-solid fa-check-circle"></i> All SRS reviews up-to-date!
-                      </div>
-                    `}
+                    ` : `<div style="font-size:12px; color:#34d399; margin-top:10px; display:flex; align-items:center; gap:6px;"><i class="fa-solid fa-check-circle"></i> All SRS reviews up-to-date!</div>`}
                   </div>
                 ` : `
                   <div style="margin-top:6px;">
-                    <div style="font-size:12.5px; color:#f8fafc; font-weight:600;">
-                      SRS Interval Consolidation
-                    </div>
-                    <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px; line-height:1.4;">
-                      Dynamic spaced repetition slots (~${d.streams?.srs_due?.targetCount || 2} reviews). Genuine intervals calculated live from review history.
-                    </div>
+                    <div style="font-size:12.5px; color:#f8fafc; font-weight:600;">SRS Interval Consolidation</div>
+                    <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px; line-height:1.4;">Dynamic spaced repetition slots (~${d.streams?.srs_due?.targetCount || 2} reviews). Genuine intervals calculated live from review history.</div>
                   </div>
                 `}
               </div>
             </div>
           `}
-
-          ${d.notes ? `
-            <div style="font-size:11.5px; color:var(--text-dim); margin-top:8px; border-top:1px dashed var(--border-color); padding-top:6px;">
-              <i class="fa-regular fa-note-sticky" style="color:var(--primary); margin-right:4px;"></i> ${escapeHtml(d.notes)}
-            </div>
-          ` : ''}
+          ${d.notes ? `<div style="font-size:11.5px; color:var(--text-dim); margin-top:8px; border-top:1px dashed var(--border-color); padding-top:6px;"><i class="fa-regular fa-note-sticky" style="color:var(--primary); margin-right:4px;"></i> ${escapeHtml(d.notes)}</div>` : ''}
         </div>
       `;
-    });
+    };
 
-    html += `</div>`;
+    const showPendingSection = activeRoadmap120Filter !== 'completed';
+    const showCompletedSection = activeRoadmap120Filter !== 'incomplete';
+
+    const solvedPoolHtml = solvedProblemsToShow.length > 0 ? `
+      <div id="roadmap-120-solved-pool" style="background:rgba(16,185,129,0.06); border:1px solid rgba(52,211,153,0.28); border-radius:var(--radius-md); padding:14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <span style="font-size:12.5px; font-weight:700; color:#34d399;">
+            <i class="fa-solid fa-circle-check"></i> Solved Problems Moved from Pending (${solvedProblemsToShow.length})
+          </span>
+          <span style="font-size:11px; color:var(--text-dim);">Removed from pending slots; unsolved questions shifted forward</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          ${solvedProblemsToShow.map(entry => {
+            const p = probLookup.get(entry.id) || { id: entry.id, title: entry.id, topic: '', difficulty: 'Easy' };
+            return `
+              <button type="button" class="roadmap-120-prob-pill solved btn-action-detail" data-id="${p.id}" title="${escapeHtml(p.title)} (${escapeHtml(p.topic || '')})">
+                <i class="fa-solid fa-check"></i>
+                <span style="max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(p.title)}</span>
+                ${p.topic ? `<span style="font-size:9.5px; opacity:0.75;">${escapeHtml(p.topic)}</span>` : ''}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    ` : '';
+
+    let html = `
+      <div class="roadmap-120-sections-summary" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:16px; padding:12px 16px; background:var(--bg-elevated); border:1px solid var(--border-color); border-radius:var(--radius-md);">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span class="badge" style="background:rgba(139,124,255,0.16); color:var(--primary-light); border:1px solid rgba(139,124,255,0.35); font-weight:700; padding:4px 10px;">
+            <i class="fa-solid fa-hourglass-half"></i> Pending: ${pendingDays.length} Days
+          </span>
+          <span class="badge badge-mastered" style="font-weight:700; padding:4px 10px;">
+            <i class="fa-solid fa-circle-check"></i> Completed: ${completedDays.length} Days &bull; ${solvedProblemsToShow.length} Solved Problems
+          </span>
+        </div>
+        <span style="font-size:11.5px; color:var(--text-dim);">
+          Solved from Problem List automatically move to Completed &amp; shift unsolved tasks forward
+        </span>
+      </div>
+    `;
+
+    if (showPendingSection) {
+      html += `
+        <section id="roadmap-120-pending-section" style="margin-top:18px;">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <h3 style="margin:0; font-size:15px; font-weight:700; color:#f8fafc; display:flex; align-items:center; gap:8px;">
+              <i class="fa-solid fa-list-check" style="color:var(--primary-light);"></i>
+              <span>Pending Plan</span>
+              <span class="badge" style="background:rgba(139,124,255,0.18); color:var(--primary-light); font-size:11px;">${pendingDays.length} Days</span>
+            </h3>
+          </div>
+          <div id="roadmap-120-pending-days-list" style="display:flex; flex-direction:column; gap:16px;">
+            ${pendingDays.length > 0 ? pendingDays.map(renderDayCard).join('') : `
+              <div style="padding:20px; text-align:center; background:rgba(52,211,153,0.06); border:1px dashed rgba(52,211,153,0.3); border-radius:var(--radius-md); color:#34d399; font-size:13px;">
+                <i class="fa-solid fa-trophy"></i> All pending days in this filter are completed!
+              </div>
+            `}
+          </div>
+        </section>
+      `;
+    }
+
+    if (showCompletedSection) {
+      html += `
+        <section id="roadmap-120-completed-section" style="margin-top:26px; padding-top:18px; border-top:1px solid var(--border-color);">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <h3 style="margin:0; font-size:15px; font-weight:700; color:#34d399; display:flex; align-items:center; gap:8px;">
+              <i class="fa-solid fa-circle-check"></i>
+              <span>Completed</span>
+              <span class="badge badge-mastered" style="font-size:11px;">${completedDays.length} Days &bull; ${solvedProblemsToShow.length} Solved</span>
+            </h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-roadmap-completed-section" aria-expanded="${!roadmap120CompletedCollapsed}">
+              <i class="fa-solid ${roadmap120CompletedCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'}"></i>
+              <span>${roadmap120CompletedCollapsed ? 'Show Completed' : 'Collapse Completed'}</span>
+            </button>
+          </div>
+          <div id="roadmap-120-completed-body" style="display:${roadmap120CompletedCollapsed ? 'none' : 'flex'}; flex-direction:column; gap:14px;">
+            ${solvedPoolHtml}
+            ${completedDays.length > 0 ? completedDays.map(renderDayCard).join('') : (solvedPoolHtml ? '' : `
+              <div style="padding:18px; text-align:center; background:rgba(255,255,255,0.02); border:1px dashed var(--border-color); border-radius:var(--radius-md); color:var(--text-dim); font-size:12.5px;">
+                No completed days or moved problem-list solves yet.
+              </div>
+            `)}
+          </div>
+        </section>
+      `;
+    }
+
     container.innerHTML = html;
   }
 
@@ -9373,7 +9533,7 @@
   // --- ESCAPE HTML HELPER (Consolidated with CoreUtils) ---
   const escapeHtml = (typeof CoreUtils !== 'undefined' && CoreUtils.escapeHtml) ||
     (typeof window !== 'undefined' && window.CoreUtils && window.CoreUtils.escapeHtml) ||
-    function(str) {
+    function (str) {
       if (!str) return '';
       return String(str)
         .replace(/&/g, '&amp;')
@@ -12048,7 +12208,7 @@
       if (e.target.classList.contains('prob-checkbox')) {
         const id = e.target.dataset.id;
         if (e.target.checked) {
-          openRatingModal(id);
+          openRatingModal(id, 'problems');
         } else {
           // Revert checkbox visually until user confirms un-solve
           e.target.checked = true;
@@ -12090,7 +12250,10 @@
     document.getElementById('btn-detail-trigger-review')?.addEventListener('click', () => {
       if (activeDetailProblemId) {
         closeDetailModal();
-        openRatingModal(activeDetailProblemId);
+        openRatingModal(
+          activeDetailProblemId,
+          document.getElementById('view-dashboard')?.classList.contains('active') ? 'dashboard' : 'problems'
+        );
       }
     });
     document.getElementById('btn-detail-launch-trainer')?.addEventListener('click', () => {
@@ -12868,6 +13031,26 @@
           } else {
             bulkBarEl.style.display = 'none';
           }
+        }
+        return;
+      }
+
+      // 1b. Toggle Completed Section Collapse
+      const toggleCompletedSecBtn = e.target.closest('#btn-toggle-roadmap-completed-section');
+      if (toggleCompletedSecBtn) {
+        roadmap120CompletedCollapsed = !roadmap120CompletedCollapsed;
+        const bodyEl = document.getElementById('roadmap-120-completed-body');
+        if (bodyEl) {
+          bodyEl.style.display = roadmap120CompletedCollapsed ? 'none' : 'flex';
+        }
+        toggleCompletedSecBtn.setAttribute('aria-expanded', String(!roadmap120CompletedCollapsed));
+        const iconEl = toggleCompletedSecBtn.querySelector('i');
+        if (iconEl) {
+          iconEl.className = `fa-solid ${roadmap120CompletedCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'}`;
+        }
+        const labelEl = toggleCompletedSecBtn.querySelector('span');
+        if (labelEl) {
+          labelEl.textContent = roadmap120CompletedCollapsed ? 'Show Completed' : 'Collapse Completed';
         }
         return;
       }

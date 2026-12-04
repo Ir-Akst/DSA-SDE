@@ -87,13 +87,13 @@ test('50.1: SRSEngine rating semantics for all 4 ratings (failed, hard, medium, 
   // 2. Medium (Good) rating progression
   const s2 = SRSEngine.processReview({ stage: 0 }, 'medium', 10, '', 3, { now: asOf });
   assert.strictEqual(s2.stage, 1);
-  assert.strictEqual(s2.intervalDays, 3, 'Medium stage 1 interval must be 3 days');
+  assert.strictEqual(s2.intervalDays, 5, 'Medium stage 1 interval must be 5 days');
   assert.strictEqual(s2.lastRating, 'medium');
 
   // 3. Hard rating progression
   const s3 = SRSEngine.processReview({ stage: 0 }, 'hard', 15, '', 2, { now: asOf });
   assert.strictEqual(s3.stage, 1);
-  assert.strictEqual(s3.intervalDays, 1, 'Hard stage 1 interval must be 1 day');
+  assert.strictEqual(s3.intervalDays, 3, 'Hard stage 1 interval must be 3 days');
   assert.strictEqual(s3.lastRating, 'hard');
 
   // 4. Failed (Again) rating reset

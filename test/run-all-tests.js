@@ -108,8 +108,8 @@ async function runAll() {
   suite('1. Scientific Spaced Repetition System (SRSEngine)', () => {
     test('INTERVAL_MATRIX contains deterministic progression tiers', () => {
       assert.deepStrictEqual(SRSEngine.INTERVAL_MATRIX.simple, [7, 21, 60, 120, 240]);
-      assert.deepStrictEqual(SRSEngine.INTERVAL_MATRIX.medium, [3, 7, 21, 45, 90]);
-      assert.deepStrictEqual(SRSEngine.INTERVAL_MATRIX.hard, [1, 3, 7, 18, 40]);
+      assert.deepStrictEqual(SRSEngine.INTERVAL_MATRIX.medium, [5, 12, 25, 50, 100]);
+      assert.deepStrictEqual(SRSEngine.INTERVAL_MATRIX.hard, [3, 7, 15, 30, 60]);
       assert.deepStrictEqual(SRSEngine.INTERVAL_MATRIX.failed, [1, 1, 1, 1, 1]);
     });
 
@@ -874,11 +874,11 @@ async function runAll() {
       const t2 = new Date('2026-10-12T15:00:00.000Z'); // 6 hours later on same day
       let state = SRSEngine.processReview({}, 'medium', 15, 'Morning solve', 4, { hintsUsed: false, asOfDate: t1 });
       assert.strictEqual(state.stage, 1);
-      assert.strictEqual(state.intervalDays, 3); // INTERVAL_MATRIX.medium[0] = 3
+      assert.strictEqual(state.intervalDays, 5); // INTERVAL_MATRIX.medium[0] = 5
 
       state = SRSEngine.processReview(state, 'medium', 10, 'Afternoon rehearsal', 4, { hintsUsed: false, asOfDate: t2 });
       assert.strictEqual(state.stage, 1, 'Stage must remain 1 on same calendar day');
-      assert.strictEqual(state.intervalDays, 3, 'Interval must not jump to stage 2 (7 days)');
+      assert.strictEqual(state.intervalDays, 5, 'Interval must not jump to stage 2 (12 days)');
     });
 
     test('Experiment A.4: Genuine subsequent review (>=18h on new day) advances the stage', () => {
