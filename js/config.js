@@ -154,9 +154,11 @@
       try {
         const parts = cfg.SUPABASE_ANON_KEY.split('.');
         if (parts.length === 3) {
+          const base64Url = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+          const padded = base64Url + '='.repeat((4 - (base64Url.length % 4)) % 4);
           const payloadStr = (typeof atob === 'function')
-            ? atob(parts[1].replace(/-/g, '+').replace(/_/g, '/'))
-            : Buffer.from(parts[1], 'base64').toString('utf8');
+            ? atob(padded)
+            : Buffer.from(padded, 'base64').toString('utf8');
           const payload = JSON.parse(payloadStr);
           if (payload && payload.role === 'service_role') {
             errors.push('SECURITY ALERT: The provided key is a Supabase service_role key! Never expose service_role keys to the frontend.');

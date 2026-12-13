@@ -44,8 +44,7 @@
     (typeof global !== 'undefined' && global.FailureEngine) ||
     (typeof require !== 'undefined' ? (function () { try { return require('./failure-engine'); } catch (_) { return null; } })() : null);
 
-  const getReadinessEngine = () => (typeof window !== 'undefined' && window.ReadmapEngine) ||
-    (typeof window !== 'undefined' && window.ReadinessEngine) ||
+  const getReadinessEngine = () => (typeof window !== 'undefined' && window.ReadinessEngine) ||
     (typeof global !== 'undefined' && global.ReadinessEngine) ||
     (typeof require !== 'undefined' ? (function () { try { return require('./readiness-engine'); } catch (_) { return null; } })() : null);
 

@@ -53,13 +53,17 @@ function readRevokedTokens() {
   }
 }
 
+function makeTmpPath(targetPath) {
+  return `${targetPath}.tmp.${process.pid}.${Date.now()}.${crypto.randomBytes(4).toString('hex')}`;
+}
+
 function revokeToken(token) {
   if (!token) return;
   const set = readRevokedTokens();
   set.add(token);
   const arr = Array.from(set).slice(-500); // Retain up to 500 recently revoked tokens
   try {
-    const tmp = `${REVOKED_FILE}.tmp.${Date.now()}`;
+    const tmp = makeTmpPath(REVOKED_FILE);
     fs.writeFileSync(tmp, JSON.stringify(arr), 'utf8');
     fs.renameSync(tmp, REVOKED_FILE);
   } catch (_) {}
@@ -89,7 +93,7 @@ function readUsers() {
 
 function writeUsers(users) {
   ensureDirectories();
-  const tmpFile = `${USERS_FILE}.tmp.${Date.now()}`;
+  const tmpFile = makeTmpPath(USERS_FILE);
   fs.writeFileSync(tmpFile, JSON.stringify(users, null, 2), 'utf8');
   fs.renameSync(tmpFile, USERS_FILE);
 }
@@ -256,7 +260,7 @@ const EmbeddedStore = {
     }
   },
 
-  saveSnapshot(userId, snapshotPayload) {
+  saveSnapshot(userId, snapshotPayload, options = {}) {
     ensureDirectories();
     const snapPath = path.join(SNAPSHOTS_DIR, `${userId}.json`);
     let currentVersion = 0;
@@ -265,6 +269,16 @@ const EmbeddedStore = {
         const existing = JSON.parse(fs.readFileSync(snapPath, 'utf8'));
         currentVersion = existing.version || 0;
       } catch (_) {}
+    }
+
+    if (typeof options.expectedVersion === 'number' && currentVersion !== options.expectedVersion) {
+      return {
+        success: false,
+        code: 'VERSION_CONFLICT',
+        error: `Version conflict: expected ${options.expectedVersion}, found ${currentVersion}.`,
+        expectedVersion: options.expectedVersion,
+        currentVersion
+      };
     }
 
     const nextVersion = currentVersion + 1;
@@ -276,7 +290,7 @@ const EmbeddedStore = {
       snapshot: snapshotPayload
     };
 
-    const tmpFile = `${snapPath}.tmp.${Date.now()}`;
+    const tmpFile = makeTmpPath(snapPath);
     fs.writeFileSync(tmpFile, JSON.stringify(record, null, 2), 'utf8');
     fs.renameSync(tmpFile, snapPath);
 
@@ -285,6 +299,19 @@ const EmbeddedStore = {
       version: nextVersion,
       updatedAt: now
     };
+  },
+
+  deleteSnapshot(userId) {
+    ensureDirectories();
+    const snapPath = path.join(SNAPSHOTS_DIR, `${userId}.json`);
+    try {
+      if (fs.existsSync(snapPath)) {
+        fs.unlinkSync(snapPath);
+      }
+      return { success: true };
+    } catch (err) {
+      return { success: false, error: `Failed to delete snapshot: ${err.message}` };
+    }
   },
 
   getTeamLeaderboard() {

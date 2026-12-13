@@ -143,6 +143,13 @@
         }
 
         const nextDate = state.nextReviewDate;
+        const weakItem = isProblemWeak(state, srs, asOfDate);
+        if (weakItem) {
+          weakCount++;
+          const topic = srs ? srs.canonicalizeTopic(p.topic) : (p.topic || 'General');
+          weakTopicCounts[topic] = (weakTopicCounts[topic] || 0) + 1;
+        }
+
         if (!nextDate && !state.lastReviewed) return;
 
         if (nextDate) {
@@ -153,12 +160,6 @@
           } else if (nextDate > todayStr && nextDate <= in7DaysStr) {
             upcomingCount++;
           }
-        }
-
-        if (isProblemWeak(state, srs, asOfDate)) {
-          weakCount++;
-          const topic = srs ? srs.canonicalizeTopic(p.topic) : (p.topic || 'General');
-          weakTopicCounts[topic] = (weakTopicCounts[topic] || 0) + 1;
         }
       });
 
@@ -171,13 +172,16 @@
         if (!state || !Array.isArray(state.history)) return;
         state.history.forEach(h => {
           if (!h.date) return;
-          const hDateStr = toDateStr(new Date(h.date));
+          const parsedHDate = (typeof h.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.date.trim()))
+            ? (() => { const [y, m, d] = h.date.trim().split('-').map(Number); return new Date(y, m - 1, d); })()
+            : new Date(h.date);
+          const hDateStr = toDateStr(parsedHDate);
           if (hDateStr === todayStr) {
             completedReviewsToday++;
             uniqueCompletedProblemsToday.add(probId);
 
             const r = String(h.rating || '').toLowerCase();
-            if (r === 'failed') ratingDistribution.again++;
+            if (r === 'failed' || r === 'again') ratingDistribution.again++;
             else if (r === 'hard') ratingDistribution.hard++;
             else if (r === 'medium' || r === 'good') ratingDistribution.good++;
             else if (r === 'simple' || r === 'easy') ratingDistribution.easy++;
@@ -453,7 +457,7 @@
 
         // Reconcile session state against authoritative review records
         const userStates = (repo && typeof repo.getUserStates === 'function') ? (repo.getUserStates() || {}) : {};
-        const sessionStartTime = session.startedAt ? new Date(session.startedAt).getTime() : 0;
+        const srs = getSRS();
         let reconciledAny = false;
 
         while (session.currentIndex < session.problemIds.length) {
@@ -463,6 +467,9 @@
 
           if (alreadyInCompleted) {
             session.currentIndex++;
+            session.hintsRevealed = 0;
+            session.solutionRevealed = false;
+            session.scratchpadNotes = '';
             reconciledAny = true;
             continue;
           }
@@ -474,11 +481,14 @@
                 problemId: curProbId,
                 rating: st.lastRating || 'medium',
                 nativeRating: st.lastRating || 'medium',
-                confidence: st.confidence || 3,
+                confidence: (srs && typeof srs.getConfidence === 'function' ? srs.getConfidence(st) : null) || st.confidence || st.lastConfidence || 3,
                 reconciled: true,
                 reviewedAt: st.lastReviewed
               });
               session.currentIndex++;
+              session.hintsRevealed = 0;
+              session.solutionRevealed = false;
+              session.scratchpadNotes = '';
               reconciledAny = true;
               continue;
             }
@@ -537,14 +547,20 @@
         }
 
         const currentState = userStates[problemId] || { id: problemId };
-        const hintsUsed = Boolean(options.hintsUsed || options.hintsRevealed > 0 || options.solutionRevealed);
 
-        // Fetch active session early to bind deterministic eventId if in session
+        // Fetch active session early to bind deterministic eventId & capture revealed hint state
         const session = this.getActiveSession();
+        const isCurrentSessionProblem = Boolean(session && session.problemIds[session.currentIndex] === problemId);
+        const hintsUsed = Boolean(
+          options.hintsUsed ||
+          options.hintsRevealed > 0 ||
+          options.solutionRevealed ||
+          (isCurrentSessionProblem && (session.hintsRevealed > 0 || session.solutionRevealed))
+        );
 
         // 1. Resolve stable event ID / Idempotency Key
         const eventId = options.eventId || options.idempotencyKey ||
-          (session ? (session.sessionId + '_' + problemId + '_step' + session.currentIndex) : ('rev_' + problemId + '_' + Date.now()));
+          (isCurrentSessionProblem ? (session.sessionId + '_' + problemId + '_step' + session.currentIndex) : ('rev_' + problemId + '_' + Date.now()));
 
         // 2. Idempotency Check on currentState history
         const existingHistory = Array.isArray(currentState.history) ? currentState.history : [];
@@ -605,10 +621,15 @@
           };
         }
 
-        // Preserve bookmark state if present
-        if (currentState.isBookmarked) {
+        // Preserve bookmark & weak-flag state if present; mark solved on non-failed ratings
+        if (currentState.isBookmarked || currentState.bookmarked) {
           updatedState.isBookmarked = true;
+          updatedState.bookmarked = true;
         }
+        if (currentState.isWeakFlagged !== undefined) {
+          updatedState.isWeakFlagged = currentState.isWeakFlagged;
+        }
+        updatedState.solved = nativeRating !== 'failed';
 
         // Commit state atomically
         userStates[problemId] = updatedState;
@@ -616,29 +637,31 @@
           repo.saveUserStates(userStates);
         }
 
-        // Gamification XP
+        // Gamification XP (use authoritative GamificationEngine return value; skip XP on failed recall)
         const gamification = getGamification();
         let xpAwarded = 0;
-        if (gamification && typeof gamification.awardXP === 'function') {
+        if (gamification && typeof gamification.awardXP === 'function' && nativeRating !== 'failed') {
           try {
+            let awardRes = null;
             if (!hintsUsed && confidenceVal >= 4) {
-              gamification.awardXP('independent_solve');
-              xpAwarded = 25;
-            } else if (currentState.stage >= 2 && nativeRating !== 'failed') {
-              gamification.awardXP('delayed_recall');
-              xpAwarded = 20;
+              awardRes = gamification.awardXP('independent_solve', null, { reviewType: 'recall', rating: nativeRating, hintsUsed });
+            } else if (currentState.stage >= 2) {
+              awardRes = gamification.awardXP('delayed_recall', null, { reviewType: 'recall', rating: nativeRating, hintsUsed });
             } else {
-              gamification.awardXP('review');
-              xpAwarded = 10;
+              awardRes = gamification.awardXP('review', null, { reviewType: 'recall', rating: nativeRating, hintsUsed });
+            }
+            xpAwarded = (awardRes && typeof awardRes.earned === 'number') ? awardRes.earned : 0;
+            if (typeof gamification.evaluateBadges === 'function') {
+              gamification.evaluateBadges([], userStates, []);
             }
           } catch (_) {}
         }
 
-        // Update active session state if session is running
+        // Update active session state ONLY when rating matches the current session step
         let isSessionComplete = false;
-        let nextIndex = 0;
+        let nextIndex = session ? session.currentIndex : 0;
 
-        if (session) {
+        if (isCurrentSessionProblem) {
           const alreadyLogged = Array.isArray(session.completedReviews) && session.completedReviews.some(r => r.eventId === eventId);
           if (!alreadyLogged) {
             session.completedReviews.push({

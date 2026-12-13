@@ -406,6 +406,34 @@ describe('Progress & Analytics System Tests', () => {
     assert(css.includes('.priority-high'), 'Priority modifier styles must exist');
     assert(css.includes('#modal-metric-registry'), 'Modal metric registry styles must exist');
   });
+
+  it('11.3: computeLearningActivity aggregates day-wise study minutes from SRS and Mock sessions', () => {
+    global.localStorage.clear();
+    const d = new Date();
+    const todayKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const isoNow = new Date().toISOString();
+    global.localStorage.setItem('algorecall_user_states_v2', JSON.stringify({
+      'two-sum': {
+        solved: true,
+        stage: 1,
+        lastReviewed: isoNow,
+        history: [{ date: isoNow, rating: 'simple', confidence: 5, timeSpentMinutes: 25 }]
+      }
+    }));
+    global.localStorage.setItem('algorecall_mock_history_v2', JSON.stringify([
+      { sessionId: 'm1', completedAt: isoNow, actualMinutes: 35, overallPercentage: 80 }
+    ]));
+    AnalyticsEngine.invalidateCache();
+    const act = AnalyticsEngine.computeLearningActivity({ timeWindow: 'all' });
+    assert.strictEqual(act.timeTracking.todayMinutes, 60);
+    assert.ok(act.timeTracking.last7DaysMinutes >= 60);
+    const todayEntry = act.timeTracking.dailyBreakdown.find(x => x.date === todayKey);
+    assert.ok(todayEntry, 'Today entry must appear in dailyBreakdown');
+    assert.strictEqual(todayEntry.practiceMinutes, 25);
+    assert.strictEqual(todayEntry.mockMinutes, 35);
+    assert.strictEqual(todayEntry.totalMinutes, 60);
+    global.localStorage.clear();
+  });
 });
 
 console.log(`\n========================================`);

@@ -397,51 +397,79 @@
         const ans = (session.answers && session.answers[p.id]) || {};
         const isMarked = !!(session.markedForReview && session.markedForReview[p.id]);
 
-        const hasAttempt = !!(ans.code || ans.approach || ans.timeComplexity || (ans.edgeCases && ans.edgeCases.length > 0) || ans.rating !== 'medium');
+        const hasAttempt = Boolean(
+          (ans.code && String(ans.code).trim()) ||
+          (ans.approach && String(ans.approach).trim()) ||
+          (ans.timeComplexity && String(ans.timeComplexity).trim()) ||
+          (ans.spaceComplexity && String(ans.spaceComplexity).trim()) ||
+          (Array.isArray(ans.edgeCases) && ans.edgeCases.length > 0) ||
+          (ans.hintsUsedCount && ans.hintsUsedCount > 0) ||
+          ans.hasExplicitRating === true ||
+          ans.rating !== 'medium' ||
+          (ans.selfReportedStatus && ans.selfReportedStatus !== 'not_assessed')
+        );
         if (hasAttempt) attemptedCount++;
 
-        // 1. Correctness / Solution Quality (0-40)
-        let correctnessScore = 30; // Baseline
-        if (ans.rating === 'simple') {
-          correctnessScore = 40;
-          selfReportedSolvedCount++;
-        } else if (ans.rating === 'medium') {
-          correctnessScore = 30;
-          selfReportedSolvedCount++;
-        } else if (ans.rating === 'hard') {
-          correctnessScore = 18;
-          reviewRequiredCount++;
-        } else if (ans.rating === 'failed') {
-          correctnessScore = 0;
-          reviewRequiredCount++;
-        }
-        if (isMarked) reviewRequiredCount++;
-
-        // 2. Complexity Accuracy (0-20)
-        let complexityScore = 10;
-        const analyzer = (typeof window !== 'undefined' && window.SolutionAnalysisEngine) || _SolutionAnalysisEngine;
-        const analysis = analyzer ? analyzer.analyzeSubmission(p, ans) : null;
-        if (analysis && analysis.isOptimal) {
-          complexityScore = 20;
-        } else if (ans.timeComplexity && ans.timeComplexity.trim().length > 0) {
-          complexityScore = 14;
-        }
-
-        // 3. Edge-Case Coverage (0-15)
-        const edgeCasesCount = Array.isArray(ans.edgeCases) ? ans.edgeCases.length : 0;
-        const edgeCaseScore = Math.min(15, edgeCasesCount * 4);
-
-        // 4. Time Efficiency (0-15)
-        const expectedTimePerQ = session.durationMinutes / numProblems;
-        const qMinutes = (ans.timeSpentSeconds || 0) / 60;
-        let timeScore = 15;
-        if (qMinutes > expectedTimePerQ * 1.5) timeScore = 8;
-        else if (qMinutes > expectedTimePerQ * 1.2) timeScore = 12;
-
-        // 5. Hint Penalty (Deduct up to 15 points)
+        let correctnessScore = 0;
+        let complexityScore = 0;
+        let edgeCaseScore = 0;
+        let timeScore = 0;
         let hintPenalty = 0;
-        if (session.hintPolicy !== 'practice') {
-          hintPenalty = Math.min(15, (ans.hintsUsedCount || 0) * 5);
+        let analysis = null;
+        let effectiveRating = ans.rating || 'medium';
+        let reportedStatus = 'unsolved';
+
+        if (!hasAttempt) {
+          // Blank/unattempted question must never receive baseline passing credit
+          reviewRequiredCount++;
+          effectiveRating = 'failed';
+        } else {
+          // 1. Correctness / Solution Quality (0-40)
+          correctnessScore = 30;
+          if (ans.rating === 'simple') {
+            correctnessScore = 40;
+            selfReportedSolvedCount++;
+            reportedStatus = 'solved';
+          } else if (ans.rating === 'medium') {
+            correctnessScore = 30;
+            selfReportedSolvedCount++;
+            reportedStatus = 'solved';
+          } else if (ans.rating === 'hard') {
+            correctnessScore = 18;
+            reviewRequiredCount++;
+            reportedStatus = 'attempted';
+          } else if (ans.rating === 'failed') {
+            correctnessScore = 0;
+            reviewRequiredCount++;
+            reportedStatus = 'unsolved';
+          }
+          if (isMarked) reviewRequiredCount++;
+
+          // 2. Complexity Accuracy (0-20)
+          complexityScore = 10;
+          const analyzer = (typeof window !== 'undefined' && window.SolutionAnalysisEngine) || _SolutionAnalysisEngine;
+          analysis = analyzer ? analyzer.analyzeSubmission(p, ans) : null;
+          if (analysis && analysis.isOptimal) {
+            complexityScore = 20;
+          } else if (ans.timeComplexity && ans.timeComplexity.trim().length > 0) {
+            complexityScore = 14;
+          }
+
+          // 3. Edge-Case Coverage (0-15)
+          const edgeCasesCount = Array.isArray(ans.edgeCases) ? ans.edgeCases.length : 0;
+          edgeCaseScore = Math.min(15, edgeCasesCount * 4);
+
+          // 4. Time Efficiency (0-15)
+          const expectedTimePerQ = session.durationMinutes / numProblems;
+          const qMinutes = (ans.timeSpentSeconds || 0) / 60;
+          timeScore = 15;
+          if (qMinutes > expectedTimePerQ * 1.5) timeScore = 8;
+          else if (qMinutes > expectedTimePerQ * 1.2) timeScore = 12;
+
+          // 5. Hint Penalty (Deduct up to 15 points)
+          if (session.hintPolicy !== 'practice') {
+            hintPenalty = Math.min(15, (ans.hintsUsedCount || 0) * 5);
+          }
         }
 
         const qScore = Math.max(0, Math.min(100, correctnessScore + complexityScore + edgeCaseScore + timeScore - hintPenalty));
@@ -454,8 +482,8 @@
           topic: p.topic,
           url: p.url || '',
           score: qScore,
-          rating: ans.rating || 'medium',
-          selfReportedStatus: (ans.rating === 'simple' || ans.rating === 'medium') ? 'solved' : (ans.rating === 'hard' ? 'attempted' : 'unsolved'),
+          rating: effectiveRating,
+          selfReportedStatus: reportedStatus,
           provenance: 'self_reported', // Grounded provenance label
           hintsUsedCount: ans.hintsUsedCount || 0,
           code: ans.code || '',

@@ -56,6 +56,33 @@
     return null;
   }
 
+  function getEmbeddedAuthToken() {
+    if (typeof window === 'undefined' || typeof fetch !== 'function' || !window.localStorage) return null;
+    return window.localStorage.getItem('algorecall_auth_token') || null;
+  }
+
+  async function requestEmbeddedSync(method, bodyPayload) {
+    const token = getEmbeddedAuthToken();
+    if (!token) return { unavailable: true };
+    try {
+      const headers = { 'Authorization': 'Bearer ' + token };
+      const init = { method, headers };
+      if (bodyPayload !== undefined) {
+        headers['Content-Type'] = 'application/json';
+        init.body = JSON.stringify(bodyPayload);
+      }
+      const resp = await fetch('/api/sync/snapshot', init);
+      const ct = resp.headers.get('content-type') || '';
+      if (!ct.includes('application/json')) {
+        return { errorRes: { success: false, error: 'Non-JSON response from local sync endpoint.', code: 'DATABASE_ERROR' } };
+      }
+      const data = await resp.json();
+      return { resp, data };
+    } catch (e) {
+      return { errorRes: { success: false, error: e.message, code: 'NETWORK_ERROR' } };
+    }
+  }
+
   /**
    * Resolves the authenticated user.
    * Priority: options.user -> AuthEngine.getUser()
@@ -343,6 +370,21 @@
 
     const client = resolveClient(options);
     if (!client) {
+      const emb = await requestEmbeddedSync('GET');
+      if (!emb.unavailable) {
+        if (emb.errorRes) return { exists: false, version: 0, ...emb.errorRes };
+        if (emb.resp.ok && emb.data.success) {
+          return {
+            success: true,
+            exists: Boolean(emb.data.exists),
+            version: emb.data.version || 0,
+            updatedAt: emb.data.updatedAt || null,
+            checksum: emb.data.snapshot ? computeChecksum(emb.data.snapshot) : undefined
+          };
+        }
+        return { success: false, exists: false, version: 0, error: emb.data.error || 'Failed to inspect version.', code: emb.data.code || 'DATABASE_ERROR' };
+      }
+
       return {
         success: false,
         exists: false,
@@ -417,10 +459,45 @@
 
     const client = resolveClient(options);
     if (!client) {
+      const token = getEmbeddedAuthToken();
+      if (!token) {
+        return {
+          success: false,
+          error: 'Supabase client is not configured or available.',
+          code: 'CLIENT_UNAVAILABLE'
+        };
+      }
+      const validation = validatePayload(payload);
+      if (!validation.valid) {
+        return { success: false, error: `Validation error: ${validation.error}`, code: 'VALIDATION_ERROR' };
+      }
+      const checkRes = await getSnapshotVersion(options);
+      if (checkRes.exists) {
+        return {
+          success: false,
+          error: `Conflict: Initial snapshot already exists for user (current version: ${checkRes.version}). Use updateSnapshot instead.`,
+          code: 'ALREADY_EXISTS',
+          currentVersion: checkRes.version
+        };
+      }
+      const sanitized = sanitizePayload(payload);
+      const emb = await requestEmbeddedSync('POST', { snapshot: sanitized, expectedVersion: 0 });
+      if (emb.errorRes) return emb.errorRes;
+      if (emb.resp.ok && emb.data.success) {
+        return {
+          success: true,
+          version: emb.data.version || 1,
+          data: sanitized,
+          summary: computeSummary(sanitized),
+          checksum: computeChecksum(sanitized),
+          recordId: 'snap_' + user.id
+        };
+      }
       return {
         success: false,
-        error: 'Supabase client is not configured or available.',
-        code: 'CLIENT_UNAVAILABLE'
+        error: emb.data.error || 'Failed to create initial snapshot.',
+        code: emb.data.code || 'DATABASE_ERROR',
+        currentVersion: emb.data.currentVersion
       };
     }
 
@@ -521,40 +598,35 @@
 
     const client = resolveClient(options);
     if (!client) {
-      if (typeof window !== 'undefined' && typeof fetch === 'function' && window.localStorage) {
-        const token = window.localStorage.getItem('algorecall_auth_token');
-        if (token) {
-          try {
-            const clean = sanitizePayload(payload);
-            const resp = await fetch('/api/sync/snapshot', {
-              method: 'POST',
-              headers: {
-                'Authorization': 'Bearer ' + token,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({ snapshot: clean })
-            });
-            const ct = resp.headers.get('content-type') || '';
-            if (resp.ok && ct.includes('application/json')) {
-              const resData = await resp.json();
-              if (resData.success) {
-                return {
-                  success: true,
-                  version: resData.version || (expectedVersion + 1),
-                  recordId: 'snap_' + user.id,
-                  data: clean,
-                  updatedAt: resData.updatedAt || new Date().toISOString()
-                };
-              }
-            }
-          } catch (e) {
-            return {
-              success: false,
-              error: e.message,
-              code: 'NETWORK_ERROR'
-            };
-          }
+      const embToken = getEmbeddedAuthToken();
+      if (embToken) {
+        const clean = sanitizePayload(payload);
+        const emb = await requestEmbeddedSync('POST', { snapshot: clean, expectedVersion });
+        if (emb.errorRes) return emb.errorRes;
+        if (emb.resp.ok && emb.data.success) {
+          return {
+            success: true,
+            version: emb.data.version || (expectedVersion + 1),
+            recordId: 'snap_' + user.id,
+            data: clean,
+            checksum: computeChecksum(clean),
+            updatedAt: emb.data.updatedAt || new Date().toISOString()
+          };
         }
+        if (emb.data.code === 'VERSION_CONFLICT') {
+          return {
+            success: false,
+            code: 'VERSION_CONFLICT',
+            error: emb.data.error || 'Version conflict',
+            expectedVersion,
+            currentVersion: emb.data.currentVersion
+          };
+        }
+        return {
+          success: false,
+          error: emb.data.error || 'Failed to update snapshot.',
+          code: emb.data.code || 'DATABASE_ERROR'
+        };
       }
 
       return {
@@ -698,6 +770,13 @@
 
     const client = resolveClient(options);
     if (!client) {
+      const emb = await requestEmbeddedSync('DELETE');
+      if (!emb.unavailable) {
+        if (emb.errorRes) return emb.errorRes;
+        if (emb.resp.ok && emb.data.success) return { success: true };
+        return { success: false, error: emb.data.error || 'Failed to delete snapshot.', code: emb.data.code || 'DATABASE_ERROR' };
+      }
+
       return {
         success: false,
         error: 'Supabase client is not configured or available.',

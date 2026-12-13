@@ -139,7 +139,8 @@
         const t = _SRSEngine ? _SRSEngine.canonicalizeTopic(p.topic) : p.topic;
         canonicalTopics.add(t);
         const s = userStates[p.id];
-        if (s && s.lastReviewed && (!s.hintsUsed && (s.confidence || 3) >= 3)) {
+        const conf = s ? (_SRSEngine ? _SRSEngine.getConfidence(s) : (s.confidence || s.lastConfidence)) : null;
+        if (s && s.lastReviewed && s.lastRating !== 'failed' && !s.hintsUsed && (conf || 3) >= 3) {
           coveredTopics.add(t);
         }
       });

@@ -320,7 +320,7 @@
    * @returns {Object} Activity metrics
    */
   function computeLearningActivity(options = {}) {
-    const { ctx, userStates, trainerEvents, drafts, catalog } = resolveDataBundle(options);
+    const { ctx, userStates, trainerEvents, drafts, mockHistory, catalog } = resolveDataBundle(options);
     const windowKey = options.timeWindow || 'all';
     const cutoff = getTimeCutoff(windowKey);
 
@@ -336,7 +336,19 @@
     let recordedTimeEventCount = 0;
 
     const dailyActivityMap = {}; // 'YYYY-MM-DD': count
+    const dailyTimeSpentMap = {}; // 'YYYY-MM-DD': { date, practiceMinutes, mockMinutes, totalMinutes, sessionsCount }
     const seenEventIds = new Set();
+
+    const addDailyTime = (dayStr, mins, kind = 'practice') => {
+      if (!dayStr || typeof mins !== 'number' || isNaN(mins) || mins <= 0 || mins >= 300) return;
+      if (!dailyTimeSpentMap[dayStr]) {
+        dailyTimeSpentMap[dayStr] = { date: dayStr, practiceMinutes: 0, mockMinutes: 0, totalMinutes: 0, sessionsCount: 0 };
+      }
+      if (kind === 'mock') dailyTimeSpentMap[dayStr].mockMinutes += mins;
+      else dailyTimeSpentMap[dayStr].practiceMinutes += mins;
+      dailyTimeSpentMap[dayStr].totalMinutes += mins;
+      dailyTimeSpentMap[dayStr].sessionsCount += 1;
+    };
 
     // 1. Ingest Durable Trainer Events (authoritative evaluated outcomes)
     Object.values(trainerEvents).forEach(evt => {
@@ -365,14 +377,15 @@
       }
 
       // Reliable time tracking
-      const time = evt.timeSpentMinutes || (evt.srsMapping && evt.srsMapping.timeSpentMinutes);
-      if (typeof time === 'number' && time > 0 && time < 300) {
+      const time = Number(evt.timeSpentMinutes || (evt.srsMapping && evt.srsMapping.timeSpentMinutes) || 0);
+      const dayStr = toLocalDateStr(timestamp);
+      if (time > 0 && time < 300) {
         totalReliableTimeMinutes += time;
         recordedTimeEventCount++;
+        addDailyTime(dayStr, time, 'practice');
       }
 
       // Daily activity bucket
-      const dayStr = toLocalDateStr(timestamp);
       if (dayStr) {
         dailyActivityMap[dayStr] = (dailyActivityMap[dayStr] || 0) + 1;
       }
@@ -418,12 +431,15 @@
             assistedSolves++;
           }
 
-          if (typeof rev.timeSpent === 'number' && rev.timeSpent > 0 && rev.timeSpent < 300) {
-            totalReliableTimeMinutes += rev.timeSpent;
+          const rawTime = rev.timeSpentMinutes !== undefined ? rev.timeSpentMinutes : rev.timeSpent;
+          const timeVal = Number(rawTime);
+          const dayStr = toLocalDateStr(revTime || rev.date);
+          if (typeof timeVal === 'number' && !isNaN(timeVal) && timeVal > 0 && timeVal < 300) {
+            totalReliableTimeMinutes += timeVal;
             recordedTimeEventCount++;
+            addDailyTime(dayStr, timeVal, 'practice');
           }
 
-          const dayStr = toLocalDateStr(revTime || rev.date);
           if (dayStr) {
             dailyActivityMap[dayStr] = (dailyActivityMap[dayStr] || 0) + 1;
           }
@@ -431,7 +447,21 @@
       }
     });
 
-    // 3. Draft & Session State Analysis
+    // 3. Ingest Mock Interview session durations into day-wise time tracking
+    (mockHistory || []).forEach(m => {
+      if (!m) return;
+      const mTs = m.completedAt ? new Date(m.completedAt).getTime() : (m.startTime || 0);
+      if (cutoff > 0 && mTs < cutoff) return;
+      const mins = Number(m.actualMinutes || 0);
+      const dayStr = toLocalDateStr(mTs || m.completedAt);
+      if (mins > 0 && mins < 300 && dayStr) {
+        addDailyTime(dayStr, mins, 'mock');
+        totalReliableTimeMinutes += mins;
+        recordedTimeEventCount++;
+      }
+    });
+
+    // 4. Draft & Session State Analysis
     let activeDraftsCount = 0;
     let pausedSessionsCount = 0;
     let abandonedSessionsCount = 0;
@@ -450,6 +480,30 @@
 
     const totalTerminalAttempts = independentSolves + assistedSolves + solutionReveals + failedAttempts;
     const totalSessionsInitiated = totalTerminalAttempts + activeDraftsCount + pausedSessionsCount + abandonedSessionsCount;
+
+    const nowRef = new Date();
+    const todayKey = toLocalDateStr(nowRef);
+    const sevenDaysAgo = new Date(nowRef);
+    sevenDaysAgo.setDate(nowRef.getDate() - 6);
+    sevenDaysAgo.setHours(0, 0, 0, 0);
+    const sevenDaysAgoKey = toLocalDateStr(sevenDaysAgo);
+
+    const dailyTimeBreakdown = Object.values(dailyTimeSpentMap)
+      .map(d => ({
+        date: d.date,
+        practiceMinutes: Math.round(d.practiceMinutes * 10) / 10,
+        mockMinutes: Math.round(d.mockMinutes * 10) / 10,
+        totalMinutes: Math.round(d.totalMinutes * 10) / 10,
+        sessionsCount: d.sessionsCount
+      }))
+      .sort((a, b) => b.date.localeCompare(a.date));
+
+    const todayTimeMinutes = dailyTimeSpentMap[todayKey] ? Math.round(dailyTimeSpentMap[todayKey].totalMinutes) : 0;
+    const last7DaysTimeMinutes = Math.round(
+      dailyTimeBreakdown
+        .filter(d => d.date >= sevenDaysAgoKey && d.date <= todayKey)
+        .reduce((sum, d) => sum + d.totalMinutes, 0)
+    );
 
     return {
       timeWindow: windowKey,
@@ -470,9 +524,13 @@
       timeTracking: {
         totalReliableTimeMinutes: Math.round(totalReliableTimeMinutes * 10) / 10,
         recordedTimeEventCount,
-        hasReliableTime: recordedTimeEventCount > 0
+        hasReliableTime: recordedTimeEventCount > 0,
+        todayMinutes: todayTimeMinutes,
+        last7DaysMinutes: last7DaysTimeMinutes,
+        dailyBreakdown: dailyTimeBreakdown
       },
-      dailyActivity: dailyActivityMap
+      dailyActivity: dailyActivityMap,
+      dailyTimeSpent: dailyTimeBreakdown
     };
   }
 

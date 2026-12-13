@@ -93,6 +93,24 @@
     },
 
     /**
+     * Parse YYYY-MM-DD (or ISO timestamp) at local calendar midnight to avoid UTC-offset off-by-one shifts
+     */
+    parseLocalYMD(dateStr) {
+      if (dateStr instanceof Date) {
+        const d = new Date(dateStr.getTime());
+        d.setHours(0, 0, 0, 0);
+        return d;
+      }
+      if (typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateStr.trim())) {
+        const [y, m, d] = dateStr.trim().split('-').map(Number);
+        return new Date(y, m - 1, d, 0, 0, 0, 0);
+      }
+      const parsed = new Date(dateStr);
+      if (!isNaN(parsed.getTime())) parsed.setHours(0, 0, 0, 0);
+      return parsed;
+    },
+
+    /**
      * Calculate Estimated Memory Stability (S in days)
      * Approximation model based on Leitner depth, rating performance, and hint usage.
      * Note: This is an empirical memory decay approximation model.
@@ -154,7 +172,7 @@
     /**
      * Check genuine mastery conditions (prevents inflation from a single easy attempt)
      */
-    checkMasteryCriteria(history = [], currentStage = 1, currentConfidence = 4, hintsUsed = false) {
+    checkMasteryCriteria(history = [], currentStage = 1, currentConfidence = 4, hintsUsed = false, asOfNow = null) {
       if (hintsUsed || currentConfidence < this.MASTERY_REQUIREMENTS.minIndependentConfidence) {
         return false;
       }
@@ -166,16 +184,17 @@
       }
 
       // Check first review to now span at least minDaysSpanned
-      const firstDate = new Date(history[0].date);
-      const now = new Date();
+      const firstDate = history[0] && history[0].date ? new Date(history[0].date) : new Date(NaN);
+      const now = (asOfNow instanceof Date && !isNaN(asOfNow.getTime())) ? asOfNow : new Date();
+      if (isNaN(firstDate.getTime())) return false;
       const spannedDays = (now - firstDate) / (1000 * 60 * 60 * 24);
       if (spannedDays < this.MASTERY_REQUIREMENTS.minDaysSpanned) {
         return false;
       }
 
-      // Recent attempts must be independent (no hints, confidence >= 4)
+      // Recent attempts must be independent (no hints, non-massed, confidence >= 4)
       const recent = history.slice(-2);
-      const allRecentIndependent = recent.every(h => !h.hintsUsed && (h.confidence || 3) >= 4);
+      const allRecentIndependent = recent.every(h => !h.hintsUsed && !h.isMassedPractice && (h.confidence || 3) >= 4);
 
       return allRecentIndependent;
     },
@@ -272,12 +291,15 @@
         }
       }
 
-      // Check if this review is elective topic practice on a problem not yet due for spaced repetition
-      const isPrematureTopicPractice = Boolean(
-        options.isTopicPractice &&
+      // Check if this review is elective topic practice on a problem not yet due for spaced repetition (strictly future > today)
+      const todayStr = this.getLocalDateString(today);
+      const nextRevLocalDate = safeState.nextReviewDate ? this.parseLocalYMD(safeState.nextReviewDate) : null;
+      const isStrictlyFutureReview = Boolean(
         safeState.nextReviewDate &&
-        (new Date(safeState.nextReviewDate).getTime() >= today.getTime() || safeState.nextReviewDate >= this.getLocalDateString(today))
+        ((nextRevLocalDate && !isNaN(nextRevLocalDate.getTime()) && nextRevLocalDate.getTime() > today.getTime()) ||
+          String(safeState.nextReviewDate).slice(0, 10) > todayStr)
       );
+      const isPrematureTopicPractice = Boolean(options.isTopicPractice && isStrictlyFutureReview);
 
       // --- DOCUMENTED PRECEDENCE ORDER ---
       // 1. Failure Reset (Highest Priority)
@@ -334,7 +356,7 @@
       };
 
       const updatedHistory = [...prevHistory, historyEntry];
-      const isMastered = this.checkMasteryCriteria(updatedHistory, nextStage, confVal, hintsUsed);
+      const isMastered = this.checkMasteryCriteria(updatedHistory, nextStage, confVal, hintsUsed, now);
 
       // If mastered, extend to long-term maintenance interval
       if (isMastered) {
@@ -345,7 +367,9 @@
       // Next review date calculation:
       // For massed practice or premature topic practice of non-due item, preserve existing future nextReviewDate if available to prevent date pushout
       let nextDateStr;
-      if ((isMassedPractice || isPrematureTopicPractice) && safeState.nextReviewDate && (new Date(safeState.nextReviewDate).getTime() >= today.getTime() || safeState.nextReviewDate >= this.getLocalDateString(today))) {
+      if ((isMassedPractice || isPrematureTopicPractice) && safeState.nextReviewDate &&
+          ((nextRevLocalDate && !isNaN(nextRevLocalDate.getTime()) && nextRevLocalDate.getTime() >= today.getTime()) ||
+           String(safeState.nextReviewDate).slice(0, 10) >= todayStr)) {
         nextDateStr = safeState.nextReviewDate;
       } else {
         const nextDate = new Date(today);
@@ -375,6 +399,7 @@
       }
 
       return {
+        ...safeState,
         status: isMastered ? 'mastered' : 'scheduled',
         stage: nextStage,
         interval: daysToAdd,
@@ -431,11 +456,13 @@
 
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const nextDate = new Date(problemState.nextReviewDate);
-      nextDate.setHours(0, 0, 0, 0);
+      const nextDate = this.parseLocalYMD(problemState.nextReviewDate);
+      if (!nextDate || isNaN(nextDate.getTime())) {
+        return { label: 'Unsolved', code: 'unsolved', badgeClass: 'badge-srs-unsolved', days: null };
+      }
 
       const diffTime = nextDate - today;
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
 
       if (diffDays < 0) {
         return { label: `Overdue by ${Math.abs(diffDays)}d ⚠️`, code: 'overdue', badgeClass: 'badge-srs-due', days: diffDays };
@@ -479,7 +506,6 @@
 
       problems.forEach(p => {
         const topic = this.canonicalizeTopic(p.topic);
-        p.topic = topic;
         if (!topicsMap[topic]) {
           topicsMap[topic] = {
             topic: topic,

@@ -1,5 +1,5 @@
 /**
- * AlgoRecall Ã¢â‚¬â€ RevisionEligibilityEngine
+ * AlgoRecall — RevisionEligibilityEngine
  * js/revision-eligibility-engine.js
  *
  * PURPOSE
@@ -14,7 +14,7 @@
  * 2. Beginners with zero history receive empty Stream B slots with explanation.
  * 3. Problems currently due in SRS are excluded from Stream B assignments that day
  *    (prevents double-assignment without cancelling SRS obligations).
- * 4. Completing Stream B does NOT advance SRS state Ã¢â‚¬â€ only LearningOrchestrator.recordAttempt() does.
+ * 4. Completing Stream B does NOT advance SRS state — only LearningOrchestrator.recordAttempt() does.
  * 5. Topic revision completion does NOT advance Stream A curriculum position.
  *
  * INTEGRATION
@@ -22,13 +22,13 @@
  * Called by Roadmap120Engine.generateBaselineTemplate() and by getTodayAuthoritativePlan()
  * to supply live-computed Stream B problem lists.
  *
- * Schema v8 Ã¢â‚¬â€ Dual-Stream Connected Mode
+ * Schema v8 — Dual-Stream Connected Mode
  */
 
 (function () {
   'use strict';
 
-  // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Topic Order for Stream B Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+  // ─── Topic Order for Stream B ────────────────────────────────────────────────
   // This is the CANONICAL revision order. Actual assignments are gated by eligibility.
   const STREAM_B_TOPIC_ORDER = [
     'Arrays & Hashing',
@@ -53,7 +53,7 @@
   // Canonical difficulty weight for problem selection
   const DIFFICULTY_WEIGHT = { Easy: 1, Medium: 2, Hard: 3 };
 
-  // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Helpers Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+  // ─── Helpers ─────────────────────────────────────────────────────────────────
 
   function canonicalizeTopic(topic) {
     if (!topic) return 'Basics & Math';
@@ -89,7 +89,29 @@
     return false;
   }
 
-  // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Core API Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+  function parseLocalDate(dateStr) {
+    if (!dateStr) return new Date(NaN);
+    if (typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateStr.trim())) {
+      const [y, m, d] = dateStr.trim().split('-').map(Number);
+      return new Date(y, m - 1, d, 0, 0, 0, 0);
+    }
+    const parsed = new Date(dateStr);
+    if (!isNaN(parsed.getTime())) parsed.setHours(0, 0, 0, 0);
+    return parsed;
+  }
+
+  function resolveConfidence(st) {
+    if (!st) return 3;
+    if (typeof st.confidence === 'number') return st.confidence;
+    if (typeof st.lastConfidence === 'number') return st.lastConfidence;
+    if (st.lastRating === 'simple') return 4;
+    if (st.lastRating === 'medium') return 3;
+    if (st.lastRating === 'hard') return 2;
+    if (st.lastRating === 'failed') return 1;
+    return 3;
+  }
+
+  // ─── Core API ────────────────────────────────────────────────────────────────
 
   const RevisionEligibilityEngine = {
 
@@ -101,9 +123,9 @@
      * A topic is eligible if the learner has at least one recorded attempt
      * (userStates[id].lastReviewed is set) for any problem in that topic.
      *
-     * @param {Object} userStates - Map of problemId Ã¢â€ â€™ state
+     * @param {Object} userStates - Map of problemId → state
      * @param {Array}  allProblems - Full catalog
-     * @returns {Object} topicEligibility map: topicName Ã¢â€ â€™ { eligible, attemptCount, solvedCount, problemIds }
+     * @returns {Object} topicEligibility map: topicName → { eligible, attemptCount, solvedCount, problemIds }
      */
     getEligibleTopics(userStates = {}, allProblems = []) {
       const eligibility = {};
@@ -143,17 +165,19 @@
         if (hasEvidence(st)) {
           bucket.eligible = true;
           bucket.attemptCount++;
-          if (st.solved || (st.stage && st.stage >= 2)) bucket.solvedCount++;
+          if (st.solved || (st.lastReviewed && st.lastRating !== 'failed') || (st.stage && st.stage >= 2)) {
+            bucket.solvedCount++;
+          }
           if (st.isMastered) bucket.masteredCount++;
 
           bucket.attemptedProblemIds.push(p.id);
 
-          // Check overdue
+          // Check overdue using local calendar midnight
           if (st.nextReviewDate) {
             const today = new Date();
             today.setHours(0, 0, 0, 0);
-            const nrd = new Date(st.nextReviewDate);
-            if (nrd < today && !st.isMastered) {
+            const nrd = parseLocalDate(st.nextReviewDate);
+            if (!isNaN(nrd.getTime()) && nrd < today && !st.isMastered) {
               bucket.overdueProblemIds.push(p.id);
             }
           }
@@ -168,12 +192,8 @@
           const st = userStates[id];
           if (!st) return;
           stageSum += (st.stage || 1);
-          if (typeof st.confidence === 'number') {
-            confSum += st.confidence;
-            confCount++;
-          } else if (st.lastRating) {
-            const r = st.lastRating;
-            confSum += (r === 'simple' ? 4 : r === 'medium' ? 3 : r === 'hard' ? 2 : 1);
+          if (typeof st.confidence === 'number' || typeof st.lastConfidence === 'number' || st.lastRating) {
+            confSum += resolveConfidence(st);
             confCount++;
           }
         });
@@ -189,7 +209,7 @@
      *
      * Priority:
      *  1. Previously attempted problems that are NOT due in SRS today
-     *  2. Low-confidence attempted problems (confidence Ã¢â€°Â¤ 2) Ã¢â‚¬â€ instability signals
+     *  2. Low-confidence attempted problems (confidence ≤ 2) — instability signals
      *  3. Medium-difficulty representative unreviewed problems (introduce if count < 2)
      *
      * Never assigns a problem that is in dueSRSIds (those belong to SRS stream exclusively that day).
@@ -220,23 +240,19 @@
         return true;
       };
 
-      // Pass 1: Low-confidence attempted problems (instability Ã¢â€ â€™ highest revision priority)
+      // Pass 1: Low-confidence attempted problems (instability → highest revision priority)
       const unstable = topicProblems
         .filter(p => {
           const st = userStates[p.id];
           if (!hasEvidence(st)) return false;
           if (dueSRSIds.has(p.id)) return false;
-          const conf = typeof st.confidence === 'number' ? st.confidence :
-            (st.lastRating === 'failed' ? 1 : st.lastRating === 'hard' ? 2 : 3);
+          if (excludeProblemIds && excludeProblemIds.has(p.id)) return false;
+          const conf = resolveConfidence(st);
           return conf <= 2 || st.lastRating === 'failed';
         })
-        .sort((a, b) => {
-          const confA = (userStates[a.id]?.confidence || 2);
-          const confB = (userStates[b.id]?.confidence || 2);
-          return confA - confB; // lowest confidence first
-        });
+        .sort((a, b) => resolveConfidence(userStates[a.id]) - resolveConfidence(userStates[b.id]));
 
-      unstable.forEach(p => addIfRoom(p, `Low confidence (${userStates[p.id]?.lastRating || 'failed'}) Ã¢â‚¬â€ needs reinforcement`));
+      unstable.forEach(p => addIfRoom(p, `Low confidence (${userStates[p.id]?.lastRating || 'failed'}) — needs reinforcement`));
 
       // Pass 2: Previously attempted but SRS interval expired (overdue but not in today's SRS queue)
       if (selected.length < targetCount) {
@@ -245,14 +261,15 @@
         const overdue = topicProblems
           .filter(p => {
             if (dueSRSIds.has(p.id) || selectedIds.has(p.id)) return false;
+            if (excludeProblemIds && excludeProblemIds.has(p.id)) return false;
             const st = userStates[p.id];
             if (!st || !st.lastReviewed || !st.nextReviewDate) return false;
-            const nrd = new Date(st.nextReviewDate);
-            return nrd < today && !st.isMastered;
+            const nrd = parseLocalDate(st.nextReviewDate);
+            return !isNaN(nrd.getTime()) && nrd < today && !st.isMastered;
           })
-          .sort((a, b) => new Date(userStates[a.id].nextReviewDate) - new Date(userStates[b.id].nextReviewDate));
+          .sort((a, b) => parseLocalDate(userStates[a.id].nextReviewDate) - parseLocalDate(userStates[b.id].nextReviewDate));
 
-        overdue.forEach(p => addIfRoom(p, `Overdue SRS Ã¢â‚¬â€ topic revision reinforcement`));
+        overdue.forEach(p => addIfRoom(p, `Overdue SRS — topic revision reinforcement`));
       }
 
       // Pass 3: Attempted problems with low stage depth (not yet solidified)
@@ -265,7 +282,7 @@
           })
           .sort((a, b) => (userStates[a.id]?.stage || 0) - (userStates[b.id]?.stage || 0));
 
-        lowStage.forEach(p => addIfRoom(p, `Early stage retention (Stage ${userStates[p.id]?.stage || 1}) Ã¢â‚¬â€ pattern solidification`));
+        lowStage.forEach(p => addIfRoom(p, `Early stage retention (Stage ${userStates[p.id]?.stage || 1}) — pattern solidification`));
       }
 
       // Pass 4: Representative unsolved medium-difficulty problems (only if topic has some history)
@@ -285,7 +302,7 @@
             return wa - wb;
           });
 
-        representative.forEach(p => addIfRoom(p, `Representative problem Ã¢â‚¬â€ topic breadth expansion`));
+        representative.forEach(p => addIfRoom(p, `Representative problem — topic breadth expansion`));
       }
 
       return selected.slice(0, targetCount);
@@ -302,7 +319,7 @@
      * @param {Object} plannedBlueprint - base blueprint from EXACT_STREAM_B_120[dayNumber-1]
      * @returns {Object} Stream B task object
      */
-    computeStreamBTask(dayNumber, userStates = {}, allProblems = [], dueSRSIds = new Set(), plannedBlueprint = null) {
+    computeStreamBTask(dayNumber, userStates = {}, allProblems = [], dueSRSIds = new Set(), plannedBlueprint = null, excludeProblemIds = new Set()) {
       const eligibility = this.getEligibleTopics(userStates, allProblems);
       const eligibleTopics = Object.values(eligibility).filter(e => e.eligible);
 
@@ -332,11 +349,11 @@
 
         selectedTopic = scored[0].topic;
         selectionReason = scored[0].urgencyScore > 0
-          ? `Substituted: "${plannedTopic}" not yet learned Ã¢â‚¬â€ revising "${selectedTopic}" (retention urgency)`
-          : `Substituted: "${plannedTopic}" not yet learned Ã¢â‚¬â€ revising "${selectedTopic}" from prior learning`;
+          ? `Substituted: "${plannedTopic}" not yet learned — revising "${selectedTopic}" (retention urgency)`
+          : `Substituted: "${plannedTopic}" not yet learned — revising "${selectedTopic}" from prior learning`;
       }
 
-      // If no eligible topic at all Ã¢â€ â€™ empty Stream B slot
+      // If no eligible topic at all → empty Stream B slot
       if (!selectedTopic) {
         return {
           taskId: `task_${dayNumber}_revise`,
@@ -351,7 +368,7 @@
           required: false,
           empty: true,
           emptyReason: dayNumber <= 3
-            ? 'Stream B starts empty for new learners Ã¢â‚¬â€ no topics learned yet. Complete Stream A first.'
+            ? 'Stream B starts empty for new learners — no topics learned yet. Complete Stream A first.'
             : `No eligible revision topics yet. Complete more Stream A topics to unlock revision.`,
           consolidationSuggestion: 'Use this time to re-read today\'s Stream A problem solution, understand patterns, or preview tomorrow\'s topic.',
           prerequisites: [],
@@ -370,8 +387,35 @@
         userStates,
         allProblems,
         dueSRSIds,
-        blueprint.targetCount || 2
+        blueprint.targetCount || 2,
+        excludeProblemIds
       );
+
+      if (problems.length === 0) {
+        return {
+          taskId: `task_${dayNumber}_revise`,
+          stream: 'foundation_revision',
+          topicId: selectedTopic,
+          subtopicId: blueprint.subtopic || `${selectedTopic} - Pattern Recall`,
+          objectives: '',
+          problemIds: [],
+          problemDetails: [],
+          targetCount: 0,
+          estimatedMinutes: 0,
+          priority: 'optional',
+          required: false,
+          empty: true,
+          emptyReason: `All eligible "${selectedTopic}" problems are currently scheduled in SRS or today's learning queue.`,
+          consolidationSuggestion: 'Use this time to focus on today\'s primary learning or due SRS problems.',
+          prerequisites: [],
+          status: 'optional',
+          skippedReason: null,
+          skippedAt: null,
+          replacedFrom: null,
+          eligibilityBased: true,
+          revisionReason: selectionReason
+        };
+      }
 
       const topicData = eligibility[selectedTopic] || {};
 
@@ -379,13 +423,13 @@
         taskId: `task_${dayNumber}_revise`,
         stream: 'foundation_revision',
         topicId: selectedTopic,
-        subtopicId: blueprint.subtopic || `${selectedTopic} Ã¢â‚¬â€ Pattern Recall`,
+        subtopicId: blueprint.subtopic || `${selectedTopic} — Pattern Recall`,
         objectives: blueprint.objectives ||
           `Rapid recall and pattern reinforcement for ${selectedTopic}. ` +
           `Focus on approach clarity and complexity tradeoffs.`,
         problemIds: problems.map(p => p.id),
         problemDetails: problems,
-        targetCount: Math.max(1, problems.length),
+        targetCount: problems.length,
         estimatedMinutes: Math.max(20, problems.length * 15),
         priority: 'normal',
         required: false,
@@ -535,12 +579,12 @@
       if (streamBTopic && streamBIds.size > 0) {
         const canonTopic = canonicalizeTopic(streamBTopic);
         if (!eligibility[canonTopic]?.eligible) {
-          violations.push(`INELIGIBLE_TOPIC: Stream B topic "${streamBTopic}" has no learner history Ã¢â‚¬â€ should not assign problems`);
+          violations.push(`INELIGIBLE_TOPIC: Stream B topic "${streamBTopic}" has no learner history — should not assign problems`);
         }
       }
 
       // 4. Completing Stream B does not advance Stream A
-      // (structural check Ã¢â‚¬â€ cannot verify at runtime, documented in code)
+      // (structural check — cannot verify at runtime, documented in code)
 
       return {
         valid: violations.length === 0,
@@ -549,7 +593,7 @@
     }
   };
 
-  // Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬ Exports Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬
+  // ─── Exports ──────────────────────────────────────────────────────────────────
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = RevisionEligibilityEngine;
   }

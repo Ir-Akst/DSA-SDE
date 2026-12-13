@@ -1,5 +1,5 @@
-﻿/**
- * AlgoRecall â€” MigrationManager Module
+/**
+ * AlgoRecall — MigrationManager Module
  * 
  * Safe, idempotent data migration manager for transitioning legacy un-namespaced
  * learner progress to authenticated user-scoped namespaces.
@@ -180,7 +180,7 @@
         if (result.roadmapCompletedDays > 0) {
           parts.push(`${result.roadmapCompletedDays} roadmap days finished`);
         }
-        result.summaryText = parts.join(' â€¢ ');
+        result.summaryText = parts.join(' • ');
       }
     } catch (e) {
       console.error('[MigrationManager] detectLegacyProgress error:', e);

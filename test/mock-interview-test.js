@@ -341,6 +341,21 @@ test('Abandons active session cleanly and records abandoned history record', () 
   assert.strictEqual(saved.status, 'abandoned');
 });
 
+test('Blank/unattempted mock questions score 0/100 instead of receiving baseline credit', () => {
+  MockEngine.clearActiveSession();
+  const session = MockEngine.createSession(SAMPLE_PROBLEMS, {}, {
+    customProblemIds: ['two-sum', 'coin-change'],
+    durationMinutes: 45
+  });
+  const report = MockEngine.evaluateSession(session, {});
+  assert.strictEqual(report.attemptedCount, 0);
+  assert.strictEqual(report.overallPercentage, 0);
+  assert.strictEqual(report.reviewRequiredCount, 2);
+  assert.strictEqual(report.questionResults[0].score, 0);
+  assert.strictEqual(report.questionResults[0].selfReportedStatus, 'unsolved');
+  assert.strictEqual(report.questionResults[1].score, 0);
+});
+
 // -------------------------------------------------------------
 // SECTION 6: History Deduplication & Analytics
 // -------------------------------------------------------------

@@ -266,9 +266,12 @@
     }
     populateTopicDropdown();
     setupEventListeners();
+    setupSolveTimerListeners();
+    restoreActiveSolveTimer();
     if (window.SolutionDiscoveryController && typeof window.SolutionDiscoveryController.setupDOMListeners === 'function') {
       window.SolutionDiscoveryController.setupDOMListeners();
     }
+    setupSolveTimerTrainerIntegration();
     setupCrossTabSync();
     setupMobileNav();
     setupSettingsModalListeners();
@@ -588,7 +591,7 @@
         'Google', 'Amazon', 'Microsoft', 'Meta', 'Apple',
         'Bloomberg', 'Goldman Sachs', 'Uber', 'Adobe', 'Flipkart', 'TCS'
       ];
-      compSelect.innerHTML = `<option value="all">ðŸ¢ All Companies (${allProblems.length})</option>`;
+      compSelect.innerHTML = `<option value="all">🏢 All Companies (${allProblems.length})</option>`;
       topCompanies.forEach(c => {
         const count = allProblems.filter(p => {
           const comps = p.companies || [];
@@ -817,58 +820,6 @@
       }
     }
 
-    // Prescribed Next Learning Action Hero
-    const nextActionTitle = document.getElementById('dashboard-next-action-title');
-    const nextActionSubtitle = document.getElementById('dashboard-next-action-subtitle');
-    const btnNextAction = document.getElementById('btn-dashboard-start-session');
-
-    if (nextActionTitle && nextActionSubtitle && btnNextAction) {
-      const scrollToPlan = () => {
-        const planSec = document.getElementById('today-dsa-plan-section');
-        if (planSec) planSec.scrollIntoView({ behavior: 'smooth' });
-        else switchView('roadmap');
-      };
-
-      if (dueCount > 0) {
-        nextActionTitle.textContent = `Clear ${dueCount} Due Revision Problem${dueCount > 1 ? 's' : ''}`;
-        nextActionSubtitle.textContent = `Scientific Leitner memory intervals show retention decay. Cement your active patterns now.`;
-        btnNextAction.onclick = scrollToPlan;
-      } else {
-        let missingPrereq = null;
-        if (window.GraphEngine) {
-          const sampleStruggle = allProblems.find(p => {
-            const s = userStates[p.id];
-            return s && (s.lastRating === 'failed' || (s.confidence && s.confidence <= 2));
-          });
-          if (sampleStruggle) {
-            missingPrereq = GraphEngine.findMissingPrerequisite(sampleStruggle, allProblems, userStates);
-          }
-        }
-
-        if (missingPrereq) {
-          nextActionTitle.textContent = `Strengthen Prerequisite: ${missingPrereq.weakPrerequisiteNode.title}`;
-          nextActionSubtitle.textContent = missingPrereq.reason;
-          btnNextAction.onclick = () => switchView('graph');
-        } else {
-          nextActionTitle.textContent = `Continue Daily Structured Roadmap Workout`;
-          nextActionSubtitle.textContent = `Progress through your active curriculum track and maintain your daily problem streak.`;
-          btnNextAction.onclick = scrollToPlan;
-        }
-      }
-    }
-
-    // Revision Banner
-    const banner = document.getElementById('dashboard-revision-banner');
-    const bannerDueCount = document.getElementById('banner-due-count');
-    if (banner && bannerDueCount) {
-      bannerDueCount.textContent = dueCount;
-      if (dueCount > 0) {
-        banner.style.display = 'flex';
-      } else {
-        banner.style.display = 'none';
-      }
-    }
-
     // Render Charts (guarded when element is visible)
     const radarEl = document.getElementById('dashboard-radar-chart');
     if (radarEl && radarEl.offsetParent !== null && typeof DSACharts !== 'undefined' && typeof DSACharts.renderMasteryRadar === 'function') {
@@ -913,7 +864,7 @@
       }
 
       const confBadgeHtml = conf
-        ? `<span class="conf-badge conf-${conf}" style="font-size:10.5px;" title="${SRSEngine.getConfidenceMeta(conf).label}">â­ ${conf}/5</span> `
+        ? `<span class="conf-badge conf-${conf}" style="font-size:10.5px;" title="${SRSEngine.getConfidenceMeta(conf).label}">⭐ ${conf}/5</span> `
         : '';
 
       tr.innerHTML = `
@@ -1255,9 +1206,14 @@
   let dashRevisionSearch = '';
   let dashActiveNotesProblemId = null;
   let _dashListenersWired = false;
+  const SOLVE_TIMER_STORAGE_KEY = 'algorecall_active_solve_timer_v1';
+  const SOLVE_TIMER_IDLE_LIMIT_MS = 15 * 60 * 1000;
+  const SOLVE_TIMER_MAX_SESSION_MS = 90 * 60 * 1000;
+
   let _lastRolloverDateStr = null;
-  let activeSolveTimer = null; // { problemId, title, startedAt }
+  let activeSolveTimer = null; // { problemId, title, startedAt, lastActivityAt, lastVisibleAt }
   let _solveTimerInterval = null;
+  let _lastSolveActivityTouch = 0;
 
   function formatTimerDuration(ms) {
     const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -1269,36 +1225,104 @@
     return hrs > 0 ? `${hrs}:${mm}:${ss}` : `${mm}:${ss}`;
   }
 
+  function formatMinutesCompact(totalMins) {
+    const rounded = Math.max(0, Math.round(Number(totalMins) || 0));
+    const hrs = Math.floor(rounded / 60);
+    const mins = rounded % 60;
+    return hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+  }
+
+  function persistActiveSolveTimer() {
+    try {
+      if (activeSolveTimer && activeSolveTimer.problemId && activeSolveTimer.startedAt) {
+        localStorage.setItem(SOLVE_TIMER_STORAGE_KEY, JSON.stringify(activeSolveTimer));
+      } else {
+        localStorage.removeItem(SOLVE_TIMER_STORAGE_KEY);
+      }
+    } catch (e) { /* Ignore storage quota errors */ }
+  }
+
+  function getActiveSolveElapsedMinutes(problemId) {
+    if (!activeSolveTimer) return 0;
+    if (problemId && activeSolveTimer.problemId !== problemId) return 0;
+    const elapsedMs = Math.max(0, Date.now() - activeSolveTimer.startedAt);
+    return Math.max(1, Math.min(90, Math.round(elapsedMs / 60000)));
+  }
+
+  function checkSolveTimerAutoStop(now) {
+    if (!activeSolveTimer) return false;
+    if ((now - activeSolveTimer.startedAt) >= SOLVE_TIMER_MAX_SESSION_MS) {
+      stopSolveTimer('max_cap');
+      return true;
+    }
+    if (typeof document !== 'undefined' && !document.hidden) {
+      const idleAnchor = Math.max(
+        activeSolveTimer.lastActivityAt || activeSolveTimer.startedAt,
+        activeSolveTimer.lastVisibleAt || activeSolveTimer.startedAt
+      );
+      if ((now - idleAnchor) >= SOLVE_TIMER_IDLE_LIMIT_MS) {
+        stopSolveTimer('idle');
+        return true;
+      }
+    }
+    return false;
+  }
+
   function updateSolveTimerPill() {
-    const pill = document.getElementById('dash-active-timer-pill');
-    const txt = document.getElementById('dash-active-timer-text');
-    if (!pill || !txt) return;
+    const now = Date.now();
+    if (activeSolveTimer && checkSolveTimerAutoStop(now)) return;
+
+    const pills = [
+      { pill: document.getElementById('dash-active-timer-pill'), txt: document.getElementById('dash-active-timer-text') },
+      { pill: document.getElementById('global-active-timer-pill'), txt: document.getElementById('global-active-timer-text') }
+    ];
+
     if (!activeSolveTimer) {
-      pill.style.display = 'none';
+      pills.forEach(({ pill }) => { if (pill) pill.style.display = 'none'; });
       return;
     }
-    const elapsed = formatTimerDuration(Date.now() - activeSolveTimer.startedAt);
+
+    const elapsed = formatTimerDuration(now - activeSolveTimer.startedAt);
     const shortTitle = activeSolveTimer.title.length > 26
       ? activeSolveTimer.title.slice(0, 24) + '...'
       : activeSolveTimer.title;
-    txt.textContent = `Solving ${shortTitle} · ${elapsed}`;
-    pill.style.display = 'inline-flex';
+    const label = `Solving ${shortTitle} · ${elapsed}`;
+    pills.forEach(({ pill, txt }) => {
+      if (pill && txt) {
+        txt.textContent = label;
+        pill.style.display = 'inline-flex';
+      }
+    });
   }
 
-  function stopSolveTimer() {
+  function stopSolveTimer(reason = 'manual') {
+    const reasonKey = (typeof reason === 'string') ? reason : 'manual';
     if (_solveTimerInterval) {
       clearInterval(_solveTimerInterval);
       _solveTimerInterval = null;
     }
+    const stoppedTitle = activeSolveTimer ? activeSolveTimer.title : '';
     activeSolveTimer = null;
+    persistActiveSolveTimer();
     updateSolveTimerPill();
+
+    if (stoppedTitle && typeof showPlanConfirmation === 'function') {
+      if (reasonKey === 'idle') {
+        showPlanConfirmation(`Stopwatch auto-stopped for "${stoppedTitle}" after 15 min of inactivity.`, true);
+      } else if (reasonKey === 'max_cap') {
+        showPlanConfirmation(`Stopwatch auto-stopped for "${stoppedTitle}" after reaching the 90 min session cap.`, true);
+      }
+    }
   }
 
   function startSolveTimer(problemId) {
     if (!problemId) return;
     const prob = allProblems.find(p => p.id === problemId);
     if (!prob) return;
+    const now = Date.now();
     if (activeSolveTimer && activeSolveTimer.problemId === problemId) {
+      activeSolveTimer.lastActivityAt = now;
+      persistActiveSolveTimer();
       updateSolveTimerPill();
       return;
     }
@@ -1306,10 +1330,107 @@
     activeSolveTimer = {
       problemId,
       title: prob.title || problemId,
-      startedAt: Date.now()
+      startedAt: now,
+      lastActivityAt: now,
+      lastVisibleAt: now
     };
+    persistActiveSolveTimer();
     updateSolveTimerPill();
     _solveTimerInterval = setInterval(updateSolveTimerPill, 1000);
+  }
+
+  function touchSolveTimerActivity() {
+    if (!activeSolveTimer) return;
+    const now = Date.now();
+    if (now - _lastSolveActivityTouch < 2000) return;
+    _lastSolveActivityTouch = now;
+    activeSolveTimer.lastActivityAt = now;
+    if (typeof document !== 'undefined' && !document.hidden) {
+      activeSolveTimer.lastVisibleAt = now;
+    }
+    persistActiveSolveTimer();
+  }
+
+  function restoreActiveSolveTimer() {
+    try {
+      const raw = localStorage.getItem(SOLVE_TIMER_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved || !saved.problemId || !saved.startedAt) {
+        localStorage.removeItem(SOLVE_TIMER_STORAGE_KEY);
+        return;
+      }
+      const now = Date.now();
+      if ((now - saved.startedAt) >= SOLVE_TIMER_MAX_SESSION_MS) {
+        localStorage.removeItem(SOLVE_TIMER_STORAGE_KEY);
+        return;
+      }
+      const prob = allProblems.find(p => p.id === saved.problemId);
+      activeSolveTimer = {
+        problemId: saved.problemId,
+        title: (prob && prob.title) || saved.title || saved.problemId,
+        startedAt: saved.startedAt,
+        lastActivityAt: now,
+        lastVisibleAt: now
+      };
+      persistActiveSolveTimer();
+      updateSolveTimerPill();
+      if (_solveTimerInterval) clearInterval(_solveTimerInterval);
+      _solveTimerInterval = setInterval(updateSolveTimerPill, 1000);
+    } catch (e) { /* Ignore corrupted timer state */ }
+  }
+
+  function setupSolveTimerListeners() {
+    if (window._solveTimerListenersAttached) return;
+    window._solveTimerListenersAttached = true;
+
+    window.startSolveTimer = startSolveTimer;
+    window.stopSolveTimer = stopSolveTimer;
+    window.getActiveSolveElapsedMinutes = getActiveSolveElapsedMinutes;
+
+    document.getElementById('btn-global-stop-timer')?.addEventListener('click', () => stopSolveTimer('manual'));
+
+    ['pointerdown', 'keydown', 'scroll', 'focus'].forEach(evtName => {
+      window.addEventListener(evtName, touchSolveTimerActivity, { passive: true });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!activeSolveTimer) return;
+      if (!document.hidden) {
+        activeSolveTimer.lastVisibleAt = Date.now();
+        activeSolveTimer.lastActivityAt = Date.now();
+        persistActiveSolveTimer();
+        updateSolveTimerPill();
+      }
+    });
+  }
+
+  function setupSolveTimerTrainerIntegration() {
+    const sdc = window.SolutionDiscoveryController;
+    if (!sdc || sdc._solveTimerWrapped) return;
+    sdc._solveTimerWrapped = true;
+
+    if (typeof sdc.openModal === 'function') {
+      const origOpen = sdc.openModal;
+      sdc.openModal = function (problemId) {
+        const res = origOpen.call(this, problemId);
+        if (problemId) startSolveTimer(problemId);
+        return res;
+      };
+    }
+
+    ['completeSession', 'abandonSession', 'pauseSession'].forEach(methodName => {
+      if (typeof sdc[methodName] !== 'function') return;
+      const origMethod = sdc[methodName];
+      sdc[methodName] = function (...args) {
+        const activeId = (typeof sdc.getActiveSession === 'function') ? sdc.getActiveSession()?.problemId : null;
+        const result = origMethod.apply(this, args);
+        if (activeSolveTimer && (!activeId || activeSolveTimer.problemId === activeId)) {
+          stopSolveTimer(methodName === 'completeSession' ? 'completed' : 'paused');
+        }
+        return result;
+      };
+    });
   }
 
   function renderDashboardProductivity() {
@@ -2321,7 +2442,7 @@
       });
     }
 
-    document.getElementById('btn-dash-stop-timer')?.addEventListener('click', stopSolveTimer);
+    document.getElementById('btn-dash-stop-timer')?.addEventListener('click', () => stopSolveTimer('manual'));
 
     document.getElementById('btn-dash-advance-day')?.addEventListener('click', (e) => {
       if (!window.RoadmapEngine || typeof RoadmapEngine.completeDayAndAdvance !== 'function') return;
@@ -2555,89 +2676,91 @@
     }
   }
 
-  // Wire Continue Learning Button
-  function setupDashboardContinueLearning() {
-    const btnContinue = document.getElementById('btn-dashboard-continue-learning');
-    if (!btnContinue || btnContinue._wired) return;
-    btnContinue._wired = true;
+  // Wire Continue Learning Buttons (Primary hero + secondary banner CTA)
+  function handleContinueLearningClick() {
+    // 1. If an active trainer session exists, prioritize resuming it
+    if (window.SolutionDiscoveryController && typeof window.SolutionDiscoveryController.getActiveSession === 'function') {
+      const s = window.SolutionDiscoveryController.getActiveSession();
+      if (s && s.status !== 'completed' && s.status !== 'abandoned' && s.problemId) {
+        startSolveTimer(s.problemId);
+        window.SolutionDiscoveryController.openModal(s.problemId);
+        return;
+      }
+    }
 
-    btnContinue.addEventListener('click', () => {
-      // 1. If an active trainer session exists, prioritize resuming it
-      if (window.SolutionDiscoveryController && typeof window.SolutionDiscoveryController.getActiveSession === 'function') {
-        const s = window.SolutionDiscoveryController.getActiveSession();
-        if (s && s.status !== 'completed' && s.status !== 'abandoned' && s.problemId) {
-          window.SolutionDiscoveryController.openModal(s.problemId);
+    // 2. If an active revision session exists, prioritize resuming it
+    if (window.RevisionSessionController && typeof window.RevisionSessionController.getActiveSession === 'function') {
+      const s = window.RevisionSessionController.getActiveSession();
+      if (s && s.status !== 'completed' && s.status !== 'discarded' && Array.isArray(s.problemIds) && s.problemIds.length > 0) {
+        if (typeof renderActiveRecallSessionModal === 'function') {
+          activeRecallSessionState = s;
+          renderActiveRecallSessionModal();
           return;
         }
       }
+    }
 
-      // 2. If an active revision session exists, prioritize resuming it
-      if (window.RevisionSessionController && typeof window.RevisionSessionController.getActiveSession === 'function') {
-        const s = window.RevisionSessionController.getActiveSession();
-        if (s && s.status !== 'completed' && s.status !== 'discarded' && Array.isArray(s.problemIds) && s.problemIds.length > 0) {
-          if (typeof renderActiveRecallSessionModal === 'function') {
-            activeRecallSessionState = s;
-            renderActiveRecallSessionModal();
-            return;
-          }
-        }
-      }
+    // 3. Otherwise, resolve next eligible uncompleted problem from Stream A -> Stream B -> Stream C
+    if (!window.RoadmapEngine) return;
+    const todayPlan = (typeof RoadmapEngine.getTodayAuthoritativePlan === 'function')
+      ? RoadmapEngine.getTodayAuthoritativePlan(allProblems, userStates)
+      : null;
 
-      // 3. Otherwise, resolve next eligible uncompleted problem from Stream A -> Stream B -> Stream C
-      if (!window.RoadmapEngine) return;
-      const todayPlan = (typeof RoadmapEngine.getTodayAuthoritativePlan === 'function')
-        ? RoadmapEngine.getTodayAuthoritativePlan(allProblems, userStates)
+    let nextProbId = null;
+    if (todayPlan?.streamA?.problemIds) {
+      nextProbId = todayPlan.streamA.problemIds.find(pid => !userStates[pid]?.lastReviewed && !userStates[pid]?.solved);
+    } else if (todayPlan?.streamA?.problems) {
+      nextProbId = todayPlan.streamA.problems.find(p => !userStates[p.id]?.lastReviewed && !userStates[p.id]?.solved)?.id;
+    }
+    if (!nextProbId && todayPlan?.streamB?.problemIds) {
+      nextProbId = todayPlan.streamB.problemIds.find(pid => !userStates[pid]?.lastReviewed && !userStates[pid]?.solved);
+    } else if (!nextProbId && todayPlan?.streamB?.problems) {
+      nextProbId = todayPlan.streamB.problems.find(p => !userStates[p.id]?.lastReviewed && !userStates[p.id]?.solved)?.id;
+    }
+    if (!nextProbId) {
+      const plan120 = (typeof RoadmapEngine.get120DayRoadmap === 'function')
+        ? RoadmapEngine.get120DayRoadmap(userStates)
         : null;
+      const dayNumber = todayPlan?.dayNumber || 1;
+      const activeDay = (plan120?.days && plan120.days.length > 0)
+        ? (plan120.days.find(d => (d.sequenceIndex || d.dayNumber) === dayNumber) || plan120.days[0])
+        : null;
+      if (activeDay?.streams?.foundation_revision?.problemIds) {
+        nextProbId = activeDay.streams.foundation_revision.problemIds.find(pid => !userStates[pid]?.lastReviewed && !userStates[pid]?.solved);
+      }
+    }
+    if (!nextProbId && todayPlan?.streamC?.dueProblems?.length > 0) {
+      nextProbId = todayPlan.streamC.dueProblems[0].id;
+    }
+    const nextProb = nextProbId ? allProblems.find(p => p.id === nextProbId) : null;
 
-      let nextProbId = null;
-      if (todayPlan?.streamA?.problemIds) {
-        nextProbId = todayPlan.streamA.problemIds.find(pid => !userStates[pid]?.lastReviewed && !userStates[pid]?.solved);
-      } else if (todayPlan?.streamA?.problems) {
-        nextProbId = todayPlan.streamA.problems.find(p => !userStates[p.id]?.lastReviewed && !userStates[p.id]?.solved)?.id;
+    if (nextProb) {
+      const rowEl = document.getElementById(`dash-row-${nextProb.id}`);
+      if (rowEl) {
+        rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        rowEl.style.boxShadow = '0 0 0 2px #3b82f6, 0 0 16px rgba(59, 130, 246, 0.4)';
+        setTimeout(() => { rowEl.style.boxShadow = ''; }, 3000);
       }
-      if (!nextProbId && todayPlan?.streamB?.problemIds) {
-        nextProbId = todayPlan.streamB.problemIds.find(pid => !userStates[pid]?.lastReviewed && !userStates[pid]?.solved);
-      } else if (!nextProbId && todayPlan?.streamB?.problems) {
-        nextProbId = todayPlan.streamB.problems.find(p => !userStates[p.id]?.lastReviewed && !userStates[p.id]?.solved)?.id;
+      if (nextProb.url && nextProb.url.startsWith('http')) {
+        startSolveTimer(nextProb.id);
+        window.open(nextProb.url, '_blank', 'noopener,noreferrer');
       }
-      if (!nextProbId) {
-        const plan120 = (typeof RoadmapEngine.get120DayRoadmap === 'function')
-          ? RoadmapEngine.get120DayRoadmap(userStates)
-          : null;
-        const dayNumber = todayPlan?.dayNumber || 1;
-        const activeDay = (plan120?.days && plan120.days.length > 0)
-          ? (plan120.days.find(d => (d.sequenceIndex || d.dayNumber) === dayNumber) || plan120.days[0])
-          : null;
-        if (activeDay?.streams?.foundation_revision?.problemIds) {
-          nextProbId = activeDay.streams.foundation_revision.problemIds.find(pid => !userStates[pid]?.lastReviewed && !userStates[pid]?.solved);
-        }
-      }
-      if (!nextProbId && todayPlan?.streamC?.dueProblems?.length > 0) {
-        nextProbId = todayPlan.streamC.dueProblems[0].id;
-      }
-      const nextProb = nextProbId ? allProblems.find(p => p.id === nextProbId) : null;
-
-      if (nextProb) {
-        const rowEl = document.getElementById(`dash-row-${nextProb.id}`);
-        if (rowEl) {
-          rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          rowEl.style.boxShadow = '0 0 0 2px #3b82f6, 0 0 16px rgba(59, 130, 246, 0.4)';
-          setTimeout(() => { rowEl.style.boxShadow = ''; }, 3000);
-        }
-        if (nextProb.url && nextProb.url.startsWith('http')) {
-          startSolveTimer(nextProb.id);
-          window.open(nextProb.url, '_blank', 'noopener,noreferrer');
-        }
+    } else {
+      let dueCount = 0;
+      allProblems.forEach(p => { if (SRSEngine.isDue(userStates[p.id])) dueCount++; });
+      if (dueCount > 0 && typeof launchActiveRecallSession === 'function') {
+        launchActiveRecallSession();
       } else {
-        // If all tasks completed, check if revisions due
-        let dueCount = 0;
-        allProblems.forEach(p => { if (SRSEngine.isDue(userStates[p.id])) dueCount++; });
-        if (dueCount > 0 && typeof launchActiveRecallSession === 'function') {
-          launchActiveRecallSession();
-        } else {
-          alert('All tasks in today\'s plan are completed! Great job! You can view the full roadmap or practice extra problems.');
-        }
+        alert('All tasks in today\'s plan are completed! Great job! You can view the full roadmap or practice extra problems.');
       }
+    }
+  }
+
+  function setupDashboardContinueLearning() {
+    document.querySelectorAll('.js-continue-learning-cta, #btn-dashboard-continue-learning, #btn-dashboard-continue-learning-hero').forEach(btn => {
+      if (btn._wired) return;
+      btn._wired = true;
+      btn.addEventListener('click', handleContinueLearningClick);
     });
   }
 
@@ -2688,6 +2811,9 @@
     st.solved = false;
     st.isMastered = false;
     st.stage = 0;
+    if (activeSolveTimer && activeSolveTimer.problemId === probId) {
+      stopSolveTimer('unsolved');
+    }
     saveUserStates();
     if (window.RoadmapEngine && typeof RoadmapEngine.unsyncProblemListSolve === 'function') {
       const probObj = allProblems.find(item => item.id === probId);
@@ -2923,6 +3049,7 @@
             setTimeout(() => cardEl.classList.remove('pulse-focus-card'), 2200);
           }
           if (nextItem.task.url) {
+            startSolveTimer(nextItem.task.id);
             window.open(nextItem.task.url, '_blank', 'noopener,noreferrer');
           }
         };
@@ -2946,7 +3073,7 @@
 
     if (learnTopicTitle) learnTopicTitle.textContent = `${plan.learn.topic}`;
     if (learnTimeBadge) learnTimeBadge.textContent = `~${plan.timeAllocation.learnMinutes}m target`;
-    if (learnConceptSub) learnConceptSub.textContent = `New questions Â· ${plan.learn.topic} Â· Adaptive difficulty progression`;
+    if (learnConceptSub) learnConceptSub.textContent = `New questions · ${plan.learn.topic} · Adaptive difficulty progression`;
 
     if (learnList) {
       if (!plan.learn.problems || plan.learn.problems.length === 0) {
@@ -3018,7 +3145,7 @@
 
     if (topicRevTitle) topicRevTitle.textContent = `${topicRevTopicName}`;
     if (topicRevTimeBadge) topicRevTimeBadge.textContent = `~${plan.timeAllocation.topicRevisionMinutes}m target`;
-    if (topicRevConceptSub) topicRevConceptSub.textContent = `Topic-focused practice Â· ${topicRevTopicName} Â· Adaptive difficulty`;
+    if (topicRevConceptSub) topicRevConceptSub.textContent = `Topic-focused practice · ${topicRevTopicName} · Adaptive difficulty`;
 
     if (topicRevList) {
       if (!topicRevProblems || topicRevProblems.length === 0) {
@@ -3349,11 +3476,13 @@
     const estMinutes = (window.RoadmapEngine && RoadmapEngine.getProblemEstimatedMinutes)
       ? RoadmapEngine.getProblemEstimatedMinutes(p.difficulty, isRevision)
       : (p.difficulty === 'Easy' ? 15 : p.difficulty === 'Medium' ? 30 : 45);
+    const activeTimerMins = getActiveSolveElapsedMinutes(problemId);
+    const loggedMinutes = activeTimerMins > 0 ? activeTimerMins : estMinutes;
 
     userStates[problemId] = SRSEngine.processReview(
       currState,
       rating,
-      estMinutes,
+      loggedMinutes,
       `Daily Plan: ${outcomeLabel}`,
       confidence,
       {
@@ -3361,6 +3490,9 @@
         isTopicPractice: isTopicPractice
       }
     );
+    if (activeSolveTimer && activeSolveTimer.problemId === problemId) {
+      stopSolveTimer('submitted');
+    }
     if (window.RoadmapEngine && RoadmapEngine.isTaskSkippedToday && RoadmapEngine.isTaskSkippedToday(problemId)) {
       RoadmapEngine.unskipPlanTask(problemId);
     }
@@ -3417,6 +3549,7 @@
         const id = btn.dataset.problemId;
         const url = btn.dataset.url;
         const p = allProblems.find(item => item.id === id);
+        if (id) startSolveTimer(id);
         if (url) {
           window.open(url, '_blank', 'noopener,noreferrer');
         } else if (p) {
@@ -3504,6 +3637,9 @@
       el.onclick = (e) => {
         const id = el.dataset.problemId;
         const p = allProblems.find(item => item.id === id);
+        if (id && (el.classList.contains('plan-task-link') || (!userStates[id]?.lastReviewed && !userStates[id]?.solved))) {
+          startSolveTimer(id);
+        }
         if (el.classList.contains('plan-detail-btn') || !p?.url) {
           e.preventDefault();
           openDetailModal(id);
@@ -3585,7 +3721,7 @@
       }
     } else if (streamName === 'spacedRevision') {
       if (modalTitle) modalTitle.textContent = 'Refresh Spaced Revision Questions';
-      if (modalSubtitle) modalSubtitle.textContent = 'Due Spaced Recall Â· All Topics';
+      if (modalSubtitle) modalSubtitle.textContent = 'Due Spaced Recall · All Topics';
       if (modalBadge) {
         modalBadge.textContent = 'SPACED REVISION';
         modalBadge.className = 'plan-section-badge spaced-revise-badge';
@@ -4131,8 +4267,8 @@
     }
     if (pillEl) {
       pillEl.textContent = calib.uncertainty.isProvisional
-        ? `Provisional (Â±${calib.uncertainty.uncertaintyMargin} pts)`
-        : `Empirical (Â±${calib.uncertainty.uncertaintyMargin} pts)`;
+        ? `Provisional (±${calib.uncertainty.uncertaintyMargin} pts)`
+        : `Empirical (±${calib.uncertainty.uncertaintyMargin} pts)`;
       if (calib.uncertainty.isProvisional) {
         pillEl.style.borderColor = 'rgba(245, 158, 11, 0.4)';
         pillEl.style.color = '#f59e0b';
@@ -4451,7 +4587,7 @@
           <td colspan="8" style="text-align:center; padding:45px 20px;">
             <div style="max-width:380px; margin:0 auto;">
               <i class="fa-solid fa-filter-circle-xmark" style="font-size:36px; color:var(--text-dim); margin-bottom:12px;"></i>
-              <h4 style="color:#fff; font-size:16px; margin:0 0 6px;">No Matching Problems Found</h4>
+              <h4 style="color:var(--text-main); font-size:16px; margin:0 0 6px;">No Matching Problems Found</h4>
               <p style="font-size:13px; color:var(--text-dim); margin:0 0 16px;">We could not find any problem matching your search criteria or active filters.</p>
               <button type="button" class="btn btn-secondary btn-sm" onclick="clearAllProblemFilters()">
                 <i class="fa-solid fa-arrows-rotate"></i> Reset All Filters
@@ -4537,7 +4673,7 @@
             <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
               <span class="problem-order-pill" title="Curriculum Sequence #${p.orderIndex || (idx + 1)}">#${p.orderIndex || (idx + 1)}</span>
               ${plat.available ? `
-                <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="problem-title" title="Direct External Practice Link: Open '${escapeHtml(p.title)}' on ${plat.name}">
+                <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="problem-title" data-id="${p.id}" title="Direct External Practice Link: Open '${escapeHtml(p.title)}' on ${plat.name}">
                   ${escapeHtml(p.title)}
                   <i class="fa-solid fa-arrow-up-right-from-square external-link-icon"></i>
                 </a>
@@ -4772,9 +4908,22 @@
       clearAllProblemFilters();
     });
 
-    // 8. Delegate Problem Actions in table:
-    // Bookmark click
+    // 8. Delegate Problem Actions in table & external question launches:
     document.body.addEventListener('click', (e) => {
+      const extLaunch = e.target.closest('a.problem-title[data-id], #detail-modal-url[data-id], #fc-back-link[data-id], #recall-problem-ext-link[data-id]');
+      if (extLaunch && extLaunch.dataset.id) {
+        startSolveTimer(extLaunch.dataset.id);
+      }
+
+      const roadmapDetailSolve = e.target.closest('#roadmap-120-content-area .btn-action-detail[data-id]');
+      if (roadmapDetailSolve) {
+        const rid = roadmapDetailSolve.dataset.id;
+        const rState = userStates[rid];
+        if (rid && !(rState && (rState.lastReviewed || rState.solved))) {
+          startSolveTimer(rid);
+        }
+      }
+
       const bmBtn = e.target.closest('.btn-action-bookmark');
       if (bmBtn) {
         e.preventDefault();
@@ -5422,6 +5571,9 @@
     const summaryContainer = document.getElementById('recall-session-summary');
 
     if (session.status === 'completed' || session.currentIndex >= session.problemIds.length) {
+      if (activeSolveTimer && session.problemIds.includes(activeSolveTimer.problemId)) {
+        stopSolveTimer('completed');
+      }
       if (activeContainer) activeContainer.style.display = 'none';
       if (summaryContainer) summaryContainer.style.display = 'block';
 
@@ -5451,6 +5603,7 @@
 
     const currentId = session.problemIds[session.currentIndex];
     const problem = allProblems.find(p => p.id === currentId) || { id: currentId, title: currentId, topic: 'General', difficulty: 'Medium' };
+    startSolveTimer(currentId);
 
     const stepCounter = document.getElementById('recall-step-counter');
     if (stepCounter) stepCounter.textContent = 'Problem ' + (session.currentIndex + 1) + ' of ' + session.problemIds.length;
@@ -5477,7 +5630,10 @@
     if (patternEl) patternEl.textContent = problem.pattern ? ('Pattern: ' + problem.pattern) : (problem.subtopic ? ('Subtopic: ' + problem.subtopic) : '');
 
     const extLink = document.getElementById('recall-problem-ext-link');
-    if (extLink) extLink.href = problem.url || '#';
+    if (extLink) {
+      extLink.href = problem.url || '#';
+      extLink.dataset.id = currentId;
+    }
 
     const scratchpad = document.getElementById('recall-scratchpad-input');
     if (scratchpad) scratchpad.value = session.scratchpadNotes || '';
@@ -5490,7 +5646,7 @@
       const hintObj = window.RevisionSessionController.getScaffoldingHint(problem, session.hintsRevealed);
       if (hintDisplay) hintDisplay.style.display = 'block';
       if (hintText) hintText.textContent = hintObj.text;
-      if (hintTitle) hintTitle.textContent = 'Hint Level ' + hintObj.level + ': ' + hintObj.category;
+      if (hintTitle) hintTitle.textContent = 'Hint Level ' + hintObj.level + ': ' + (hintObj.category || hintObj.title || 'Guidance');
       if (btnHint) btnHint.textContent = 'Reveal Next Hint (' + Math.min(session.hintsRevealed + 1, 5) + '/5)';
     } else {
       if (hintDisplay) hintDisplay.style.display = 'none';
@@ -5538,12 +5694,16 @@
     const scratchpad = document.getElementById('recall-scratchpad-input');
     const notes = scratchpad ? scratchpad.value : '';
 
-    const res = rsc.submitRecallRating(currentId, ratingKey, 10, notes, {
+    const elapsedMins = getActiveSolveElapsedMinutes(currentId) || 10;
+    const res = rsc.submitRecallRating(currentId, ratingKey, elapsedMins, notes, {
       hintsUsed: (session.hintsRevealed > 0) || Boolean(session.solutionRevealed),
       hintsRevealed: session.hintsRevealed || 0,
       solutionRevealed: Boolean(session.solutionRevealed),
       userStatesRef: userStates
     });
+    if (res.success && res.isSessionComplete && activeSolveTimer && activeSolveTimer.problemId === currentId) {
+      stopSolveTimer('completed');
+    }
 
     if (!res.success) {
       console.warn('Rating submission blocked:', res);
@@ -5688,12 +5848,75 @@
 
       if (learningTimeEl) {
         const totalMins = (act.timeTracking && act.timeTracking.totalReliableTimeMinutes) || 0;
-        const hrs = Math.floor(totalMins / 60);
-        const mins = Math.round(totalMins % 60);
-        learningTimeEl.textContent = `${hrs}h ${mins}m`;
+        learningTimeEl.textContent = formatMinutesCompact(totalMins);
       }
       if (timeEventsCountEl && act.timeTracking) {
         timeEventsCountEl.textContent = act.timeTracking.recordedTimeEventCount || 0;
+      }
+
+      const dailyTimeSummaryEl = document.getElementById('analytics-daily-time-summary');
+      const dailyTimeListEl = document.getElementById('analytics-daily-time-list');
+      if (dailyTimeSummaryEl && act.timeTracking) {
+        const todayM = act.timeTracking.todayMinutes || 0;
+        const weekM = act.timeTracking.last7DaysMinutes || 0;
+        dailyTimeSummaryEl.textContent = `Today: ${formatMinutesCompact(todayM)} • Last 7d: ${formatMinutesCompact(weekM)}`;
+      }
+      if (dailyTimeListEl) {
+        const breakdown = (act.timeTracking && Array.isArray(act.timeTracking.dailyBreakdown))
+          ? act.timeTracking.dailyBreakdown.slice(0, 14)
+          : [];
+        if (breakdown.length === 0) {
+          dailyTimeListEl.innerHTML = `<div style="font-size:12.5px; color:var(--text-dim); padding:10px 4px; text-align:center;">No timed study sessions recorded yet. Open any problem or mock interview to track daily study time.</div>`;
+        } else {
+          const nowLocal = new Date();
+          const toLocalKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const todayKey = toLocalKey(nowLocal);
+          const yestDate = new Date(nowLocal);
+          yestDate.setDate(nowLocal.getDate() - 1);
+          const yesterdayKey = toLocalKey(yestDate);
+          const maxMins = Math.max(15, ...breakdown.map(d => Number(d.totalMinutes) || 0));
+
+          dailyTimeListEl.innerHTML = breakdown.map(entry => {
+            const totalM = Number(entry.totalMinutes) || 0;
+            const practiceM = Number(entry.practiceMinutes) || 0;
+            const mockM = Number(entry.mockMinutes) || 0;
+            const pct = Math.min(100, Math.max(4, Math.round((totalM / maxMins) * 100)));
+            let dateLabel = entry.date;
+            if (entry.date === todayKey) {
+              dateLabel = 'Today';
+            } else if (entry.date === yesterdayKey) {
+              dateLabel = 'Yesterday';
+            } else {
+              const parts = String(entry.date).split('-');
+              if (parts.length === 3) {
+                const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                dateLabel = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+              }
+            }
+            const splitParts = [];
+            if (practiceM > 0) splitParts.push(`Practice ${formatMinutesCompact(practiceM)}`);
+            if (mockM > 0) splitParts.push(`Mock ${formatMinutesCompact(mockM)}`);
+            if (entry.sessionsCount) splitParts.push(`${entry.sessionsCount} session${entry.sessionsCount === 1 ? '' : 's'}`);
+            const metaStr = splitParts.join(' • ');
+
+            return `
+              <div class="daily-time-row" data-date="${escapeHtml(entry.date)}" style="display:grid; grid-template-columns:120px 1fr auto; align-items:center; gap:12px;">
+                <div style="font-size:12.5px; font-weight:${entry.date === todayKey ? '700' : '600'}; color:${entry.date === todayKey ? 'var(--primary)' : 'var(--text-main)'};">
+                  ${escapeHtml(dateLabel)}
+                </div>
+                <div title="${escapeHtml(metaStr)}">
+                  <div style="height:8px; background:rgba(148,163,184,0.16); border-radius:999px; overflow:hidden;">
+                    <div style="width:${pct}%; height:100%; background:linear-gradient(90deg, var(--primary), #10b981); border-radius:999px;"></div>
+                  </div>
+                  ${metaStr ? `<div style="font-size:10.5px; color:var(--text-dim); margin-top:3px;">${escapeHtml(metaStr)}</div>` : ''}
+                </div>
+                <div style="font-size:12.5px; font-weight:700; color:var(--text-main); min-width:54px; text-align:right;">
+                  ${formatMinutesCompact(totalM)}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
       }
 
       // SECTION 2: ACTIONABLE RECOMMENDATIONS
@@ -6305,7 +6528,7 @@
 
     if (fcFrontCompanies) {
       fcFrontCompanies.innerHTML = (p.companies || []).slice(0, 3).map(c => `
-        <span class="company-badge ${c.toLowerCase().replace(/[^a-z]/g, '')}">ðŸ¢ ${c}</span>
+        <span class="company-badge ${c.toLowerCase().replace(/[^a-z]/g, '')}">🏢 ${c}</span>
       `).join('');
     }
 
@@ -6317,7 +6540,10 @@
     const fcBackNotes = document.getElementById('fc-back-notes');
 
     if (fcBackTitle) fcBackTitle.textContent = p.title;
-    if (fcBackLink) fcBackLink.href = p.url || '#';
+    if (fcBackLink) {
+      fcBackLink.href = p.url || '#';
+      fcBackLink.dataset.id = p.id;
+    }
     if (fcBackTime) fcBackTime.textContent = p.timeComplexity || 'O(N)';
     if (fcBackSpace) fcBackSpace.textContent = p.spaceComplexity || 'O(1)';
     if (fcBackNotes) fcBackNotes.textContent = p.notes || 'Recall core data structure properties, pointer movements, and base case transitions.';
@@ -6603,6 +6829,7 @@
 
     const linkEl = document.getElementById('detail-modal-url');
     if (linkEl) {
+      linkEl.dataset.id = problemId;
       if (p.url) {
         linkEl.href = p.url;
         linkEl.style.display = 'inline-flex';
@@ -6623,7 +6850,7 @@
     const compEl = document.getElementById('detail-modal-companies');
     if (compEl) {
       compEl.innerHTML = (p.companies && p.companies.length)
-        ? p.companies.map(c => `<span class="company-badge ${c.toLowerCase().replace(/[^a-z]/g, '')}">ðŸ¢ ${c}</span>`).join('')
+        ? p.companies.map(c => `<span class="company-badge ${c.toLowerCase().replace(/[^a-z]/g, '')}">🏢 ${c}</span>`).join('')
         : '<span style="color:var(--text-dim); font-size:12px;">General DSA</span>';
     }
 
@@ -6647,7 +6874,7 @@
                 <span class="badge badge-${sProb.difficulty.toLowerCase()}" style="font-size:10px;">${sProb.difficulty}</span>
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
-                ${sConf ? `<span class="conf-badge conf-${sConf}" style="font-size:10px;">â­ ${sConf}/5</span>` : (sSolved ? `<span class="badge badge-easy" style="font-size:10px;">Solved</span>` : `<span class="badge badge-srs-unsolved" style="font-size:10px;">Next</span>`)}
+                ${sConf ? `<span class="conf-badge conf-${sConf}" style="font-size:10px;">⭐ ${sConf}/5</span>` : (sSolved ? `<span class="badge badge-easy" style="font-size:10px;">Solved</span>` : `<span class="badge badge-srs-unsolved" style="font-size:10px;">Next</span>`)}
               </div>
             </div>
           `;
@@ -7890,7 +8117,7 @@
 
           let icon = isDayDone ? '<i class="fa-solid fa-check"></i>' : (day.isExamDay ? '<i class="fa-solid fa-trophy"></i>' : day.isReviewDay ? '<i class="fa-solid fa-bolt"></i>' : (hasCustomTopic ? '<i class="fa-solid fa-shuffle"></i>' : `<i class="fa-solid fa-code"></i>`));
           let dayName = dayNames[idx] || `Day ${day.dayNumber}`;
-          let label = day.isExamDay ? `Day 7: Weekend Test ðŸ†` : day.isReviewDay ? `Day 6: Flashcards ⚡` : `Day ${day.dayNumber} (${dayName})`;
+          let label = day.isExamDay ? `Day 7: Weekend Test 🏆` : day.isReviewDay ? `Day 6: Flashcards ⚡` : `Day ${day.dayNumber} (${dayName})`;
 
           pill.innerHTML = `${icon} <span>${label}</span>`;
           pill.addEventListener('click', () => {
@@ -8547,12 +8774,12 @@
                     </div>
                     <div class="topic-adjust-btn-group">
                       <button type="button" class="btn-topic-move" data-stream="current_learning" data-topic="${escapeHtml(item.topic)}" data-dir="up" ${isFirst ? 'disabled' : ''} title="Move '${escapeHtml(item.topic)}' Up in Roadmap">
-                        â–² Up
+                        ▲ Up
                       </button>
                       <button type="button" class="btn-topic-move" data-stream="current_learning" data-topic="${escapeHtml(item.topic)}" data-dir="down" ${isLast ? 'disabled' : ''} title="Move '${escapeHtml(item.topic)}' Down in Roadmap">
-                        â–¼ Down
+                        ▼ Down
                       </button>
-                      <span class="topic-drag-handle" title="Drag to reorder topic" style="cursor:grab; font-size:16px; color:var(--text-dim); padding:0 4px;">â‹®â‹®</span>
+                      <span class="topic-drag-handle" title="Drag to reorder topic" style="cursor:grab; font-size:16px; color:var(--text-dim); padding:0 4px;">⋮⋮</span>
                     </div>
                   </div>
                   <div style="font-size:12px; color:var(--text-dim); margin-top:4px;">
@@ -8604,12 +8831,12 @@
                     </div>
                     <div class="topic-adjust-btn-group">
                       <button type="button" class="btn-topic-move" data-stream="foundation_revision" data-topic="${escapeHtml(item.topic)}" data-dir="up" ${isFirst ? 'disabled' : ''} title="Move '${escapeHtml(item.topic)}' Up in Roadmap">
-                        â–² Up
+                        ▲ Up
                       </button>
                       <button type="button" class="btn-topic-move" data-stream="foundation_revision" data-topic="${escapeHtml(item.topic)}" data-dir="down" ${isLast ? 'disabled' : ''} title="Move '${escapeHtml(item.topic)}' Down in Roadmap">
-                        â–¼ Down
+                        ▼ Down
                       </button>
-                      <span class="topic-drag-handle" title="Drag to reorder topic" style="cursor:grab; font-size:16px; color:var(--text-dim); padding:0 4px;">â‹®â‹®</span>
+                      <span class="topic-drag-handle" title="Drag to reorder topic" style="cursor:grab; font-size:16px; color:var(--text-dim); padding:0 4px;">⋮⋮</span>
                     </div>
                   </div>
                   <div style="font-size:12px; color:var(--text-dim); margin-top:4px;">
@@ -9166,7 +9393,7 @@
 
       html += `
         <div class="roadmap-topic-reorder-row" data-topic="${escapeHtml(item.topic)}" data-index="${idx}" draggable="true">
-          <span class="row-drag-handle" title="Drag to reorder" style="cursor:grab; font-size:16px; color:var(--text-dim); padding:0 4px;">â‹®â‹®</span>
+          <span class="row-drag-handle" title="Drag to reorder" style="cursor:grab; font-size:16px; color:var(--text-dim); padding:0 4px;">⋮⋮</span>
           <span class="topic-order-badge ${isStreamA ? '' : 'stream-b'}">#${item.order}</span>
           <div class="row-topic-details">
             <div class="row-topic-name">${escapeHtml(item.topic)}</div>
@@ -9174,16 +9401,16 @@
           </div>
           <div class="row-topic-actions">
             <button type="button" class="btn btn-secondary btn-xs btn-modal-topic-top" data-topic="${escapeHtml(item.topic)}" ${isFirst ? 'disabled' : ''} title="Move to Top">
-              <span style="font-size:10px; font-weight:800; line-height:1;">â–²â–²</span>
+              <span style="font-size:10px; font-weight:800; line-height:1;">▲▲</span>
             </button>
             <button type="button" class="btn btn-secondary btn-xs btn-modal-topic-up" data-topic="${escapeHtml(item.topic)}" ${isFirst ? 'disabled' : ''} title="Move Up">
-              <span style="font-size:12px; font-weight:800; line-height:1;">â–²</span>
+              <span style="font-size:12px; font-weight:800; line-height:1;">▲</span>
             </button>
             <button type="button" class="btn btn-secondary btn-xs btn-modal-topic-down" data-topic="${escapeHtml(item.topic)}" ${isLast ? 'disabled' : ''} title="Move Down">
-              <span style="font-size:12px; font-weight:800; line-height:1;">â–¼</span>
+              <span style="font-size:12px; font-weight:800; line-height:1;">▼</span>
             </button>
             <button type="button" class="btn btn-secondary btn-xs btn-modal-topic-bottom" data-topic="${escapeHtml(item.topic)}" ${isLast ? 'disabled' : ''} title="Move to Bottom">
-              <span style="font-size:10px; font-weight:800; line-height:1;">â–¼â–¼</span>
+              <span style="font-size:10px; font-weight:800; line-height:1;">▼▼</span>
             </button>
           </div>
         </div>
@@ -9393,7 +9620,7 @@
                         <a href="${p.url || '#'}" target="_blank" class="problem-title">${p.title} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px; color:var(--text-dim);"></i></a>
                         ${p.companies && p.companies.length ? `
                           <div class="company-chip-wrap" style="margin-top:4px;">
-                            ${p.companies.slice(0, 2).map(c => `<span class="company-badge ${c.toLowerCase().replace(/[^a-z]/g, '')}">ðŸ¢ ${c}</span>`).join('')}
+                            ${p.companies.slice(0, 2).map(c => `<span class="company-badge ${c.toLowerCase().replace(/[^a-z]/g, '')}">🏢 ${c}</span>`).join('')}
                           </div>
                         ` : ''}
                       </div>
@@ -9483,7 +9710,7 @@
                       <a href="${p.url || '#'}" target="_blank" class="problem-title">${p.title} <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px; color:var(--text-dim);"></i></a>
                       ${p.companies && p.companies.length ? `
                         <div class="company-chip-wrap" style="margin-top:4px;">
-                          ${p.companies.slice(0, 2).map(c => `<span class="company-badge ${c.toLowerCase().replace(/[^a-z]/g, '')}">ðŸ¢ ${c}</span>`).join('')}
+                          ${p.companies.slice(0, 2).map(c => `<span class="company-badge ${c.toLowerCase().replace(/[^a-z]/g, '')}">🏢 ${c}</span>`).join('')}
                         </div>
                       ` : ''}
                     </div>
@@ -9501,7 +9728,7 @@
                   <td>
                     <div style="display:flex; flex-direction:column; gap:3px;">
                       <span class="badge ${dueInfo.badgeClass}" style="width:fit-content;">${dueInfo.label}</span>
-                      ${conf ? `<span class="conf-badge conf-${conf}" style="font-size:10px; width:fit-content;">â­ ${conf}/5</span>` : ''}
+                      ${conf ? `<span class="conf-badge conf-${conf}" style="font-size:10px; width:fit-content;">⭐ ${conf}/5</span>` : ''}
                     </div>
                   </td>
                   <td>
@@ -9571,7 +9798,7 @@
       container.innerHTML = `
         <div style="grid-column: 1 / -1; text-align:center; padding:40px; color:var(--text-dim); background:var(--bg-card); border-radius:var(--radius-lg); border:1px solid var(--border-color);">
           <i class="fa-solid fa-magnifying-glass" style="font-size:32px; color:var(--text-muted); margin-bottom:12px;"></i>
-          <h3 style="font-size:16px; color:#fff; margin-bottom:6px;">No Patterns Found</h3>
+          <h3 style="font-size:16px; color:var(--text-main); margin-bottom:6px;">No Patterns Found</h3>
           <p style="font-size:13px; color:var(--text-muted);">Try a different search keyword or category tab above.</p>
         </div>
       `;
@@ -9927,6 +10154,62 @@
     const container = document.getElementById('team-leaderboard-container');
     if (!container) return;
 
+    const authToken = (typeof localStorage !== 'undefined') ? localStorage.getItem('algorecall_auth_token') : null;
+    if (!authToken) {
+      const statesArr = Object.values(userStates || {});
+      const solvedCount = statesArr.filter(s => s && (s.status === 'completed' || s.status === 'mastered' || s.lastReviewed || s.solved)).length;
+      const masteredCount = statesArr.filter(s => s && (s.status === 'mastered' || s.isMastered)).length;
+      const gam = (window.GamificationEngine && typeof GamificationEngine.getProgress === 'function')
+        ? GamificationEngine.getProgress()
+        : { xp: 0, level: 1, streak: 0 };
+      const lvlInfo = (window.GamificationEngine && Array.isArray(GamificationEngine.LEVELS))
+        ? (GamificationEngine.LEVELS.find(l => l.level === gam.level) || { title: 'Novice Coder' })
+        : { title: 'Novice Coder' };
+
+      const totalSolvedEl = document.getElementById('team-stat-total-solved');
+      const totalXpEl = document.getElementById('team-stat-total-xp');
+      const topStreakEl = document.getElementById('team-stat-top-streak');
+      const membersEl = document.getElementById('team-stat-members');
+      if (totalSolvedEl) totalSolvedEl.textContent = masteredCount;
+      if (totalXpEl) totalXpEl.textContent = `${(gam.xp || 0).toLocaleString()} XP`;
+      if (topStreakEl) topStreakEl.textContent = `${gam.streak || 0} ${gam.streak === 1 ? 'Day' : 'Days'}`;
+      if (membersEl) membersEl.textContent = '1 / 1 (Local)';
+
+      container.innerHTML = `
+        <div class="leaderboard-card leaderboard-card-self" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:12px 16px; background:rgba(99, 102, 241, 0.12); border:1px solid var(--primary); border-radius:var(--radius-md, 8px);">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span style="font-size:18px; width:24px; text-align:center;" title="Personal Workspace">🥇</span>
+            <div style="width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg, #6366f1, #a855f7); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px;">P</div>
+            <div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span style="font-weight:700; font-size:14px; color:var(--text-main);">Personal Workspace</span>
+                <span class="badge badge-primary" style="font-size:10px; padding:2px 6px;">Local Single-User</span>
+              </div>
+              <div style="font-size:11.5px; color:var(--text-dim);">Lvl ${gam.level || 1} • ${escapeHtml(lvlInfo.title)}</div>
+            </div>
+          </div>
+          <div style="display:flex; align-items:center; gap:16px;">
+            <div style="text-align:right;">
+              <div style="font-size:13.5px; font-weight:700; color:#34d399; display:flex; align-items:center; gap:4px; justify-content:flex-end;">
+                <i class="fa-solid fa-circle-check"></i> ${masteredCount}
+              </div>
+              <div style="font-size:10.5px; color:var(--text-dim);">${solvedCount} attempted</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:13.5px; font-weight:700; color:#ef4444; display:flex; align-items:center; gap:4px; justify-content:flex-end;">
+                <i class="fa-solid fa-fire"></i> ${gam.streak || 0}
+              </div>
+              <div style="font-size:10.5px; color:var(--text-dim);">day streak</div>
+            </div>
+            <div style="background:rgba(245, 158, 11, 0.12); border:1px solid rgba(245, 158, 11, 0.3); padding:6px 12px; border-radius:20px; font-size:13px; font-weight:700; color:#f59e0b; display:flex; align-items:center; gap:5px; min-width:85px; justify-content:center;">
+              <i class="fa-solid fa-bolt"></i> ${(gam.xp || 0).toLocaleString()} XP
+            </div>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
     container.innerHTML = `
       <div style="display:flex; align-items:center; justify-content:center; padding:30px; color:var(--text-dim); gap:10px;">
         <i class="fa-solid fa-spinner fa-spin"></i> Loading Study Group Standings...
@@ -9935,7 +10218,10 @@
 
     try {
       const res = await fetch('/api/team/leaderboard', {
-        headers: { 'Accept': 'application/json' }
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': 'Bearer ' + authToken
+        }
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
@@ -10140,7 +10426,7 @@
       lastSync.textContent = 'Local Auto-Saved';
     }
 
-    // Modal elements
+    // Primary Settings View & Modal (-modal) elements
     const lightOptBtn = document.getElementById('btn-theme-light-opt');
     const darkOptBtn = document.getElementById('btn-theme-dark-opt');
     const contrastOptBtn = document.getElementById('btn-theme-contrast-opt');
@@ -10148,20 +10434,19 @@
     const apiKeyWrap = document.getElementById('settings-api-key-wrap');
     const apiKeyInput = document.getElementById('settings-ai-key');
 
-    // Dedicated View elements
-    const lightOptViewBtn = document.getElementById('btn-theme-light-opt-view');
-    const darkOptViewBtn = document.getElementById('btn-theme-dark-opt-view');
-    const aiProviderViewSelect = document.getElementById('settings-ai-provider-view');
-    const apiKeyWrapView = document.getElementById('settings-api-key-wrap-view');
-    const apiKeyInputView = document.getElementById('settings-ai-key-view');
+    const lightOptModalBtn = document.getElementById('btn-theme-light-opt-modal');
+    const darkOptModalBtn = document.getElementById('btn-theme-dark-opt-modal');
+    const aiProviderModalSelect = document.getElementById('settings-ai-provider-modal');
+    const apiKeyWrapModal = document.getElementById('settings-api-key-wrap-modal');
+    const apiKeyInputModal = document.getElementById('settings-ai-key-modal');
 
     // Theme active states (dark | light | high-contrast)
     const currentTheme = s.theme || 'dark';
     lightOptBtn?.classList.toggle('active', currentTheme === 'light');
     darkOptBtn?.classList.toggle('active', currentTheme === 'dark');
     contrastOptBtn?.classList.toggle('active', currentTheme === 'high-contrast');
-    lightOptViewBtn?.classList.toggle('active', currentTheme === 'light');
-    darkOptViewBtn?.classList.toggle('active', currentTheme === 'dark');
+    lightOptModalBtn?.classList.toggle('active', currentTheme === 'light');
+    darkOptModalBtn?.classList.toggle('active', currentTheme === 'dark');
 
     // Learning Preferences
     const dailyMinsSelect = document.getElementById('settings-daily-minutes');
@@ -10206,14 +10491,14 @@
     // AI Provider values
     const provider = s.aiProvider || 'offline';
     if (aiProviderSelect) aiProviderSelect.value = provider;
-    if (aiProviderViewSelect) aiProviderViewSelect.value = provider;
+    if (aiProviderModalSelect) aiProviderModalSelect.value = provider;
 
     const showKey = (provider === 'openai' || provider === 'gemini');
     if (apiKeyWrap) apiKeyWrap.style.display = showKey ? 'block' : 'none';
-    if (apiKeyWrapView) apiKeyWrapView.style.display = showKey ? 'block' : 'none';
+    if (apiKeyWrapModal) apiKeyWrapModal.style.display = showKey ? 'block' : 'none';
 
     if (apiKeyInput) apiKeyInput.value = s.aiApiKey || '';
-    if (apiKeyInputView) apiKeyInputView.value = s.aiApiKey || '';
+    if (apiKeyInputModal) apiKeyInputModal.value = s.aiApiKey || '';
 
     // Apply live accessibility styles
     applyAccessibilityPreferences(s);
@@ -10236,18 +10521,7 @@
     const openBtn = document.getElementById('btn-open-settings-modal');
     const closeBtn = document.getElementById('btn-close-settings-modal');
     const themeToggleHeaderBtn = document.getElementById('btn-theme-toggle');
-
-    const darkOptBtn = document.getElementById('btn-theme-dark-opt');
-    const lightOptBtn = document.getElementById('btn-theme-light-opt');
     const contrastOptBtn = document.getElementById('btn-theme-contrast-opt');
-    const aiProviderSelect = document.getElementById('settings-ai-provider');
-    const apiKeyWrap = document.getElementById('settings-api-key-wrap');
-    const apiKeyInput = document.getElementById('settings-ai-key');
-    const saveBtn = document.getElementById('btn-save-settings');
-
-    const btnExportBackup = document.getElementById('btn-settings-export-backup');
-    const btnRestoreTrigger = document.getElementById('btn-settings-restore-trigger');
-    const btnCopySync = document.getElementById('btn-settings-copy-sync');
     const restoreFileInput = document.getElementById('settings-restore-file-input');
 
     // Header Theme Toggle button
@@ -10257,31 +10531,58 @@
       applyAppTheme(nextTheme);
     });
 
-    // Theme Option Buttons
-    darkOptBtn?.addEventListener('click', () => applyAppTheme('dark'));
-    lightOptBtn?.addEventListener('click', () => applyAppTheme('light'));
     contrastOptBtn?.addEventListener('click', () => applyAppTheme('high-contrast'));
 
-    // Dedicated View Theme Buttons (if present)
-    document.getElementById('btn-theme-dark-opt-view')?.addEventListener('click', () => applyAppTheme('dark'));
-    document.getElementById('btn-theme-light-opt-view')?.addEventListener('click', () => applyAppTheme('light'));
+    // Bind both Settings View ('') and Settings Modal ('-modal') identically without duplicate listeners
+    ['', '-modal'].forEach(suffix => {
+      document.getElementById(`btn-theme-dark-opt${suffix}`)?.addEventListener('click', () => applyAppTheme('dark'));
+      document.getElementById(`btn-theme-light-opt${suffix}`)?.addEventListener('click', () => applyAppTheme('light'));
 
-    // AI Provider change toggles API key input in modal
-    aiProviderSelect?.addEventListener('change', (e) => {
-      const val = e.target.value;
-      if (apiKeyWrap) {
-        apiKeyWrap.style.display = (val === 'openai' || val === 'gemini') ? 'block' : 'none';
-      }
-    });
+      const providerSel = document.getElementById(`settings-ai-provider${suffix}`);
+      const keyWrap = document.getElementById(`settings-api-key-wrap${suffix}`);
+      const keyInp = document.getElementById(`settings-ai-key${suffix}`);
+      providerSel?.addEventListener('change', (e) => {
+        const val = e.target.value;
+        if (keyWrap) {
+          keyWrap.style.display = (val === 'openai' || val === 'gemini') ? 'block' : 'none';
+        }
+      });
 
-    // AI Provider change in view
-    const aiProviderViewSelect = document.getElementById('settings-ai-provider-view');
-    const apiKeyWrapView = document.getElementById('settings-api-key-wrap-view');
-    aiProviderViewSelect?.addEventListener('change', (e) => {
-      const val = e.target.value;
-      if (apiKeyWrapView) {
-        apiKeyWrapView.style.display = (val === 'openai' || val === 'gemini') ? 'block' : 'none';
-      }
+      document.getElementById(`btn-save-settings${suffix}`)?.addEventListener('click', () => {
+        if (!window.StorageEngine) return;
+        const provider = providerSel?.value || 'offline';
+        const key = keyInp?.value.trim() || '';
+        StorageEngine.saveSettings({
+          aiProvider: provider,
+          aiApiKey: key
+        });
+        syncSettingsFormValues();
+        if (suffix === '-modal') modal?.classList.remove('open');
+        if (typeof showPlanConfirmation === 'function') {
+          showPlanConfirmation('AI & provider settings saved.');
+        } else {
+          alert('✅ Settings successfully saved!');
+        }
+      });
+
+      document.getElementById(`btn-settings-export-backup${suffix}`)?.addEventListener('click', exportDataJSON);
+      document.getElementById(`btn-settings-restore-trigger${suffix}`)?.addEventListener('click', () => {
+        if (restoreFileInput) {
+          restoreFileInput.click();
+        } else {
+          document.getElementById('import-file-input')?.click();
+        }
+      });
+      document.getElementById(`btn-settings-copy-sync${suffix}`)?.addEventListener('click', async () => {
+        if (!window.StorageEngine) return;
+        const code = StorageEngine.generateSafeSyncHash();
+        try {
+          await navigator.clipboard.writeText(code);
+          alert('📋 Safe Sync Hash copied to clipboard!\n\nPaste this code on any device to instantly load your progress.');
+        } catch (_) {
+          prompt('Copy Safe Sync Hash:', code);
+        }
+      });
     });
 
     openBtn?.addEventListener('click', () => {
@@ -10290,19 +10591,6 @@
 
     closeBtn?.addEventListener('click', () => {
       modal?.classList.remove('open');
-    });
-
-    saveBtn?.addEventListener('click', () => {
-      if (!window.StorageEngine) return;
-      const provider = aiProviderSelect?.value || 'offline';
-      const key = apiKeyInput?.value.trim() || '';
-      StorageEngine.saveSettings({
-        aiProvider: provider,
-        aiApiKey: key
-      });
-      syncSettingsFormValues();
-      modal?.classList.remove('open');
-      alert('✅ Settings successfully saved!');
     });
 
     // Save Learning Preferences
@@ -10357,28 +10645,6 @@
       alert('✅ Appearance & accessibility preferences applied!');
     });
 
-    // Settings View Save AI Button
-    document.getElementById('btn-save-ai-settings-view')?.addEventListener('click', () => {
-      if (!window.StorageEngine) return;
-      const provider = aiProviderViewSelect?.value || 'offline';
-      const key = document.getElementById('settings-ai-key-view')?.value.trim() || '';
-      StorageEngine.saveSettings({
-        aiProvider: provider,
-        aiApiKey: key
-      });
-      syncSettingsFormValues();
-      alert('✅ AI Scaffolding settings successfully saved!');
-    });
-
-    // Export / Import / Safe Sync Buttons
-    btnExportBackup?.addEventListener('click', exportDataJSON);
-    btnRestoreTrigger?.addEventListener('click', () => {
-      if (restoreFileInput) {
-        restoreFileInput.click();
-      } else {
-        document.getElementById('import-file-input')?.click();
-      }
-    });
     restoreFileInput?.addEventListener('change', importDataJSON);
 
     // Pilot Telemetry Export
@@ -10397,17 +10663,6 @@
         alert('📋 Pilot telemetry successfully exported! Anonymized JSON bundle downloaded.');
       } else {
         alert('PilotValidationEngine not available.');
-      }
-    });
-
-    btnCopySync?.addEventListener('click', async () => {
-      if (!window.StorageEngine) return;
-      const code = StorageEngine.generateSafeSyncHash();
-      try {
-        await navigator.clipboard.writeText(code);
-        alert('📋 Safe Sync Hash copied to clipboard!\n\nPaste this code on any device to instantly load your progress.');
-      } catch (_) {
-        prompt('Copy Safe Sync Hash:', code);
       }
     });
 
@@ -10521,22 +10776,18 @@
         const onDashboard = document.getElementById('view-dashboard')?.classList.contains('active');
         const target = onDashboard
           ? document.getElementById('dash-problem-search')
-          : (document.getElementById('global-search-input') || document.getElementById('search-problems') || document.querySelector('input[type="search"]'));
+          : (document.getElementById('global-search-input') || document.querySelector('input[type="search"]'));
         target?.focus();
         return;
       }
 
-      // '1' - '4' Spaced Repetition flashcard rating in active recall
-      const recallModal = document.getElementById('active-recall-modal');
-      if (recallModal && recallModal.classList.contains('open')) {
-        if (e.key === '1') {
-          document.getElementById('btn-rate-again')?.click();
-        } else if (e.key === '2') {
-          document.getElementById('btn-rate-hard')?.click();
-        } else if (e.key === '3') {
-          document.getElementById('btn-rate-good')?.click();
-        } else if (e.key === '4') {
-          document.getElementById('btn-rate-easy')?.click();
+      // '1' - '4' Spaced Repetition rating in active recall session modal
+      const recallModal = document.getElementById('modal-active-recall-session');
+      if (recallModal && getComputedStyle(recallModal).display !== 'none') {
+        const ratingMap = { '1': 'again', '2': 'hard', '3': 'good', '4': 'easy' };
+        const ratingKey = ratingMap[e.key];
+        if (ratingKey) {
+          recallModal.querySelector(`.btn-recall-choice[data-recall-rating="${ratingKey}"]`)?.click();
         }
       }
     });
@@ -10686,7 +10937,7 @@
         let log = `=== TIME-TRAVEL REPLAY VERIFICATION REPORT ===\n`;
         scenarios.forEach(scName => {
           const res = sim.runScenario(scName);
-          const hasVio = res.hasViolations ? `âš ï¸ ${res.violations.length} violation(s)` : '✓ Clean';
+          const hasVio = res.hasViolations ? `⚠️ ${res.violations.length} violation(s)` : '✓ Clean';
           log += `• Scenario "${scName}": ${res.totalSteps} steps executed | Virtual Date: ${res.finalVirtualDate.slice(0, 10)} | ${hasVio}\n`;
           if (res.hasViolations) {
             res.violations.forEach(v => {
@@ -10790,7 +11041,7 @@
       const edgeCases = AIEngine.generateEdgeCases(p);
       const hintContent = document.getElementById('detail-ai-hint-content');
       if (hintContent) {
-        const header = `ðŸ›¡ï¸ **Boundary Checklist for "${p.title}"**:\n\n` +
+        const header = `🛡️ **Boundary Checklist for "${p.title}"**:\n\n` +
           edgeCases.map((ec, idx) => `[ ] ${idx + 1}. ${ec}`).join('\n') + '\n\n---\n\n';
         hintContent.textContent = header + (hintContent.textContent || '');
       }
@@ -10823,7 +11074,7 @@
 
         resultBox.innerHTML = `
           <div style="font-weight:700; margin-bottom:4px; font-size:13px;">
-            ${isOpt ? 'Optimal Complexity Analysis!' : 'âš ï¸ Suboptimal Complexity Detected'}
+            ${isOpt ? 'Optimal Complexity Analysis!' : '⚠️ Suboptimal Complexity Detected'}
           </div>
           <p style="margin:0 0 6px 0; font-size:12px; color:var(--text-main);">${result.evaluation.time.message}</p>
           <p style="margin:0 0 6px 0; font-size:12px; color:var(--text-main);">${result.evaluation.space.message}</p>
@@ -10857,9 +11108,9 @@
         locked: 'status-locked'
       };
       const statusBadges = {
-        mastered: '<span class="prereq-status-badge" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981;">ðŸ† Mastered</span>',
+        mastered: '<span class="prereq-status-badge" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981;">🏆 Mastered</span>',
         proficient: '<span class="prereq-status-badge" style="background:rgba(6,182,212,0.2); color:#38bdf8; border:1px solid #06b6d4;">Proficient</span>',
-        learning: '<span class="prereq-status-badge" style="background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid #f59e0b;">â³ Learning</span>',
+        learning: '<span class="prereq-status-badge" style="background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid #f59e0b;">⏳ Learning</span>',
         available: '<span class="prereq-status-badge" style="background:rgba(139,92,246,0.2); color:#c084fc; border:1px solid #8b5cf6;">Available</span>',
         locked: '<span class="prereq-status-badge" style="background:rgba(100,116,139,0.2); color:#94a3b8; border:1px solid #64748b;">Locked</span>'
       };
@@ -10877,7 +11128,7 @@
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
             <div>
               <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-dim);">Tier ${node.level} • ${node.topic}</div>
-              <h3 style="font-size:15px; font-weight:700; margin:3px 0 0 0; color:#f8fafc;">${node.title}</h3>
+              <h3 style="font-size:15px; font-weight:700; margin:3px 0 0 0; color:var(--text-main);">${node.title}</h3>
             </div>
             ${badgeHtml}
           </div>
@@ -11293,14 +11544,27 @@
     ans.edgeCases = edges;
 
     const activeRatingBtn = document.querySelector('#mock-q-rating-options .rating-btn.active');
+    const hasWork = Boolean(
+      ans.code.trim() ||
+      ans.approach.trim() ||
+      ans.timeComplexity.trim() ||
+      ans.spaceComplexity.trim() ||
+      edges.length > 0 ||
+      activeRatingBtn
+    );
+    ans.hasExplicitRating = Boolean(activeRatingBtn);
     ans.rating = activeRatingBtn ? activeRatingBtn.dataset.mockRating : 'medium';
 
     // Derive status
     let qStatus = 'not_started';
-    if (ans.rating === 'simple' || ans.rating === 'medium') {
+    if (hasWork && (ans.rating === 'simple' || ans.rating === 'medium')) {
       qStatus = 'solved';
-    } else if (ans.code || ans.approach || ans.timeComplexity || edges.length > 0) {
+      ans.selfReportedStatus = 'solved';
+    } else if (hasWork) {
       qStatus = 'in_progress';
+      ans.selfReportedStatus = ans.rating === 'hard' ? 'attempted' : 'unsolved';
+    } else {
+      ans.selfReportedStatus = 'not_assessed';
     }
     if (activeMockSession.questionStatuses) {
       activeMockSession.questionStatuses[p.id] = qStatus;
@@ -11811,11 +12075,6 @@
       });
     });
 
-    // Quick review from dashboard banner
-    document.getElementById('btn-banner-start-review')?.addEventListener('click', () => {
-      document.querySelector('[data-view="revision"]')?.click();
-    });
-
     document.getElementById('btn-see-all-revisions')?.addEventListener('click', () => {
       document.querySelector('[data-view="revision"]')?.click();
     });
@@ -11825,12 +12084,6 @@
       switchView('roadmap');
     });
     document.getElementById('btn-dashboard-view-roadmap')?.addEventListener('click', () => {
-      switchView('roadmap');
-    });
-    document.getElementById('btn-practice-subtab-roadmap')?.addEventListener('click', () => {
-      switchView('roadmap');
-    });
-    document.getElementById('nav-item-roadmap')?.addEventListener('click', () => {
       switchView('roadmap');
     });
 
@@ -11920,9 +12173,6 @@
     document.getElementById('toggle-group-subtopic')?.addEventListener('change', renderProblemsTable);
     document.getElementById('filter-difficulty')?.addEventListener('change', renderProblemsTable);
     document.getElementById('filter-status')?.addEventListener('change', renderProblemsTable);
-    document.getElementById('btn-open-add-modal-2')?.addEventListener('click', () => {
-      document.getElementById('add-problem-modal')?.classList.add('open');
-    });
 
     // Patterns Handbook Category Pills & Search
     document.getElementById('pattern-search-input')?.addEventListener('input', renderPatternsHandbook);
@@ -12106,6 +12356,9 @@
       if (pauseBtn) {
         const modal = document.getElementById('modal-active-recall-session');
         if (modal) modal.style.display = 'none';
+        if (activeSolveTimer && activeRecallSessionState?.problemIds?.includes(activeSolveTimer.problemId)) {
+          stopSolveTimer('closed');
+        }
         renderRevisionQueue();
         return;
       }
@@ -12114,6 +12367,9 @@
       if (finishBtn) {
         const modal = document.getElementById('modal-active-recall-session');
         if (modal) modal.style.display = 'none';
+        if (activeSolveTimer && activeRecallSessionState?.problemIds?.includes(activeSolveTimer.problemId)) {
+          stopSolveTimer('completed');
+        }
         if (window.RevisionSessionController) {
           window.RevisionSessionController.discardActiveSession();
         }
@@ -12287,10 +12543,7 @@
       });
     });
 
-    // Recommendation 1: Team Leaderboard & Study Group Listeners
-    document.getElementById('btn-sidebar-study-group')?.addEventListener('click', () => {
-      switchView('progress', 'leaderboard');
-    });
+    // Recommendation 1: Study Group Leaderboard Listeners
     document.getElementById('btn-refresh-leaderboard')?.addEventListener('click', renderLeaderboardView);
     document.getElementById('btn-team-export-backup')?.addEventListener('click', exportDataJSON);
 
@@ -12300,11 +12553,9 @@
     // Add Custom Problem Modal
     const addModal = document.getElementById('add-problem-modal');
     const openAddBtn = document.getElementById('btn-open-add-modal');
-    const headerAddBtn = document.getElementById('btn-header-quick-add');
     const closeAddBtn = document.getElementById('btn-close-add-modal');
 
     openAddBtn?.addEventListener('click', () => addModal.classList.add('open'));
-    headerAddBtn?.addEventListener('click', () => addModal.classList.add('open'));
     closeAddBtn?.addEventListener('click', () => addModal.classList.remove('open'));
 
     document.getElementById('add-problem-form')?.addEventListener('submit', (e) => {
@@ -12402,7 +12653,7 @@
       const code = exportSyncCode();
       try {
         await navigator.clipboard.writeText(code);
-        alert('âœ… 1-Click Sync Code copied to clipboard!\n\nPaste this code into AlgoRecall on your phone or other device to instantly sync all progress.');
+        alert('✅ 1-Click Sync Code copied to clipboard!\n\nPaste this code into AlgoRecall on your phone or other device to instantly sync all progress.');
       } catch (_) {
         prompt('Copy your sync code:', code);
       }
@@ -12413,7 +12664,7 @@
       const directUrl = `${window.location.origin}${window.location.pathname}#sync=${encodeURIComponent(code)}`;
       try {
         await navigator.clipboard.writeText(directUrl);
-        alert('âœ… Direct Sync Link copied to clipboard!\n\nOpen this URL on your other device to automatically load all progress.');
+        alert('✅ Direct Sync Link copied to clipboard!\n\nOpen this URL on your other device to automatically load all progress.');
       } catch (_) {
         prompt('Copy your direct sync URL:', directUrl);
       }
@@ -12478,7 +12729,7 @@
       saveUserStates();
       populateTopicDropdown();
       renderAll();
-      alert(`âœ¨ Database Synced & Deduplicated!\nBefore: ${beforeCount} items\nNow: ${allProblems.length} pristine questions with all your review history preserved.`);
+      alert(`✨ Database Synced & Deduplicated!\nBefore: ${beforeCount} items\nNow: ${allProblems.length} pristine questions with all your review history preserved.`);
     });
 
     // Handle Live URL Fetch & Parsing
@@ -12625,11 +12876,6 @@
 
     // Monthly Assessment Buttons
     document.getElementById('btn-start-monthly-test')?.addEventListener('click', () => startMonthlyExam(4, 60));
-    document.getElementById('btn-start-monthly-exam')?.addEventListener('click', () => startMonthlyExam(4, 60));
-    document.getElementById('btn-quick-sample-exam')?.addEventListener('click', () => startMonthlyExam(2, 30));
-    document.getElementById('btn-header-monthly-test')?.addEventListener('click', () => {
-      document.querySelector('[data-view="monthly-assessment"]')?.click();
-    });
 
     document.getElementById('btn-finish-test')?.addEventListener('click', finishMonthlyExam);
 
@@ -12910,7 +13156,6 @@
 
     const onInsertDay = () => openRoadmapInsertModal(1);
     document.getElementById('btn-roadmap-insert-day')?.addEventListener('click', onInsertDay);
-    document.getElementById('btn-roadmap-insert-buffer')?.addEventListener('click', onInsertDay);
 
     document.getElementById('btn-roadmap-shift')?.addEventListener('click', () => {
       openRoadmapShiftModal(1);
@@ -12954,7 +13199,6 @@
       }
     };
     document.getElementById('btn-roadmap-restore')?.addEventListener('click', onRestoreDefault);
-    document.getElementById('btn-roadmap-reset-default')?.addEventListener('click', onRestoreDefault);
 
     // E. Bulk Action Bar Handlers
     document.getElementById('btn-bulk-deselect')?.addEventListener('click', () => {
@@ -13341,14 +13585,6 @@
               else m.classList.remove('open');
             });
           }
-
-          const userPill = document.getElementById('header-user-pill');
-          const authDropdown = document.getElementById('header-auth-dropdown');
-          if (authDropdown && authDropdown.classList.contains('open')) {
-            authDropdown.classList.remove('open');
-            userPill?.classList.remove('open');
-            userPill?.setAttribute('aria-expanded', 'false');
-          }
         }
       });
     });
@@ -13435,13 +13671,6 @@
           if (typeof renderDashboardView === 'function') renderDashboardView();
         }
       }
-    });
-
-    document.getElementById('btn-detail-edit-plan')?.addEventListener('click', () => {
-      activeRoadmapDetailTab = 'editor';
-      const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : 'dual_stream_120';
-      window.location.hash = '#/roadmaps/' + selectedId + '/edit';
-      renderRoadmapDetail(selectedId, 'editor');
     });
 
     // 5. Detail Tab Buttons

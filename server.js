@@ -501,61 +501,43 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (pathname === '/api/ai-hint') {
-    if (req.method !== 'POST') {
-      sendResponse(res, 405, { 'Content-Type': 'application/json', 'Allow': 'POST', 'Cache-Control': 'no-store' }, JSON.stringify({ success: false, error: 'Method Not Allowed' }));
-      return;
-    }
-    let body = '';
-    req.on('data', chunk => { body += chunk; });
-    req.on('end', () => {
-      try {
-        const payload = JSON.parse(body || '{}');
-        const problem = payload.problem || {};
-        const level = payload.level || 1;
-
-        const responsePayload = JSON.stringify({
-          success: true,
-          provider: 'server_proxy',
-          level: level,
-          message: `Server hint response for ${problem.title || 'problem'} at Level ${level}.`
-        });
-        sendResponse(res, 200, {
-          'Content-Type': 'application/json',
-          'Content-Length': Buffer.byteLength(responsePayload),
-          'Cache-Control': 'no-store, private'
-        }, responsePayload);
-      } catch (err) {
-        const errPayload = JSON.stringify({ success: false, error: 'Invalid JSON payload' });
-        sendResponse(res, 400, {
-          'Content-Type': 'application/json',
-          'Content-Length': Buffer.byteLength(errPayload),
-          'Cache-Control': 'no-store, private'
-        }, errPayload);
-      }
-    });
-    return;
-  }
-
-  // Embedded 5-User Authentication & Storage Endpoints
+  // Embedded 5-User Authentication & Storage Helpers
   function getBearerToken(r) {
     const auth = r.headers['authorization'] || '';
     if (auth.startsWith('Bearer ')) return auth.slice(7).trim();
     return null;
   }
 
-  function readJsonBody(r, cb) {
-    let raw = '';
+  function readJsonBody(r, cb, maxBytes = 5 * 1024 * 1024) {
+    const chunks = [];
+    let byteLen = 0;
+    let settled = false;
+
     r.on('data', c => {
-      raw += c;
-      if (raw.length > 5 * 1024 * 1024) r.destroy();
+      if (settled) return;
+      byteLen += c.length;
+      if (byteLen > maxBytes) {
+        settled = true;
+        cb(Object.assign(new Error('Payload Too Large'), { statusCode: 413 }), null);
+        r.destroy();
+        return;
+      }
+      chunks.push(c);
     });
     r.on('end', () => {
+      if (settled) return;
+      settled = true;
       try {
+        const raw = Buffer.concat(chunks).toString('utf8');
         cb(null, raw ? JSON.parse(raw) : {});
       } catch (e) {
-        cb(e, null);
+        cb(Object.assign(e, { statusCode: 400 }), null);
       }
+    });
+    r.on('error', e => {
+      if (settled) return;
+      settled = true;
+      cb(Object.assign(e, { statusCode: 400 }), null);
     });
   }
 
@@ -568,7 +550,33 @@ const server = http.createServer((req, res) => {
     }, str);
   }
 
+  if (pathname === '/api/ai-hint') {
+    if (req.method !== 'POST') {
+      sendResponse(res, 405, { 'Content-Type': 'application/json', 'Allow': 'POST', 'Cache-Control': 'no-store' }, JSON.stringify({ success: false, error: 'Method Not Allowed' }));
+      return;
+    }
+    readJsonBody(req, (err, payload) => {
+      if (err) {
+        const code = err.statusCode === 413 ? 413 : 400;
+        return sendJson(code, { success: false, error: code === 413 ? 'Payload Too Large' : 'Invalid JSON payload' });
+      }
+      const problem = (payload && payload.problem) || {};
+      const level = (payload && payload.level) || 1;
+      sendJson(200, {
+        success: true,
+        provider: 'server_proxy',
+        level,
+        message: `Server hint response for ${problem.title || 'problem'} at Level ${level}.`
+      });
+    }, 64 * 1024);
+    return;
+  }
+
   if (pathname === '/api/auth/users' && (req.method === 'GET' || req.method === 'HEAD')) {
+    const caller = EmbeddedStore.validateToken(getBearerToken(req));
+    if (!caller) {
+      return sendJson(401, { success: false, error: 'Unauthorized: valid session token required' });
+    }
     const list = EmbeddedStore.listUsers();
     if (req.method === 'HEAD') {
       sendResponse(res, 200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, private' });
@@ -579,6 +587,10 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/team/leaderboard' && (req.method === 'GET' || req.method === 'HEAD')) {
+    const caller = EmbeddedStore.validateToken(getBearerToken(req));
+    if (!caller) {
+      return sendJson(401, { success: false, error: 'Unauthorized: valid session token required' });
+    }
     const data = EmbeddedStore.getTeamLeaderboard();
     if (req.method === 'HEAD') {
       sendResponse(res, 200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store, private' });
@@ -594,7 +606,10 @@ const server = http.createServer((req, res) => {
       return;
     }
     readJsonBody(req, (err, payload) => {
-      if (err) return sendJson(400, { success: false, error: 'Invalid JSON payload' });
+      if (err) {
+        const code = err.statusCode === 413 ? 413 : 400;
+        return sendJson(code, { success: false, error: code === 413 ? 'Payload Too Large' : 'Invalid JSON payload' });
+      }
       const { username, password, displayName } = payload || {};
       const result = EmbeddedStore.register(username, password, displayName);
       sendJson(result.success ? 201 : 400, result);
@@ -608,7 +623,10 @@ const server = http.createServer((req, res) => {
       return;
     }
     readJsonBody(req, (err, payload) => {
-      if (err) return sendJson(400, { success: false, error: 'Invalid JSON payload' });
+      if (err) {
+        const code = err.statusCode === 413 ? 413 : 400;
+        return sendJson(code, { success: false, error: code === 413 ? 'Payload Too Large' : 'Invalid JSON payload' });
+      }
       const { username, password } = payload || {};
       const result = EmbeddedStore.login(username, password);
       sendJson(result.success ? 200 : 401, result);
@@ -653,15 +671,24 @@ const server = http.createServer((req, res) => {
 
     if (req.method === 'POST') {
       readJsonBody(req, (err, payload) => {
-        if (err) return sendJson(400, { success: false, error: 'Invalid JSON payload' });
+        if (err) {
+          const code = err.statusCode === 413 ? 413 : 400;
+          return sendJson(code, { success: false, error: code === 413 ? 'Payload Too Large' : 'Invalid JSON payload' });
+        }
         const snapshotData = payload.snapshot !== undefined ? payload.snapshot : payload;
-        const result = EmbeddedStore.saveSnapshot(user.id, snapshotData);
-        sendJson(result.success ? 200 : 500, result);
+        const result = EmbeddedStore.saveSnapshot(user.id, snapshotData, { expectedVersion: payload.expectedVersion });
+        const statusCode = result.success ? 200 : (result.code === 'VERSION_CONFLICT' ? 409 : 500);
+        sendJson(statusCode, result);
       });
       return;
     }
 
-    sendResponse(res, 405, { 'Content-Type': 'application/json', 'Allow': 'GET, POST, HEAD', 'Cache-Control': 'no-store' }, JSON.stringify({ success: false, error: 'Method Not Allowed' }));
+    if (req.method === 'DELETE') {
+      const delRes = EmbeddedStore.deleteSnapshot(user.id);
+      return sendJson(delRes.success ? 200 : 500, delRes);
+    }
+
+    sendResponse(res, 405, { 'Content-Type': 'application/json', 'Allow': 'GET, POST, DELETE, HEAD', 'Cache-Control': 'no-store' }, JSON.stringify({ success: false, error: 'Method Not Allowed' }));
     return;
   }
 

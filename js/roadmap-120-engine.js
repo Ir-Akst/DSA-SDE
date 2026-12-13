@@ -2217,7 +2217,7 @@
           const dueSRSIds = typeof REEngine.getDueSRSIds === 'function' ? REEngine.getDueSRSIds(userStates, probList) : new Set();
           const currData = getCurriculumData();
           const streamBBlueprint = currData ? currData.getStreamBDay(targetNum) : null;
-          const liveB = REEngine.computeStreamBTask(targetNum, userStates, probList, dueSRSIds, streamBBlueprint);
+          const liveB = REEngine.computeStreamBTask(targetNum, userStates, probList, dueSRSIds, streamBBlueprint, new Set(srcStreamATask?.problemIds || []));
           const streamATopicCanon = (srcStreamATask && (srcStreamATask.topicId || srcStreamATask.topic) || '').trim().toLowerCase();
           const liveBTopicCanon = (!liveB || liveB.empty) ? '' : (liveB.topicId || liveB.topic || '').trim().toLowerCase();
           if (liveB && !liveB.empty && !(liveBTopicCanon && streamATopicCanon && liveBTopicCanon === streamATopicCanon)) {
@@ -2347,7 +2347,7 @@
       const todayStr = toLocalDateString(now);
 
       const activeDay = roadmap.days.find(d =>
-        d.dayType !== 'buffer' &&
+        d.dayType !== 'buffer' && !d.isCompleted && !d._isCompleted &&
         (d.tasks || []).some(t => t.status !== 'completed' && t.status !== 'skipped')
       );
 
@@ -2644,7 +2644,7 @@
           const dayNum = activeDay.sequenceIndex || activeDay.dayNumber || 1;
           const streamBBlueprint = currData ? currData.getStreamBDay(dayNum) : null;
           const streamATopicCanon = (streamATask && (streamATask.topicId || streamATask.topic) || '').trim().toLowerCase();
-          const liveStreamBTask = REEngine.computeStreamBTask(dayNum, userStates, probList, dueSRSIds, streamBBlueprint);
+          const liveStreamBTask = REEngine.computeStreamBTask(dayNum, userStates, probList, dueSRSIds, streamBBlueprint, new Set(streamATask?.problemIds || []));
           if (!savedStreamBTask || !savedStreamBTask._manuallyEdited) {
             const liveBTopicCanon = (!liveStreamBTask || liveStreamBTask.empty) ? '' : (liveStreamBTask.topicId || liveStreamBTask.topic || '').trim().toLowerCase();
             const isStreamADuplicate = liveBTopicCanon && streamATopicCanon && liveBTopicCanon === streamATopicCanon;

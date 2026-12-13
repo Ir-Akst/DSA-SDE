@@ -307,6 +307,27 @@ test('50.8: Progressive hints and solution guidance handle uncataloged or missin
   assert.strictEqual(sol3.optimalSpace, 'Not specified');
 });
 
+test('50.9: SRSEngine.getDueStatus interprets local YYYY-MM-DD strings without UTC off-by-one drift', () => {
+  const now = new Date();
+  const todayStr = SRSEngine.getLocalDateString(now);
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const yesterdayStr = SRSEngine.getLocalDateString(yesterday);
+  const tomorrowStr = SRSEngine.getLocalDateString(tomorrow);
+
+  const dueToday = SRSEngine.getDueStatus({ solved: true, stage: 1, nextReviewDate: todayStr });
+  assert.strictEqual(dueToday.code, 'due');
+  assert.strictEqual(dueToday.days, 0);
+
+  const overdue = SRSEngine.getDueStatus({ solved: true, stage: 1, nextReviewDate: yesterdayStr });
+  assert.strictEqual(overdue.code, 'overdue');
+  assert.strictEqual(overdue.days, -1);
+
+  const upcoming = SRSEngine.getDueStatus({ solved: true, stage: 1, nextReviewDate: tomorrowStr });
+  assert.strictEqual(upcoming.code, 'upcoming');
+  assert.strictEqual(upcoming.days, 1);
+});
+
 console.log('\n========================================');
 console.log(`TEST RESULTS: ${passedTests}/${totalTests} Passed (${failedTests} Failed)`);
 console.log('========================================\n');

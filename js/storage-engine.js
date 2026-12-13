@@ -424,18 +424,27 @@
               if (!cur) {
                 merged[id] = incoming;
               } else {
-                // Merge review history deduplicating by timestamp
                 const histA = Array.isArray(cur.history) ? cur.history : [];
                 const histB = Array.isArray(incoming.history) ? incoming.history : [];
-                const seenTimestamps = new Set(histA.map(h => h.date));
-                const uniqueB = histB.filter(h => !seenTimestamps.has(h.date));
-                const combinedHist = [...histA, ...uniqueB].sort((a, b) => new Date(a.date) - new Date(b.date));
+                const seenTimestamps = new Set(histA.map(h => h && h.date));
+                const uniqueB = histB.filter(h => h && !seenTimestamps.has(h.date));
+                const combinedHist = [...histA, ...uniqueB].sort((a, b) => new Date(a.date || 0) - new Date(b.date || 0));
+
+                const curTs = cur.lastReviewed ? new Date(cur.lastReviewed).getTime() : 0;
+                const incTs = incoming.lastReviewed ? new Date(incoming.lastReviewed).getTime() : 0;
+                const primary = incTs > curTs ? incoming : cur;
+                const secondary = incTs > curTs ? cur : incoming;
 
                 merged[id] = {
-                  ...cur,
-                  ...incoming,
+                  ...secondary,
+                  ...primary,
+                  isBookmarked: Boolean(cur.isBookmarked || incoming.isBookmarked || cur.bookmarked || incoming.bookmarked),
+                  isWeakFlagged: Boolean(primary.isWeakFlagged || secondary.isWeakFlagged),
+                  isMastered: Boolean(cur.isMastered || incoming.isMastered),
+                  stage: Math.max(cur.stage || 0, incoming.stage || 0),
                   history: combinedHist,
-                  reviewCount: Math.max(cur.reviewCount || 0, incoming.reviewCount || 0, combinedHist.length)
+                  reviewCount: Math.max(cur.reviewCount || 0, incoming.reviewCount || 0, combinedHist.length),
+                  totalTimeSpent: Math.max(cur.totalTimeSpent || 0, incoming.totalTimeSpent || 0)
                 };
               }
             });
@@ -447,15 +456,16 @@
         // 2. Exam History
         if (payload.examHistory || payload.monthlyTestHistory) {
           const incomingExams = payload.examHistory || payload.monthlyTestHistory;
+          const getExamKey = (e, idx) => e && (e.testId || e.id || `${e.date || 'd'}_${e.percentage ?? e.score ?? idx}`);
           if (mergeMode === 'replace') {
             if (repo) repo.saveExamHistory(incomingExams, ctx);
             else storage.setItem(STORAGE_KEYS.EXAM_HISTORY, JSON.stringify(incomingExams));
           } else {
             const curExams = repo ? (repo.getExamHistory(ctx) || []) : (storage.getItem(STORAGE_KEYS.EXAM_HISTORY) ? JSON.parse(storage.getItem(STORAGE_KEYS.EXAM_HISTORY)) : []);
-            const seenIds = new Set(curExams.map(e => e.testId || e.id));
+            const seenIds = new Set(curExams.map(getExamKey));
             const mergedExams = [...curExams];
-            incomingExams.forEach(e => {
-              const eId = e.testId || e.id;
+            incomingExams.forEach((e, idx) => {
+              const eId = getExamKey(e, idx);
               if (!seenIds.has(eId)) {
                 mergedExams.push(e);
                 seenIds.add(eId);
@@ -469,15 +479,16 @@
         // 3. Mock History
         if (payload.mockHistory) {
           const incomingMocks = payload.mockHistory;
+          const getMockKey = (m, idx) => m && (m.id || m.sessionId || `${m.completedAt || m.startTime || 'm'}_${m.overallPercentage ?? idx}`);
           if (mergeMode === 'replace') {
             if (repo) repo.saveMockHistory(incomingMocks, ctx);
             else storage.setItem(STORAGE_KEYS.MOCK_HISTORY, JSON.stringify(incomingMocks));
           } else {
             const curMocks = repo ? (repo.getMockHistory(ctx) || []) : (storage.getItem(STORAGE_KEYS.MOCK_HISTORY) ? JSON.parse(storage.getItem(STORAGE_KEYS.MOCK_HISTORY)) : []);
-            const seenIds = new Set(curMocks.map(m => m.id || m.sessionId));
+            const seenIds = new Set(curMocks.map(getMockKey));
             const mergedMocks = [...curMocks];
-            incomingMocks.forEach(m => {
-              const mId = m.id || m.sessionId;
+            incomingMocks.forEach((m, idx) => {
+              const mId = getMockKey(m, idx);
               if (!seenIds.has(mId)) {
                 mergedMocks.push(m);
                 seenIds.add(mId);
@@ -490,21 +501,76 @@
 
         // 4. Failures
         if (payload.failures) {
-          if (repo) repo.saveFailures(payload.failures, ctx);
-          else storage.setItem(STORAGE_KEYS.FAILURES, JSON.stringify(payload.failures));
+          if (mergeMode === 'replace') {
+            if (repo) repo.saveFailures(payload.failures, ctx);
+            else storage.setItem(STORAGE_KEYS.FAILURES, JSON.stringify(payload.failures));
+          } else {
+            const curF = repo ? (repo.getFailures(ctx) || {}) : (storage.getItem(STORAGE_KEYS.FAILURES) ? JSON.parse(storage.getItem(STORAGE_KEYS.FAILURES)) : {});
+            const mergedF = { ...curF, ...payload.failures };
+            if (repo) repo.saveFailures(mergedF, ctx);
+            else storage.setItem(STORAGE_KEYS.FAILURES, JSON.stringify(mergedF));
+          }
         }
 
         // 5. Gamification
         if (payload.gamification) {
-          if (repo) repo.saveGamification(payload.gamification, ctx);
-          else storage.setItem(STORAGE_KEYS.GAMIFICATION, JSON.stringify(payload.gamification));
+          if (mergeMode === 'replace') {
+            if (repo) repo.saveGamification(payload.gamification, ctx);
+            else storage.setItem(STORAGE_KEYS.GAMIFICATION, JSON.stringify(payload.gamification));
+          } else {
+            const curG = repo ? (repo.getGamification(ctx) || {}) : (storage.getItem(STORAGE_KEYS.GAMIFICATION) ? JSON.parse(storage.getItem(STORAGE_KEYS.GAMIFICATION)) : {});
+            const incG = payload.gamification || {};
+            const mergedG = {
+              ...curG,
+              ...incG,
+              xp: Math.max(curG.xp || 0, incG.xp || 0),
+              level: Math.max(curG.level || 1, incG.level || 1),
+              streak: Math.max(curG.streak || 0, incG.streak || 0),
+              badgesUnlocked: { ...(curG.badgesUnlocked || {}), ...(incG.badgesUnlocked || {}) }
+            };
+            if (repo) repo.saveGamification(mergedG, ctx);
+            else storage.setItem(STORAGE_KEYS.GAMIFICATION, JSON.stringify(mergedG));
+          }
         }
 
         // 6. Roadmap
         if (payload.roadmapProgress || payload.roadmap) {
           const rm = payload.roadmapProgress || payload.roadmap;
-          if (repo) repo.saveRoadmapProgress(rm, ctx);
-          else storage.setItem(STORAGE_KEYS.ROADMAP, JSON.stringify(rm));
+          const existingRm = repo ? repo.getRoadmapProgress(ctx) : (storage.getItem(STORAGE_KEYS.ROADMAP) ? JSON.parse(storage.getItem(STORAGE_KEYS.ROADMAP)) : null);
+          const nextRm = (mergeMode === 'merge' && existingRm && existingRm.dsa120Roadmap && (!rm || !rm.dsa120Roadmap))
+            ? existingRm
+            : rm;
+          if (repo) repo.saveRoadmapProgress(nextRm, ctx);
+          else storage.setItem(STORAGE_KEYS.ROADMAP, JSON.stringify(nextRm));
+        }
+
+        // 7. Problems Catalog (custom problems preserved)
+        if (Array.isArray(payload.problems) && payload.problems.length > 0) {
+          if (mergeMode === 'replace') {
+            if (repo) repo.saveProblems(payload.problems, ctx);
+            else storage.setItem(STORAGE_KEYS.PROBLEMS, JSON.stringify(payload.problems));
+          } else {
+            const curProbs = repo ? (repo.getProblems(ctx) || []) : (storage.getItem(STORAGE_KEYS.PROBLEMS) ? JSON.parse(storage.getItem(STORAGE_KEYS.PROBLEMS)) : []);
+            const seenPids = new Set(curProbs.map(p => p && p.id).filter(Boolean));
+            const mergedProbs = [...curProbs];
+            payload.problems.forEach(p => {
+              if (p && p.id && !seenPids.has(p.id)) {
+                mergedProbs.push(p);
+                seenPids.add(p.id);
+              }
+            });
+            if (repo) repo.saveProblems(mergedProbs, ctx);
+            else storage.setItem(STORAGE_KEYS.PROBLEMS, JSON.stringify(mergedProbs));
+          }
+        }
+
+        // 8. Settings (preserve local API key when sanitized backup has empty aiApiKey)
+        if (payload.settings && typeof payload.settings === 'object') {
+          const curSettings = this.getSettings(ctx);
+          const nextSettings = mergeMode === 'replace'
+            ? { ...DEFAULT_SETTINGS, ...payload.settings, aiApiKey: payload.settings.aiApiKey || curSettings.aiApiKey || '' }
+            : { ...curSettings, ...payload.settings, aiApiKey: payload.settings.aiApiKey || curSettings.aiApiKey || '' };
+          this.saveSettings(nextSettings, ctx);
         }
 
         return { success: true };
@@ -515,11 +581,10 @@
     },
 
     /**
-     * Build Safe URL Hash for sync with warning metadata
+     * Build Safe URL Hash for sync with metadata preservation
      */
     generateSafeSyncHash() {
       const userStates = this.getUserStates();
-      // Only serialize critical state: id -> { stage, lastRating, confidence, nextReviewDate, isMastered }
       const compressed = {};
       Object.keys(userStates).forEach(id => {
         const s = userStates[id];
@@ -527,9 +592,14 @@
           compressed[id] = [
             s.stage || 1,
             s.lastRating || 'medium',
-            s.confidence || 3,
+            s.lastConfidence || s.confidence || 3,
             s.nextReviewDate || '',
-            s.isMastered ? 1 : 0
+            s.isMastered ? 1 : 0,
+            s.lastReviewed,
+            s.intervalDays || s.interval || 1,
+            s.hintsUsed ? 1 : 0,
+            s.stability || 1,
+            s.difficultyEst || 5
           ];
         }
       });
@@ -570,19 +640,32 @@
         const restoredStates = {};
         Object.keys(payload.s).forEach(id => {
           const arr = payload.s[id];
+          const revDate = arr[5] || new Date(payload.t).toISOString();
+          const intervalVal = Number(arr[6] || 1);
+          const hintsVal = arr[7] === 1;
           restoredStates[id] = {
+            status: arr[4] === 1 ? 'mastered' : 'scheduled',
+            solved: arr[1] !== 'failed',
             stage: arr[0],
             lastRating: arr[1],
             confidence: arr[2],
+            lastConfidence: arr[2],
             nextReviewDate: arr[3],
             isMastered: arr[4] === 1,
-            lastReviewed: new Date(payload.t).toISOString(),
+            interval: intervalVal,
+            intervalDays: intervalVal,
+            hintsUsed: hintsVal,
+            stability: Number(arr[8] || 1),
+            difficultyEst: Number(arr[9] || 5),
+            lastReviewed: revDate,
             reviewCount: 1,
             history: [{
-              date: new Date(payload.t).toISOString(),
+              date: revDate,
               rating: arr[1],
               confidence: arr[2],
-              stage: arr[0]
+              stage: arr[0],
+              intervalDays: intervalVal,
+              hintsUsed: hintsVal
             }]
           };
         });

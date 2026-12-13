@@ -20,8 +20,43 @@
     'O(N!)': 9
   };
 
+  function normalizeComplexity(expr) {
+    return String(expr || '')
+      .trim()
+      .replace(/\s+/g, '')
+      .replace(/log2/gi, 'log')
+      .replace(/[×·]/g, '*')
+      .toUpperCase();
+  }
+
+  function getComplexityRank(expr, fallbackRank = 4) {
+    const raw = String(expr || '').trim();
+    if (!raw) return fallbackRank;
+    if (COMPLEXITY_RANKS[raw] !== undefined) return COMPLEXITY_RANKS[raw];
+
+    const norm = normalizeComplexity(raw);
+    for (const [k, v] of Object.entries(COMPLEXITY_RANKS)) {
+      if (normalizeComplexity(k) === norm) return v;
+    }
+
+    if (/^O\(1\)$/.test(norm)) return 1;
+    if (/N!|!\)/.test(norm)) return 9;
+    if (/2\^|3\^|4\^/.test(norm)) return 8;
+    if (/\^3|CUBE/.test(norm)) return 7;
+    if (/\^2|\*[NMVKECRW]|\*LOG/.test(norm) && !/LOG/.test(norm)) return 6;
+    if (/LOG/.test(norm) && /^[O(].*[NMKEVHW].*LOG|LOG.*[NMKEVHW]/.test(norm)) {
+      return /\^2/.test(norm) ? 7 : 5;
+    }
+    if (/LOG/.test(norm)) return 2;
+    if (/SQRT/.test(norm)) return 3;
+    if (/^O\([NMKEVHW+\-*/()0-9]+\)$/.test(norm)) return 4;
+    return fallbackRank;
+  }
+
   const SolutionAnalysisEngine = {
     COMPLEXITY_RANKS,
+    normalizeComplexity,
+    getComplexityRank,
 
     /**
      * Analyze user solution submission against canonical benchmarks
@@ -36,17 +71,22 @@
       const claimedTime = (submission.timeComplexity || '').trim();
       const claimedSpace = (submission.spaceComplexity || '').trim();
 
-      const timeRankCanonical = COMPLEXITY_RANKS[canonicalTime] || 4;
-      const timeRankClaimed = COMPLEXITY_RANKS[claimedTime] || 4;
+      const timeRankCanonical = getComplexityRank(canonicalTime, 4);
+      const timeRankClaimed = getComplexityRank(claimedTime, 4);
 
-      const spaceRankCanonical = COMPLEXITY_RANKS[canonicalSpace] || 1;
-      const spaceRankClaimed = COMPLEXITY_RANKS[claimedSpace] || 1;
+      const spaceRankCanonical = getComplexityRank(canonicalSpace, 1);
+      const spaceRankClaimed = getComplexityRank(claimedSpace, 1);
+
+      const normCanonTime = normalizeComplexity(canonicalTime);
+      const normClaimTime = normalizeComplexity(claimedTime);
+      const normCanonSpace = normalizeComplexity(canonicalSpace);
+      const normClaimSpace = normalizeComplexity(claimedSpace);
 
       // 1. Time Complexity Verification
       let timeEvaluation = { status: 'correct', message: 'Accurately identified time complexity.' };
       if (!claimedTime) {
         timeEvaluation = { status: 'missing', message: 'No time complexity specified.' };
-      } else if (claimedTime === canonicalTime) {
+      } else if (normClaimTime === normCanonTime) {
         timeEvaluation = { status: 'correct', message: `Optimal time complexity matches canonical ${canonicalTime}.` };
       } else if (timeRankClaimed > timeRankCanonical) {
         timeEvaluation = {
@@ -58,18 +98,33 @@
           status: 'overoptimistic',
           message: `Claimed ${claimedTime} appears over-optimistic for this problem class. Optimal standard is ${canonicalTime}. Double-check hidden loops or nested lookups.`
         };
+      } else {
+        timeEvaluation = {
+          status: 'correct',
+          message: `Matches canonical complexity class (${canonicalTime}).`
+        };
       }
 
       // 2. Space Complexity Verification
       let spaceEvaluation = { status: 'correct', message: 'Accurately identified space complexity.' };
       if (!claimedSpace) {
         spaceEvaluation = { status: 'missing', message: 'No space complexity specified.' };
-      } else if (claimedSpace === canonicalSpace) {
+      } else if (normClaimSpace === normCanonSpace) {
         spaceEvaluation = { status: 'correct', message: `Optimal auxiliary space matches canonical ${canonicalSpace}.` };
       } else if (spaceRankClaimed > spaceRankCanonical) {
         spaceEvaluation = {
           status: 'suboptimal',
           message: `Claimed ${claimedSpace} uses more auxiliary memory than canonical ${canonicalSpace}. Consider in-place pointer manipulation.`
+        };
+      } else if (spaceRankClaimed < spaceRankCanonical) {
+        spaceEvaluation = {
+          status: 'overoptimistic',
+          message: `Claimed ${claimedSpace} appears over-optimistic for auxiliary space (canonical is ${canonicalSpace}). Remember recursion stack or auxiliary containers.`
+        };
+      } else {
+        spaceEvaluation = {
+          status: 'correct',
+          message: `Matches canonical space class (${canonicalSpace}).`
         };
       }
 

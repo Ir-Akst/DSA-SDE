@@ -57,26 +57,53 @@
      * Get or initialize gamification progress
      */
     getProgress(ctx) {
+      const weekKey = (() => {
+        const now = new Date();
+        const d = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+        d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+        const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+      })();
+
+      let parsed = null;
       try {
         const repo = getRepo();
         if (repo) {
           const stored = repo.getGamification(ctx);
-          if (stored) return stored;
+          if (stored) parsed = stored;
         } else {
           const storage = getLocalStorage();
           const raw = storage ? storage.getItem(STORAGE_KEY_GAMIFICATION) : null;
-          if (raw) return JSON.parse(raw);
+          if (raw) parsed = JSON.parse(raw);
         }
       } catch (e) {
         console.error('Error loading gamification progress:', e);
       }
 
+      if (parsed) {
+        if (!Array.isArray(parsed.weeklyQuests) || parsed.weeklyQuests.length === 0 ||
+            (parsed.weeklyQuestWeek && parsed.weeklyQuestWeek !== weekKey)) {
+          parsed.weeklyQuestWeek = weekKey;
+          parsed.weeklyQuests = [
+            { id: 'quest_1', title: 'Complete 3 Independent Solves', target: 3, current: 0, completed: false, xpReward: 100 },
+            { id: 'quest_2', title: 'Review 5 Spaced Repetitions', target: 5, current: 0, completed: false, xpReward: 150 },
+            { id: 'quest_3', title: 'Complete 1 Mock Interview Round', target: 1, current: 0, completed: false, xpReward: 200 }
+          ];
+        } else if (!parsed.weeklyQuestWeek) {
+          parsed.weeklyQuestWeek = weekKey;
+        }
+        return parsed;
+      }
+
       return {
         xp: 0,
         level: 1,
+        streak: 0,
         badgesUnlocked: {},
         streakShieldsAvailable: 1, // 1 shield default
         lastShieldUsedDate: null,
+        weeklyQuestWeek: weekKey,
         weeklyQuests: [
           { id: 'quest_1', title: 'Complete 3 Independent Solves', target: 3, current: 0, completed: false, xpReward: 100 },
           { id: 'quest_2', title: 'Review 5 Spaced Repetitions', target: 5, current: 0, completed: false, xpReward: 150 },
@@ -123,6 +150,28 @@
 
       progress.xp += earned;
 
+      // Progress weekly quests on authentic learning events
+      if (Array.isArray(progress.weeklyQuests)) {
+        const questEventMap = {
+          independent_solve: 'quest_1',
+          delayed_recall: 'quest_2',
+          review: 'quest_2',
+          mock_interview: 'quest_3'
+        };
+        const targetQuestId = questEventMap[eventType];
+        if (targetQuestId) {
+          const q = progress.weeklyQuests.find(item => item && item.id === targetQuestId);
+          if (q) {
+            q.current = (q.current || 0) + 1;
+            if (!q.completed && q.current >= (q.target || 1)) {
+              q.completed = true;
+              const bonus = Number(q.xpReward || 0);
+              if (bonus > 0) progress.xp += bonus;
+            }
+          }
+        }
+      }
+
       // Calculate current level
       let currentLevel = 1;
       for (let i = LEVELS.length - 1; i >= 0; i--) {
@@ -142,45 +191,116 @@
      */
     evaluateBadges(allProblems = [], userStates = {}, mockHistory = []) {
       const progress = this.getProgress();
+      if (!progress.badgesUnlocked || typeof progress.badgesUnlocked !== 'object') {
+        progress.badgesUnlocked = {};
+      }
       const newlyUnlocked = [];
+      const probMap = new Map((allProblems || []).map(p => [p.id, p]));
 
       let independentCount = 0;
       let delayedRecallCount = 0;
       let masteredCount = 0;
+      let maxZeroHintStreak = 0;
+      const masteredPatterns = new Set();
+      const activeDayKeys = new Set();
+      const chronologicalEvents = [];
 
-      Object.values(userStates).forEach(s => {
+      const toLocalDayKey = (raw) => {
+        if (!raw) return null;
+        if (typeof raw === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) return raw.trim();
+        const d = new Date(raw);
+        if (isNaN(d.getTime())) return null;
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      };
+
+      Object.entries(userStates || {}).forEach(([probId, s]) => {
         if (!s || !s.lastReviewed) return;
-        if (!s.hintsUsed && (s.confidence || 3) >= 4) independentCount++;
-        if (s.isMastered) masteredCount++;
+        const conf = typeof s.confidence === 'number' ? s.confidence : (typeof s.lastConfidence === 'number' ? s.lastConfidence : 3);
+        if (!s.hintsUsed && conf >= 4 && s.lastRating !== 'failed') independentCount++;
+        if (s.isMastered) {
+          masteredCount++;
+          const prob = probMap.get(probId);
+          const pat = (prob && (prob.pattern || prob.topic)) || s.pattern || s.topic;
+          if (pat) masteredPatterns.add(pat);
+        }
         if (s.stage >= 2 && s.lastRating !== 'failed') delayedRecallCount++;
+        if ((s.independentStreak || 0) > maxZeroHintStreak) {
+          maxZeroHintStreak = s.independentStreak;
+        }
+
+        const lrKey = toLocalDayKey(s.lastReviewed);
+        if (lrKey) activeDayKeys.add(lrKey);
+
+        if (Array.isArray(s.history)) {
+          s.history.forEach(h => {
+            if (!h) return;
+            const hk = toLocalDayKey(h.date || h.reviewedAt);
+            if (hk) activeDayKeys.add(hk);
+            chronologicalEvents.push({
+              ts: h.date ? new Date(h.date).getTime() : 0,
+              hintsUsed: Boolean(h.hintsUsed),
+              failed: h.rating === 'failed'
+            });
+          });
+        }
       });
 
-      // 1. First Independent
-      if (independentCount >= 1 && !progress.badgesUnlocked['first_independent']) {
-        progress.badgesUnlocked['first_independent'] = new Date().toISOString();
-        newlyUnlocked.push('first_independent');
+      // Evaluate max zero-hint consecutive review run
+      chronologicalEvents.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+      let curZeroRun = 0;
+      chronologicalEvents.forEach(ev => {
+        if (!ev.hintsUsed && !ev.failed) {
+          curZeroRun++;
+          if (curZeroRun > maxZeroHintStreak) maxZeroHintStreak = curZeroRun;
+        } else {
+          curZeroRun = 0;
+        }
+      });
+
+      // Evaluate consecutive study day streak
+      const sortedDays = Array.from(activeDayKeys).sort();
+      let maxDayStreak = sortedDays.length > 0 ? 1 : 0;
+      let curDayStreak = sortedDays.length > 0 ? 1 : 0;
+      for (let i = 1; i < sortedDays.length; i++) {
+        const [y1, m1, d1] = sortedDays[i - 1].split('-').map(Number);
+        const [y2, m2, d2] = sortedDays[i].split('-').map(Number);
+        const prevMs = new Date(y1, m1 - 1, d1).getTime();
+        const curMs = new Date(y2, m2 - 1, d2).getTime();
+        const diffDays = Math.round((curMs - prevMs) / (1000 * 60 * 60 * 24));
+        if (diffDays === 1) {
+          curDayStreak++;
+          if (curDayStreak > maxDayStreak) maxDayStreak = curDayStreak;
+        } else if (diffDays > 1) {
+          curDayStreak = 1;
+        }
+      }
+      const bestStreak = Math.max(maxDayStreak, progress.streak || 0);
+      let stateChanged = false;
+      if (curDayStreak !== (progress.streak || 0) && sortedDays.length > 0) {
+        progress.streak = curDayStreak;
+        stateChanged = true;
       }
 
-      // 2. Memory Champion
-      if (delayedRecallCount >= 1 && !progress.badgesUnlocked['first_delayed_recall']) {
-        progress.badgesUnlocked['first_delayed_recall'] = new Date().toISOString();
-        newlyUnlocked.push('first_delayed_recall');
-      }
+      const unlock = (id) => {
+        if (!progress.badgesUnlocked[id]) {
+          progress.badgesUnlocked[id] = new Date().toISOString();
+          newlyUnlocked.push(id);
+          stateChanged = true;
+        }
+      };
 
-      // 3. Double Digit Mastery
-      if (masteredCount >= 10 && !progress.badgesUnlocked['ten_mastered']) {
-        progress.badgesUnlocked['ten_mastered'] = new Date().toISOString();
-        newlyUnlocked.push('ten_mastered');
-      }
+      if (independentCount >= 1) unlock('first_independent');
+      if (delayedRecallCount >= 1) unlock('first_delayed_recall');
+      if (bestStreak >= 3) unlock('streak_3');
+      if (bestStreak >= 7) unlock('streak_7');
+      if (masteredPatterns.size >= 3) unlock('pattern_pioneer');
+      if (maxZeroHintStreak >= 5) unlock('zero_hint_streak');
+      if (masteredCount >= 10) unlock('ten_mastered');
 
-      // 4. Mock Interview Victor
-      const hasGoodMock = mockHistory.some(m => (m.overallPercentage || m.scorePercentage || 0) >= 75);
-      if (hasGoodMock && !progress.badgesUnlocked['mock_victor']) {
-        progress.badgesUnlocked['mock_victor'] = new Date().toISOString();
-        newlyUnlocked.push('mock_victor');
-      }
+      const hasGoodMock = (mockHistory || []).some(m => (m.overallPercentage || m.scorePercentage || 0) >= 75);
+      if (hasGoodMock) unlock('mock_victor');
 
-      if (newlyUnlocked.length > 0) {
+      if (stateChanged) {
         this.saveProgress(progress);
       }
 

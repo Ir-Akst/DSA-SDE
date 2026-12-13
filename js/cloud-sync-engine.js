@@ -246,6 +246,7 @@
    */
   function isProblemSolved(st) {
     if (!st || typeof st !== 'object') return false;
+    if (st.lastRating === 'failed' || st.status === 'unsolved') return false;
     return Boolean((st.stage !== undefined && st.stage >= 1) || st.status === 'solved' || st.isMastered || (st.confidence !== undefined && st.confidence >= 4));
   }
 
@@ -292,13 +293,13 @@
 
         let winner;
         if (localSolved && !cloudSolved) {
-          if (cloudTime > localTime && cs.lastRating === 'failed') {
+          if (cloudTime >= localTime && cs.lastRating === 'failed') {
             winner = cs;
           } else {
             winner = ls;
           }
         } else if (!localSolved && cloudSolved) {
-          if (localTime > cloudTime && ls.lastRating === 'failed') {
+          if (localTime >= cloudTime && ls.lastRating === 'failed') {
             winner = ls;
           } else {
             winner = cs;
@@ -339,7 +340,15 @@
           });
           combinedHist.sort((a, b) => new Date(a.date || 0).getTime() - new Date(b.date || 0).getTime());
           merged.history = combinedHist;
-          merged.reviewsCount = Math.max(combinedHist.length, Math.max(ls.reviewsCount || 0, cs.reviewsCount || 0));
+          const histCount = Math.max(
+            combinedHist.length,
+            ls.reviewsCount || 0, cs.reviewsCount || 0,
+            ls.reviewCount || 0, cs.reviewCount || 0
+          );
+          merged.reviewsCount = histCount;
+          if (ls.reviewCount !== undefined || cs.reviewCount !== undefined) {
+            merged.reviewCount = histCount;
+          }
         }
 
         mergedStates[pid] = merged;
@@ -413,7 +422,12 @@
         questMap.set(q.id, { ...q });
       } else {
         const existing = questMap.get(q.id);
-        existing.progress = Math.max(existing.progress || 0, q.progress || 0);
+        if (existing.progress !== undefined || q.progress !== undefined) {
+          existing.progress = Math.max(existing.progress || 0, q.progress || 0);
+        }
+        if (existing.current !== undefined || q.current !== undefined) {
+          existing.current = Math.max(existing.current || 0, q.current || 0);
+        }
         existing.completed = existing.completed || q.completed;
       }
     });
@@ -429,12 +443,20 @@
     };
 
     // 4. Reconcile Exam History and Mock History (Deduplicate)
-    const dedupList = (listA = [], listB = [], idKey = 'id') => {
+    const dedupList = (listA = [], listB = [], idKeys = ['id']) => {
+      const keys = Array.isArray(idKeys) ? idKeys : [idKeys];
       const seen = new Set();
       const combined = [];
       [...(listB || []), ...(listA || [])].forEach(item => {
         if (!item) return;
-        const key = item[idKey] || item.timestamp || item.completedAt || JSON.stringify(item);
+        let resolvedKey = null;
+        for (const k of keys) {
+          if (item[k] !== undefined && item[k] !== null && item[k] !== '') {
+            resolvedKey = item[k];
+            break;
+          }
+        }
+        const key = resolvedKey || item.timestamp || item.completedAt || JSON.stringify(item);
         if (!seen.has(key)) {
           seen.add(key);
           combined.push(item);
@@ -443,8 +465,8 @@
       return combined;
     };
 
-    const mergedExamHistory = dedupList(local.examHistory, cloud.examHistory, 'examId');
-    const mergedMockHistory = dedupList(local.mockHistory, cloud.mockHistory, 'mockId');
+    const mergedExamHistory = dedupList(local.examHistory, cloud.examHistory, ['examId', 'testId', 'sessionId', 'id']);
+    const mergedMockHistory = dedupList(local.mockHistory, cloud.mockHistory, ['mockId', 'sessionId', 'testId', 'id']);
     const mergedProblems = dedupList(local.problems, cloud.problems, 'id');
     const mergedFailures = { ...(cloud.failures || {}), ...(local.failures || {}) };
     const mergedSettings = { ...(cloud.settings || {}), ...(local.settings || {}) };
