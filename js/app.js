@@ -280,9 +280,12 @@
     setupAnalyticsViewListeners();
     setupDetailModalSubTabs();
     updateGamificationHeader();
-    renderAll();
     checkAndRestoreActiveExamSession();
     checkAndRestoreActiveMockSession();
+    if (window.location && window.location.hash && window.location.hash.includes('sync=')) {
+      renderDashboard();
+      updateSidebarBadges();
+    }
     checkUrlHashSync();
     initAuth();
   }
@@ -677,10 +680,57 @@
     window.renderAll = renderAll;
   }
 
+  function getActiveRoadmapPace(todayPlan) {
+    if (todayPlan && todayPlan.schedulePace) return todayPlan.schedulePace;
+    if (window.Roadmap120Engine && window.RoadmapEngine && typeof Roadmap120Engine.computeSchedulePace === 'function') {
+      const rm = RoadmapEngine.get120DayRoadmap ? RoadmapEngine.get120DayRoadmap(userStates) : null;
+      return Roadmap120Engine.computeSchedulePace(rm, userStates);
+    }
+    return { currentDay: 1, totalDays: 120, expectedDay: 1, completedDays: 0, daysBehind: 0, daysAhead: 0, status: 'on_track', label: 'On track', shortLabel: 'On track' };
+  }
+
+  function applyPaceBadgeStyle(el, pace, detailed = false) {
+    if (!el || !pace) return;
+    if (pace.daysBehind > 0) {
+      el.style.background = 'rgba(245, 158, 11, 0.16)';
+      el.style.color = '#fbbf24';
+      el.style.border = '1px solid rgba(245, 158, 11, 0.35)';
+      el.textContent = detailed ? `${pace.label} · Target Day ${pace.expectedDay}` : pace.label;
+      el.title = `You are on Roadmap Day ${pace.currentDay}/${pace.totalDays} while the calendar schedule is at Day ${pace.expectedDay} (${pace.label}).`;
+    } else if (pace.daysAhead > 0) {
+      el.style.background = 'rgba(16, 185, 129, 0.15)';
+      el.style.color = '#34d399';
+      el.style.border = '1px solid rgba(16, 185, 129, 0.35)';
+      el.textContent = pace.label;
+      el.title = `Ahead of schedule on Day ${pace.currentDay}/${pace.totalDays} (Calendar Day ${pace.expectedDay}).`;
+    } else {
+      el.style.background = 'rgba(16, 185, 129, 0.12)';
+      el.style.color = '#34d399';
+      el.style.border = '1px solid rgba(16, 185, 129, 0.25)';
+      el.textContent = pace.label;
+      el.title = `On track with calendar schedule (Day ${pace.currentDay}/${pace.totalDays}).`;
+    }
+  }
+
   // --- SIDEBAR BADGES & STATS ---
   function updateSidebarBadges() {
     const totalCountEl = document.getElementById('sidebar-total-badge');
     const dueCountEl = document.getElementById('sidebar-due-badge');
+
+    const pace = getActiveRoadmapPace();
+    const headerRoadmapLabelEl = document.getElementById('header-roadmap-label');
+    const headerRoadmapBehindEl = document.getElementById('header-roadmap-behind-pill');
+    if (headerRoadmapLabelEl) {
+      headerRoadmapLabelEl.textContent = `Day ${pace.currentDay} / ${pace.totalDays}`;
+    }
+    if (headerRoadmapBehindEl) {
+      if (pace.daysBehind > 0 || pace.daysAhead > 0) {
+        headerRoadmapBehindEl.style.display = 'inline-block';
+        applyPaceBadgeStyle(headerRoadmapBehindEl, { ...pace, label: pace.shortLabel }, false);
+      } else {
+        headerRoadmapBehindEl.style.display = 'none';
+      }
+    }
 
     if (totalCountEl) totalCountEl.textContent = allProblems.length;
 
@@ -1017,10 +1067,14 @@
     if (statProgressDayPillEl) statProgressDayPillEl.textContent = `Day ${activeDayNum} / ${totalDaysCount}`;
     if (statProgressBarEl) statProgressBarEl.style.width = `${completionPct}%`;
     if (statProgressSubEl) {
+      const pace = getActiveRoadmapPace(todayPlan);
       const trackName = (RoadmapEngine.progress?.activeTrack === 'dual_stream_120')
         ? '120-Day Dual-Stream'
         : (RoadmapEngine.progress?.activeTrack === 'pedagogical_120' ? '120-Day Pedagogical' : 'Active Track');
-      statProgressSubEl.textContent = `${trackName} · ${completedDaysCount} of ${totalDaysCount} days complete`;
+      const paceNote = pace.daysBehind > 0
+        ? `${pace.label} (Calendar Day ${pace.expectedDay})`
+        : pace.label;
+      statProgressSubEl.textContent = `${trackName} · ${completedDaysCount} of ${totalDaysCount} days · ${paceNote}`;
     }
   }
 
@@ -1485,6 +1539,7 @@
     if (ctxDayEl) ctxDayEl.textContent = `Day ${dayNumber} of ${totalDays}`;
     const badgeDayEl = document.getElementById('dash-day-number-badge');
     if (badgeDayEl) badgeDayEl.textContent = `DAY ${dayNumber} / ${totalDays}`;
+    applyPaceBadgeStyle(document.getElementById('dash-roadmap-pace-badge'), getActiveRoadmapPace(todayPlan), true);
 
     // Extract Stream A & Stream B problems
     let streamAProblems = [];
@@ -4599,7 +4654,6 @@
       return;
     }
 
-    const tableFragment = document.createDocumentFragment();
     let currentGroupKey = null;
     let groupIndex = 0;
 
@@ -4617,128 +4671,131 @@
       });
     }
 
-    pageItems.forEach((p, idx) => {
-      const state = userStates[p.id];
-      const isSolved = state && (state.lastReviewed || state.solved);
-      const isMastered = state && state.isMastered;
-      const isBookmarked = state && state.isBookmarked === true;
-      const conf = SRSEngine.getConfidence(state);
-      const plat = getProblemPlatform(p);
-      const statusMeta = getProblemStatusMeta(p, state);
+    const buildRowsRangeHtml = (fromIdx, toIdx) => {
+      const chunk = [];
+      for (let idx = fromIdx; idx < toIdx; idx++) {
+        const p = pageItems[idx];
+        const state = userStates[p.id];
+        const isSolved = state && (state.lastReviewed || state.solved);
+        const isMastered = state && state.isMastered;
+        const isBookmarked = state && state.isBookmarked === true;
+        const conf = SRSEngine.getConfidence(state);
+        const plat = getProblemPlatform(p);
+        const statusMeta = getProblemStatusMeta(p, state);
 
-      // If grouping by subtopic, render subtopic section header when group changes
-      if (isGroupedBySubtopic) {
-        const groupKey = `${p.topic}:::${p.subtopic || 'General'}`;
-        if (groupKey !== currentGroupKey) {
-          currentGroupKey = groupKey;
-          groupIndex++;
-          const gInfo = groupStats.get(groupKey) || { total: 1, solved: 0, topic: p.topic, subtopic: p.subtopic || 'General' };
-          const pct = gInfo.total > 0 ? Math.round((gInfo.solved / gInfo.total) * 100) : 0;
+        if (isGroupedBySubtopic) {
+          const groupKey = `${p.topic}:::${p.subtopic || 'General'}`;
+          if (groupKey !== currentGroupKey) {
+            currentGroupKey = groupKey;
+            groupIndex++;
+            const gInfo = groupStats.get(groupKey) || { total: 1, solved: 0, topic: p.topic, subtopic: p.subtopic || 'General' };
+            const pct = gInfo.total > 0 ? Math.round((gInfo.solved / gInfo.total) * 100) : 0;
 
-          const groupHeaderTr = document.createElement('tr');
-          groupHeaderTr.className = 'subtopic-group-header-row';
-          groupHeaderTr.innerHTML = `
-            <td colspan="8">
-              <div class="subtopic-header-bar">
-                <div class="subtopic-header-left">
-                  <span class="subtopic-order-badge">Part ${groupIndex}</span>
-                  <span class="subtopic-group-name"><i class="fa-solid fa-folder-tree" style="color:var(--primary); margin-right:6px;"></i>${escapeHtml(gInfo.subtopic)}</span>
-                  <span class="subtopic-group-topic">${escapeHtml(gInfo.topic)}</span>
+            chunk.push(`
+              <tr class="subtopic-group-header-row">
+                <td colspan="8">
+                  <div class="subtopic-header-bar">
+                    <div class="subtopic-header-left">
+                      <span class="subtopic-order-badge">Part ${groupIndex}</span>
+                      <span class="subtopic-group-name"><i class="fa-solid fa-folder-tree" style="color:var(--primary); margin-right:6px;"></i>${escapeHtml(gInfo.subtopic)}</span>
+                      <span class="subtopic-group-topic">${escapeHtml(gInfo.topic)}</span>
+                    </div>
+                    <div class="subtopic-header-right">
+                      <span class="subtopic-group-stats">${gInfo.solved} / ${gInfo.total} Solved (${pct}%)</span>
+                      <div class="subtopic-group-bar"><div class="subtopic-group-bar-fill" style="width:${pct}%;"></div></div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            `);
+          }
+        }
+
+        const confBadgeHtml = conf
+          ? `<span class="conf-badge conf-${conf}" title="${SRSEngine.getConfidenceMeta(conf).label}">★ ${conf}/5</span>`
+          : `<span style="color:var(--text-dim); font-size:12px;">—</span>`;
+
+        const rowClass = `${statusMeta.code === 'due' ? 'due-row ' : ''}${isMastered ? 'mastered-row' : ''}`.trim();
+
+        chunk.push(`
+          <tr${rowClass ? ` class="${rowClass}"` : ''}>
+            <td style="text-align:center;">
+              <input type="checkbox" class="prob-checkbox" data-id="${p.id}" ${isSolved ? 'checked' : ''} title="${isSolved ? 'Mark as Unsolved' : 'Mark as Solved'}" style="cursor:pointer; width:16px; height:16px; accent-color:var(--primary);">
+            </td>
+            <td>
+              <div class="problem-title-cell">
+                <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+                  <span class="problem-order-pill" title="Curriculum Sequence #${p.orderIndex || (idx + 1)}">#${p.orderIndex || (idx + 1)}</span>
+                  ${plat.available ? `
+                    <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="problem-title" data-id="${p.id}" title="Direct External Practice Link: Open '${escapeHtml(p.title)}' on ${plat.name}">
+                      ${escapeHtml(p.title)}
+                      <i class="fa-solid fa-arrow-up-right-from-square external-link-icon"></i>
+                    </a>
+                  ` : `
+                    <span class="problem-title" style="color:var(--text-dim);">${escapeHtml(p.title)}</span>
+                    <span class="badge badge-unavailable"><i class="fa-solid fa-link-slash"></i> Link Unavailable</span>
+                  `}
                 </div>
-                <div class="subtopic-header-right">
-                  <span class="subtopic-group-stats">${gInfo.solved} / ${gInfo.total} Solved (${pct}%)</span>
-                  <div class="subtopic-group-bar"><div class="subtopic-group-bar-fill" style="width:${pct}%;"></div></div>
-                </div>
+                ${p.companies && p.companies.length ? `
+                  <div class="company-chip-wrap" style="margin-top:4px;">
+                    ${p.companies.slice(0, 3).map(c => `<span class="company-badge ${c.toLowerCase().replace(/[^a-z]/g, '')}">🏢 ${escapeHtml(c)}</span>`).join('')}
+                  </div>
+                ` : ''}
               </div>
             </td>
-          `;
-          tableFragment.appendChild(groupHeaderTr);
-        }
-      }
-
-      const confBadgeHtml = conf
-        ? `<span class="conf-badge conf-${conf}" title="${SRSEngine.getConfidenceMeta(conf).label}">★ ${conf}/5</span>`
-        : `<span style="color:var(--text-dim); font-size:12px;">—</span>`;
-
-      const tr = document.createElement('tr');
-      if (statusMeta.code === 'due') tr.classList.add('due-row');
-      if (isMastered) tr.classList.add('mastered-row');
-
-      tr.innerHTML = `
-        <td style="text-align:center;">
-          <input type="checkbox" class="prob-checkbox" data-id="${p.id}" ${isSolved ? 'checked' : ''} title="${isSolved ? 'Mark as Unsolved' : 'Mark as Solved'}" style="cursor:pointer; width:16px; height:16px; accent-color:var(--primary);">
-        </td>
-        <td>
-          <div class="problem-title-cell">
-            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
-              <span class="problem-order-pill" title="Curriculum Sequence #${p.orderIndex || (idx + 1)}">#${p.orderIndex || (idx + 1)}</span>
-              ${plat.available ? `
-                <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="problem-title" data-id="${p.id}" title="Direct External Practice Link: Open '${escapeHtml(p.title)}' on ${plat.name}">
-                  ${escapeHtml(p.title)}
-                  <i class="fa-solid fa-arrow-up-right-from-square external-link-icon"></i>
-                </a>
-              ` : `
-                <span class="problem-title" style="color:var(--text-dim);">${escapeHtml(p.title)}</span>
-                <span class="badge badge-unavailable"><i class="fa-solid fa-link-slash"></i> Link Unavailable</span>
-              `}
-            </div>
-            ${p.companies && p.companies.length ? `
-              <div class="company-chip-wrap" style="margin-top:4px;">
-                ${p.companies.slice(0, 3).map(c => `<span class="company-badge ${c.toLowerCase().replace(/[^a-z]/g, '')}">🏢 ${escapeHtml(c)}</span>`).join('')}
+            <td>
+              <strong>${escapeHtml(p.topic)}</strong>
+              <div style="font-size:11.5px; color:var(--primary); font-weight:600; margin-top:2px; display:flex; align-items:center; gap:4px;">
+                <i class="fa-solid fa-folder-tree" style="font-size:10px;"></i>
+                <span>${escapeHtml(p.subtopic || 'General')}</span>
               </div>
-            ` : ''}
-          </div>
-        </td>
-        <td>
-          <strong>${escapeHtml(p.topic)}</strong>
-          <div style="font-size:11.5px; color:var(--primary); font-weight:600; margin-top:2px; display:flex; align-items:center; gap:4px;">
-            <i class="fa-solid fa-folder-tree" style="font-size:10px;"></i>
-            <span>${escapeHtml(p.subtopic || 'General')}</span>
-          </div>
-          ${p.pattern ? `<div style="font-size:10.5px; color:var(--text-dim); margin-top:1px;">${escapeHtml(p.pattern)}</div>` : ''}
-        </td>
-        <td><span class="badge badge-${(p.difficulty || 'medium').toLowerCase()}">${p.difficulty}</span></td>
-        <td>
-          <span class="badge ${plat.badgeClass}" style="font-size:11px;">
-            <i class="fa-solid ${plat.icon}"></i> ${plat.name}
-          </span>
-        </td>
-        <td>
-          <div style="display:flex; flex-direction:column; gap:3px;">
-            <span class="badge ${statusMeta.badgeClass}" style="font-size:11px; align-self:flex-start;">
-              <i class="fa-solid ${statusMeta.icon}"></i> ${statusMeta.label}
-            </span>
-            <span style="font-size:11px; color:var(--text-dim);">${confBadgeHtml}</span>
-          </div>
-        </td>
-        <td style="text-align:center;">
-          <button type="button" class="btn-bookmark ${isBookmarked ? 'active' : ''} btn-action-bookmark" data-id="${p.id}" title="${isBookmarked ? 'Remove Bookmark' : 'Bookmark Problem'}" aria-label="${isBookmarked ? 'Remove Bookmark' : 'Bookmark Problem'}">
-            <i class="fa-${isBookmarked ? 'solid' : 'regular'} fa-star"></i>
-          </button>
-        </td>
-        <td>
-          <div style="display:flex; gap:6px; align-items:center;">
-            ${plat.available ? `
-              <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm btn-action-open" title="Open '${escapeHtml(p.title)}' directly on ${plat.name}">
-                <i class="fa-solid fa-arrow-up-right-from-square"></i> Solve
-              </a>
-            ` : `
-              <button type="button" class="btn btn-secondary btn-sm" disabled title="External link not available">
-                <i class="fa-solid fa-link-slash"></i>
+              ${p.pattern ? `<div style="font-size:10.5px; color:var(--text-dim); margin-top:1px;">${escapeHtml(p.pattern)}</div>` : ''}
+            </td>
+            <td><span class="badge badge-${(p.difficulty || 'medium').toLowerCase()}">${p.difficulty}</span></td>
+            <td>
+              <span class="badge ${plat.badgeClass}" style="font-size:11px;">
+                <i class="fa-solid ${plat.icon}"></i> ${plat.name}
+              </span>
+            </td>
+            <td>
+              <div style="display:flex; flex-direction:column; gap:3px;">
+                <span class="badge ${statusMeta.badgeClass}" style="font-size:11px; align-self:flex-start;">
+                  <i class="fa-solid ${statusMeta.icon}"></i> ${statusMeta.label}
+                </span>
+                <span style="font-size:11px; color:var(--text-dim);">${confBadgeHtml}</span>
+              </div>
+            </td>
+            <td style="text-align:center;">
+              <button type="button" class="btn-bookmark ${isBookmarked ? 'active' : ''} btn-action-bookmark" data-id="${p.id}" title="${isBookmarked ? 'Remove Bookmark' : 'Bookmark Problem'}" aria-label="${isBookmarked ? 'Remove Bookmark' : 'Bookmark Problem'}">
+                <i class="fa-${isBookmarked ? 'solid' : 'regular'} fa-star"></i>
               </button>
-            `}
-            <button type="button" class="btn btn-secondary btn-sm btn-action-toggle-solve" data-id="${p.id}" title="${isSolved ? 'Mark as Unsolved' : 'Mark as Solved'}">
-              <i class="fa-solid ${isSolved ? 'fa-xmark' : 'fa-check'}"></i> ${isSolved ? 'Unsolve' : 'Done'}
-            </button>
-            <button type="button" class="btn btn-secondary btn-sm btn-action-add-revision" data-id="${p.id}" title="Add to Spaced Repetition (SRS) Review Queue">
-              <i class="fa-solid fa-rotate-left"></i> Revise
-            </button>
-          </div>
-        </td>
-      `;
-      tableFragment.appendChild(tr);
-    });
-    tbody.appendChild(tableFragment);
+            </td>
+            <td>
+              <div style="display:flex; gap:6px; align-items:center;">
+                ${plat.available ? `
+                  <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm btn-action-open" title="Open '${escapeHtml(p.title)}' directly on ${plat.name}">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Solve
+                  </a>
+                ` : `
+                  <button type="button" class="btn btn-secondary btn-sm" disabled title="External link not available">
+                    <i class="fa-solid fa-link-slash"></i>
+                  </button>
+                `}
+                <button type="button" class="btn btn-secondary btn-sm btn-action-toggle-solve" data-id="${p.id}" title="${isSolved ? 'Mark as Unsolved' : 'Mark as Solved'}">
+                  <i class="fa-solid ${isSolved ? 'fa-xmark' : 'fa-check'}"></i> ${isSolved ? 'Unsolve' : 'Done'}
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm btn-action-add-revision" data-id="${p.id}" title="Add to Spaced Repetition (SRS) Review Queue">
+                  <i class="fa-solid fa-rotate-left"></i> Revise
+                </button>
+              </div>
+            </td>
+          </tr>
+        `);
+      }
+      return chunk.join('');
+    };
+
+    tbody.innerHTML = buildRowsRangeHtml(0, pageItems.length);
   }
 
   // Helper to wire Phase 3 Problem Library controls once
@@ -7602,13 +7659,33 @@
 
     const activeId = RoadmapEngine.getActiveRoadmapId();
     const isActive = (targetId === activeId);
-    const catalog = RoadmapEngine.getRoadmapCatalog ? RoadmapEngine.getRoadmapCatalog(allProblems, userStates) : [];
-    const meta = catalog.find(c => c.id === targetId) || {
+    const roadmap = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(targetId, userStates) : RoadmapEngine.get120DayRoadmap(userStates);
+    const builtinMeta = {
+      dual_stream_120: {
+        title: '🚀 120-Day Dual-Stream Roadmap (Trees & BST → Final Phase)',
+        description: 'Coordinated curriculum prioritizing Trees, Graphs, DP, and Greedy with concurrent foundation revision, 11 buffer days, and a 30-day mock interview final phase.',
+        duration: '120 Days (~17 Weeks)'
+      },
+      pedagogical_120: {
+        title: '🎯 120-Day Pedagogical Roadmap (Foundations → SDE Ready)',
+        description: 'Structured sequential track building incrementally from syntax, math and arrays up to advanced graph algorithms and dynamic programming.',
+        duration: '120 Days (~17 Weeks)'
+      },
+      striver_hero: { title: '⚡ Striver SDE Sheet Track', description: 'Comprehensive 479 Striver A2Z roadmap from elementary concepts to advanced interview patterns.', duration: '84 Days (12 Weeks)' },
+      faang_60: { title: '💼 FAANG High-Frequency Sprint', description: 'High-frequency interview problems for targeted tech preparation.', duration: '56 Days (8 Weeks)' },
+      blind_30: { title: '⚡ Blind 75 Essentials', description: 'Core 75 high-yield patterns for urgent technical interview preparation.', duration: '28 Days (4 Weeks)' }
+    }[targetId];
+    const totalDays = roadmap?.days?.length || 120;
+    const completedDays = (roadmap?.days || []).filter(d => d.isCompleted).length;
+    const progressPct = totalDays > 0 ? Math.round((completedDays / totalDays) * 100) : 0;
+    const customMeta = RoadmapEngine.progress?.customRoadmaps?.[targetId];
+    const meta = {
       id: targetId,
-      title: targetId === 'dual_stream_120' ? '120-Day Dual-Stream Roadmap' : (targetId === 'pedagogical_120' ? '120-Day Pedagogical Roadmap' : targetId),
-      description: 'Algorithm roadmap curriculum',
-      duration: '120 Days',
-      progressPct: 0
+      title: builtinMeta?.title || customMeta?.title || roadmap?.title || targetId,
+      description: builtinMeta?.description || customMeta?.description || roadmap?.description || 'Algorithm roadmap curriculum',
+      duration: builtinMeta?.duration || `${totalDays} Days`,
+      progressPct,
+      status: isActive ? 'Active' : (completedDays > 0 ? (completedDays === totalDays ? 'Completed' : 'In Progress') : 'Not Started')
     };
 
     // Update Header
@@ -7656,14 +7733,10 @@
     const activePanel = document.getElementById('panel-roadmap-' + activeRoadmapDetailTab);
     if (activePanel) activePanel.classList.add('active');
 
-    // Load actual roadmap data
-    const roadmap = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(targetId, userStates) : RoadmapEngine.get120DayRoadmap(userStates);
-
     if (activeRoadmapDetailTab === 'overview') {
       renderRoadmapOverviewTab(roadmap, meta, userStates);
     } else if (activeRoadmapDetailTab === 'plan') {
-      const todayPlan = RoadmapEngine.getTodayAuthoritativePlan(allProblems, userStates);
-      render120ListView(roadmap, todayPlan);
+      renderRoadmapPlanPanel(roadmap);
     } else if (activeRoadmapDetailTab === 'timeline') {
       renderRoadmapTimelineTab(roadmap, userStates);
     } else if (activeRoadmapDetailTab === 'topics') {
@@ -7692,6 +7765,15 @@
     if (progEl) progEl.textContent = pct + '%';
     if (compEl) compEl.textContent = `${completedDays} of ${totalDays} Days Completed`;
 
+    const paceSubEl = document.getElementById('ov-stat-pace-sub');
+    if (paceSubEl && window.Roadmap120Engine && typeof Roadmap120Engine.computeSchedulePace === 'function') {
+      const pace = Roadmap120Engine.computeSchedulePace(roadmap, userStates);
+      paceSubEl.textContent = pace.daysBehind > 0
+        ? `Current: Day ${pace.currentDay} / ${pace.totalDays} · ${pace.label} (Target Day ${pace.expectedDay})`
+        : `Current: Day ${pace.currentDay} / ${pace.totalDays} · ${pace.label}`;
+      paceSubEl.style.color = pace.daysBehind > 0 ? '#fbbf24' : 'var(--text-muted)';
+    }
+
     // Active milestone / phase
     const curProg = (RoadmapEngine && typeof RoadmapEngine.getCurriculumProgress === 'function')
       ? RoadmapEngine.getCurriculumProgress(userStates)
@@ -7719,6 +7801,11 @@
     if (!container || !roadmap) return;
     const days = roadmap.days || [];
 
+    if (days.length === 0) {
+      container.innerHTML = '<div class="empty-state" style="grid-column:1 / -1;">No timeline days found for this roadmap.</div>';
+      return;
+    }
+
     container.innerHTML = days.map(d => {
       const dNum = d.dayNumber || d.sequenceIndex;
       const isDone = !!d.isCompleted;
@@ -7739,12 +7826,12 @@
       }
 
       const streamA = d.streams?.current_learning || (d.tasks || []).find(t => t.stream === 'current_learning');
-      const topic = streamA?.topic || d.topic || (isBuf ? 'Buffer Rest' : 'General');
+      const topic = streamA?.topic || streamA?.topicId || d.topic || (isBuf ? 'Buffer Rest' : 'General');
 
       return `
         <div style="background:${bgColor}; border:1px solid ${borderColor}; border-radius:6px; padding:8px 10px; font-size:11.5px; position:relative; overflow:hidden;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <span style="font-weight:700; color:#f8fafc;">Day ${dNum}</span>
+            <span style="font-weight:700; color:var(--text-main);">Day ${dNum}</span>
             ${isDone ? '<i class="fa-solid fa-check-circle" style="color:#34d399; font-size:11px;"></i>' : `<span style="font-size:9.5px; color:var(--text-dim);">${tagText}</span>`}
           </div>
           <div style="color:var(--text-muted); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${escapeHtml(topic)}">
@@ -7757,10 +7844,11 @@
 
   function renderRoadmapTopicsTab(roadmap, userStates) {
     const container = document.getElementById('roadmap-topics-curriculum-container');
-    if (!container) return;
-    if (typeof renderRoadmapTopicsView === 'function') {
-      renderRoadmapTopicsView();
-    }
+    if (!container || !roadmap) return;
+    const todayPlan = (window.RoadmapEngine && typeof RoadmapEngine.getTodayAuthoritativePlan === 'function')
+      ? RoadmapEngine.getTodayAuthoritativePlan(allProblems, userStates)
+      : null;
+    render120TopicsView(roadmap, todayPlan, container);
   }
 
   function renderRoadmapBuffersTab(roadmap, userStates) {
@@ -7929,22 +8017,64 @@
     }
   }
 
+  function syncRoadmapPaceBannerKPIs(todayPlan, roadmap, curProg) {
+    const pace = getActiveRoadmapPace(todayPlan || (window.RoadmapEngine?.getTodayAuthoritativePlan?.(allProblems, userStates)));
+    const activeProg = curProg || (window.RoadmapEngine?.getCurriculumProgress?.(userStates));
+    const kpiHealthEl = document.getElementById('roadmap-120-kpi-health');
+    const kpiTargetDateEl = document.getElementById('roadmap-120-kpi-target-date');
+    if (kpiHealthEl) {
+      if (pace.daysBehind > 0) {
+        kpiHealthEl.innerHTML = `<span style="color:#fbbf24;">${pace.daysBehind} ${pace.daysBehind === 1 ? 'Day' : 'Days'} Behind</span>`;
+      } else if (pace.daysAhead > 0) {
+        kpiHealthEl.innerHTML = `<span style="color:#34d399;">${pace.daysAhead} ${pace.daysAhead === 1 ? 'Day' : 'Days'} Ahead</span>`;
+      } else if (todayPlan?.differences?.hasDifference) {
+        kpiHealthEl.innerHTML = '<span style="color:#f59e0b;">Adjusted</span>';
+      } else {
+        kpiHealthEl.innerHTML = '<span style="color:#34d399;">On Track</span>';
+      }
+    }
+    if (kpiTargetDateEl) {
+      kpiTargetDateEl.textContent = `Current: Day ${pace.currentDay}/${pace.totalDays} · Calendar: Day ${pace.expectedDay}`;
+    }
+
+    const dayBadgeEl = document.getElementById('roadmap-active-day-badge');
+    const headingEl = document.getElementById('roadmap-active-day-heading');
+    const objEl = document.getElementById('roadmap-active-day-objectives');
+    const countEl = document.getElementById('roadmap-active-day-problem-count');
+    const minsEl = document.getElementById('roadmap-active-day-minutes');
+    const srsEl = document.getElementById('roadmap-active-day-srs-due');
+    const actionBtnText = document.getElementById('btn-roadmap-primary-action-text');
+
+    if (dayBadgeEl) dayBadgeEl.textContent = `Day ${pace.currentDay} of ${pace.totalDays}`;
+    applyPaceBadgeStyle(document.getElementById('roadmap-active-pace-badge'), pace, true);
+    if (headingEl) headingEl.textContent = `Day ${pace.currentDay}: ${todayPlan?.streamA?.topic || activeProg?.activeMilestoneTopic || 'Trees'} — ${todayPlan?.streamA?.subtopic || activeProg?.activeMilestoneSubtopic || ''}`;
+    if (objEl && activeProg) objEl.textContent = activeProg.activeObjectives || 'Complete assigned foundational problems in sequence.';
+    if (countEl) countEl.textContent = todayPlan?.streamA?.problemIds?.length || activeProg?.activeDay?.streams?.current_learning?.problemIds?.length || 4;
+    if (minsEl) minsEl.textContent = todayPlan?.streamA?.estimatedMinutes || activeProg?.activeDay?.streams?.current_learning?.estimatedMinutes || 60;
+    if (srsEl) srsEl.textContent = todayPlan?.streamC?.dueCount || 0;
+    if (actionBtnText) {
+      actionBtnText.textContent = pace.currentDay === 1 ? 'Start Day 1' : `Continue Day ${pace.currentDay}`;
+    }
+  }
+
   function renderRoadmapView() {
     if (!window.RoadmapEngine) return;
     if (!RoadmapEngine.progress) {
       RoadmapEngine.initProgress();
     }
 
-    // Toggle subview: library vs detail
+    // Toggle subview: library vs detail (skip rendering hidden Daily Plan DOM unless plan tab is active)
     if (currentRoadmapSubview === 'library') {
       renderRoadmapsLibrary();
     } else {
       const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : 'dual_stream_120';
       renderRoadmapDetail(selectedId, activeRoadmapDetailTab || 'overview');
     }
+  }
 
+  function renderRoadmapPlanPanel(explicitPlan = null) {
     const activeTrack = RoadmapEngine.progress.activeTrack || 'dual_stream_120';
-    const plan120 = RoadmapEngine.get120DayRoadmap(userStates);
+    const plan120 = explicitPlan || RoadmapEngine.get120DayRoadmap(userStates);
     const todayPlan = RoadmapEngine.getTodayAuthoritativePlan(allProblems, userStates);
     const isPedagogicalTrack = activeTrack === 'pedagogical_120';
 
@@ -8019,36 +8149,7 @@
     const kpiSrsDueEl = document.getElementById('roadmap-120-kpi-srs-due');
     if (kpiSrsDueEl) kpiSrsDueEl.textContent = `${todayPlan.streamC?.dueCount || 0} Due`;
 
-    const kpiHealthEl = document.getElementById('roadmap-120-kpi-health');
-    const kpiTargetDateEl = document.getElementById('roadmap-120-kpi-target-date');
-    if (kpiHealthEl) {
-      if (todayPlan.differences && todayPlan.differences.hasDifference) {
-        kpiHealthEl.innerHTML = '<span style="color:#f59e0b;">Adjusted</span>';
-      } else {
-        kpiHealthEl.innerHTML = '<span style="color:#34d399;">On Track</span>';
-      }
-    }
-    if (kpiTargetDateEl) kpiTargetDateEl.textContent = `Target: ${totalDays} Days`;
-
-    if (curProg) {
-      const dayBadgeEl = document.getElementById('roadmap-active-day-badge');
-      const headingEl = document.getElementById('roadmap-active-day-heading');
-      const objEl = document.getElementById('roadmap-active-day-objectives');
-      const countEl = document.getElementById('roadmap-active-day-problem-count');
-      const minsEl = document.getElementById('roadmap-active-day-minutes');
-      const srsEl = document.getElementById('roadmap-active-day-srs-due');
-      const actionBtnText = document.getElementById('btn-roadmap-primary-action-text');
-
-      if (dayBadgeEl) dayBadgeEl.textContent = `Day ${curProg.currentCurriculumDay} of 120`;
-      if (headingEl) headingEl.textContent = `Day ${curProg.currentCurriculumDay}: ${curProg.activeMilestoneTopic} — ${curProg.activeMilestoneSubtopic}`;
-      if (objEl) objEl.textContent = curProg.activeObjectives || 'Complete assigned foundational problems in sequence.';
-      if (countEl) countEl.textContent = curProg.activeDay?.streams?.current_learning?.problemIds?.length || 4;
-      if (minsEl) minsEl.textContent = curProg.activeDay?.streams?.current_learning?.estimatedMinutes || 60;
-      if (srsEl) srsEl.textContent = todayPlan.streamC?.dueCount || 0;
-      if (actionBtnText) {
-        actionBtnText.textContent = curProg.currentCurriculumDay === 1 ? 'Start Day 1' : `Continue Day ${curProg.currentCurriculumDay}`;
-      }
-    }
+    syncRoadmapPaceBannerKPIs(todayPlan, plan120, curProg);
 
     // 5. Update Active View Tab Buttons
     document.querySelectorAll('.roadmap-120-view-btn').forEach(btn => {
@@ -8732,12 +8833,60 @@
     container.innerHTML = html;
   }
 
-  function render120TopicsView(plan120, todayPlan) {
-    const container = document.getElementById('roadmap-120-content-area');
+  function render120TopicsView(plan120, todayPlan, targetContainer = null) {
+    const container = targetContainer
+      ? (typeof targetContainer === 'string' ? document.getElementById(targetContainer) : targetContainer)
+      : document.getElementById('roadmap-120-content-area');
     if (!container) return;
 
-    const streamATopicsList = window.RoadmapEngine ? RoadmapEngine.getTopicsList('current_learning') : [];
-    const streamBTopicsList = window.RoadmapEngine ? RoadmapEngine.getTopicsList('foundation_revision') : [];
+    const streamATopicsList = window.RoadmapEngine ? RoadmapEngine.getTopicsList('current_learning', plan120) : [];
+    const streamBTopicsList = window.RoadmapEngine ? RoadmapEngine.getTopicsList('foundation_revision', plan120) : [];
+
+    if (streamATopicsList.length === 0 && streamBTopicsList.length === 0) {
+      container.innerHTML = '<div class="empty-state">No topics found for this roadmap.</div>';
+      return;
+    }
+
+    const activeTrackId = window.RoadmapEngine?.getActiveRoadmapId?.() || 'dual_stream_120';
+    const inspectedId = plan120?.track || plan120?.roadmapId;
+    const canReorder = !inspectedId || inspectedId === activeTrackId || (inspectedId === 'dsa_120_production' && activeTrackId === 'dual_stream_120');
+
+    const renderStreamCards = (topicsList, streamType, accentVar, countSuffix, badgeClass) => topicsList.map((item, idx) => {
+      const pct = item.dayCount > 0 ? Math.round((item.completedCount / item.dayCount) * 100) : 0;
+      const isFirst = idx === 0;
+      const isLast = idx === topicsList.length - 1;
+      return `
+        <div class="roadmap-120-topic-card" data-stream="${streamType}" data-topic="${escapeHtml(item.topic)}" data-index="${idx}" draggable="${canReorder ? 'true' : 'false'}" title="${canReorder ? 'Click to filter day list, or use arrows to adjust order' : 'Click to view in Daily Plan'}">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="topic-order-badge${badgeClass}">#${item.order}</span>
+              <div style="font-size:14px; font-weight:700; color:var(--text-main);">${escapeHtml(item.topic)}</div>
+            </div>
+            ${canReorder ? `
+              <div class="topic-adjust-btn-group">
+                <button type="button" class="btn-topic-move" data-stream="${streamType}" data-topic="${escapeHtml(item.topic)}" data-dir="up" ${isFirst ? 'disabled' : ''} title="Move '${escapeHtml(item.topic)}' Up in Roadmap">
+                  ▲ Up
+                </button>
+                <button type="button" class="btn-topic-move" data-stream="${streamType}" data-topic="${escapeHtml(item.topic)}" data-dir="down" ${isLast ? 'disabled' : ''} title="Move '${escapeHtml(item.topic)}' Down in Roadmap">
+                  ▼ Down
+                </button>
+                <span class="topic-drag-handle" title="Drag to reorder topic" style="cursor:grab; font-size:16px; color:var(--text-dim); padding:0 4px;">⋮⋮</span>
+              </div>
+            ` : ''}
+          </div>
+          <div style="font-size:12px; color:var(--text-dim); margin-top:4px;">
+            Days ${item.startDay}–${item.endDay} (${item.dayCount} Days) • ${item.problemCount} ${countSuffix}
+          </div>
+          <div class="progress-bar-wrap" style="height:5px; margin-top:10px; background:rgba(255,255,255,0.06);">
+            <div class="progress-bar-fill" style="width:${pct}%; background:${accentVar};"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:11px; color:var(--text-muted);">
+            <span>${item.completedCount} / ${item.dayCount} Days Completed</span>
+            <span style="color:${accentVar}; font-weight:600;"><i class="fa-solid fa-filter"></i> Filter Days</span>
+          </div>
+        </div>
+      `;
+    }).join('');
 
     let html = `
       <div style="margin-top:16px; display:flex; flex-direction:column; gap:20px;">
@@ -8748,56 +8897,28 @@
               <h3 style="font-size:15px; font-weight:700; color:var(--stream-learn-accent); margin:0; display:flex; align-items:center; gap:8px;">
                 <i class="fa-solid fa-book-open"></i> Stream A: Current Learning Topic Progression
               </h3>
-              <span style="font-size:12px; color:var(--text-dim);">Sequential topic advance. Adjust topics up/down or drag cards to customize your study path.</span>
+              <span style="font-size:12px; color:var(--text-dim);">${canReorder ? 'Sequential topic advance. Adjust topics up/down or drag cards to customize your study path.' : 'Sequential topic advance. Set this roadmap as Active to customize topic order.'}</span>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <button type="button" class="btn btn-secondary btn-sm btn-open-topic-reorder-modal" data-stream="current_learning">
-                <i class="fa-solid fa-arrows-up-down"></i> Adjust Stream A Topics
-              </button>
+              ${canReorder ? `
+                <button type="button" class="btn btn-secondary btn-sm btn-open-topic-reorder-modal" data-stream="current_learning">
+                  <i class="fa-solid fa-arrows-up-down"></i> Adjust Stream A Topics
+                </button>
+              ` : ''}
               <span class="badge" style="background:rgba(139,124,255,0.15); color:var(--stream-learn-accent); font-weight:700;">
                 ${streamATopicsList.length} Topic Modules
               </span>
             </div>
           </div>
 
-          <div class="roadmap-120-topic-matrix" id="topic-matrix-stream-a">
-            ${streamATopicsList.map((item, idx) => {
-      const pct = item.dayCount > 0 ? Math.round((item.completedCount / item.dayCount) * 100) : 0;
-      const isFirst = idx === 0;
-      const isLast = idx === streamATopicsList.length - 1;
-      return `
-                <div class="roadmap-120-topic-card" data-stream="current_learning" data-topic="${escapeHtml(item.topic)}" data-index="${idx}" draggable="true" title="Click to filter day list, or use arrows to adjust order">
-                  <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <span class="topic-order-badge">#${item.order}</span>
-                      <div style="font-size:14px; font-weight:700; color:#f8fafc;">${escapeHtml(item.topic)}</div>
-                    </div>
-                    <div class="topic-adjust-btn-group">
-                      <button type="button" class="btn-topic-move" data-stream="current_learning" data-topic="${escapeHtml(item.topic)}" data-dir="up" ${isFirst ? 'disabled' : ''} title="Move '${escapeHtml(item.topic)}' Up in Roadmap">
-                        ▲ Up
-                      </button>
-                      <button type="button" class="btn-topic-move" data-stream="current_learning" data-topic="${escapeHtml(item.topic)}" data-dir="down" ${isLast ? 'disabled' : ''} title="Move '${escapeHtml(item.topic)}' Down in Roadmap">
-                        ▼ Down
-                      </button>
-                      <span class="topic-drag-handle" title="Drag to reorder topic" style="cursor:grab; font-size:16px; color:var(--text-dim); padding:0 4px;">⋮⋮</span>
-                    </div>
-                  </div>
-                  <div style="font-size:12px; color:var(--text-dim); margin-top:4px;">
-                    Days ${item.startDay}–${item.endDay} (${item.dayCount} Days) • ${item.problemCount} Curated Problems
-                  </div>
-                  <div class="progress-bar-wrap" style="height:5px; margin-top:10px; background:rgba(255,255,255,0.06);">
-                    <div class="progress-bar-fill" style="width:${pct}%; background:var(--stream-learn-accent);"></div>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:11px; color:var(--text-muted);">
-                    <span>${item.completedCount} / ${item.dayCount} Days Completed</span>
-                    <span style="color:var(--stream-learn-accent); font-weight:600;"><i class="fa-solid fa-filter"></i> Filter Days</span>
-                  </div>
-                </div>
-              `;
-    }).join('')}
+          <div class="roadmap-120-topic-matrix" data-matrix-stream="current_learning">
+            ${renderStreamCards(streamATopicsList, 'current_learning', 'var(--stream-learn-accent)', 'Curated Problems', '')}
           </div>
         </div>
+    `;
 
+    if (streamBTopicsList.length > 0) {
+      html += `
         <!-- Stream B Foundation Revision Progression Matrix -->
         <div style="background:var(--bg-elevated); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:18px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
@@ -8808,62 +8929,32 @@
               <span style="font-size:12px; color:var(--text-dim);">Independent foundation revision drills. Customize sequence to align with your weak spots.</span>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <button type="button" class="btn btn-secondary btn-sm btn-open-topic-reorder-modal" data-stream="foundation_revision">
-                <i class="fa-solid fa-arrows-up-down"></i> Adjust Stream B Topics
-              </button>
+              ${canReorder ? `
+                <button type="button" class="btn btn-secondary btn-sm btn-open-topic-reorder-modal" data-stream="foundation_revision">
+                  <i class="fa-solid fa-arrows-up-down"></i> Adjust Stream B Topics
+                </button>
+              ` : ''}
               <span class="badge" style="background:rgba(66,214,197,0.15); color:var(--stream-topic-accent); font-weight:700;">
                 ${streamBTopicsList.length} Foundation Units
               </span>
             </div>
           </div>
 
-          <div class="roadmap-120-topic-matrix" id="topic-matrix-stream-b">
-            ${streamBTopicsList.map((item, idx) => {
-      const pct = item.dayCount > 0 ? Math.round((item.completedCount / item.dayCount) * 100) : 0;
-      const isFirst = idx === 0;
-      const isLast = idx === streamBTopicsList.length - 1;
-      return `
-                <div class="roadmap-120-topic-card" data-stream="foundation_revision" data-topic="${escapeHtml(item.topic)}" data-index="${idx}" draggable="true" title="Click to filter day list, or use arrows to adjust order">
-                  <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <span class="topic-order-badge stream-b">#${item.order}</span>
-                      <div style="font-size:14px; font-weight:700; color:#f8fafc;">${escapeHtml(item.topic)}</div>
-                    </div>
-                    <div class="topic-adjust-btn-group">
-                      <button type="button" class="btn-topic-move" data-stream="foundation_revision" data-topic="${escapeHtml(item.topic)}" data-dir="up" ${isFirst ? 'disabled' : ''} title="Move '${escapeHtml(item.topic)}' Up in Roadmap">
-                        ▲ Up
-                      </button>
-                      <button type="button" class="btn-topic-move" data-stream="foundation_revision" data-topic="${escapeHtml(item.topic)}" data-dir="down" ${isLast ? 'disabled' : ''} title="Move '${escapeHtml(item.topic)}' Down in Roadmap">
-                        ▼ Down
-                      </button>
-                      <span class="topic-drag-handle" title="Drag to reorder topic" style="cursor:grab; font-size:16px; color:var(--text-dim); padding:0 4px;">⋮⋮</span>
-                    </div>
-                  </div>
-                  <div style="font-size:12px; color:var(--text-dim); margin-top:4px;">
-                    Days ${item.startDay}–${item.endDay} (${item.dayCount} Days) • ${item.problemCount} Drills
-                  </div>
-                  <div class="progress-bar-wrap" style="height:5px; margin-top:10px; background:rgba(255,255,255,0.06);">
-                    <div class="progress-bar-fill" style="width:${pct}%; background:var(--stream-topic-accent);"></div>
-                  </div>
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:11px; color:var(--text-muted);">
-                    <span>${item.completedCount} / ${item.dayCount} Days Completed</span>
-                    <span style="color:var(--stream-topic-accent); font-weight:600;"><i class="fa-solid fa-filter"></i> Filter Days</span>
-                  </div>
-                </div>
-              `;
-    }).join('')}
+          <div class="roadmap-120-topic-matrix" data-matrix-stream="foundation_revision">
+            ${renderStreamCards(streamBTopicsList, 'foundation_revision', 'var(--stream-topic-accent)', 'Drills', ' stream-b')}
           </div>
         </div>
-      </div>
-    `;
+      `;
+    }
+
+    html += `</div>`;
     container.innerHTML = html;
-    initTopicsMatrixDragAndDrop();
+    if (canReorder) initTopicsMatrixDragAndDrop(container);
   }
 
-  function initTopicsMatrixDragAndDrop() {
-    ['topic-matrix-stream-a', 'topic-matrix-stream-b'].forEach(matrixId => {
-      const matrix = document.getElementById(matrixId);
-      if (!matrix) return;
+  function initTopicsMatrixDragAndDrop(rootContainer) {
+    const scope = rootContainer || document;
+    scope.querySelectorAll('.roadmap-120-topic-matrix').forEach(matrix => {
       let draggedCard = null;
 
       matrix.querySelectorAll('.roadmap-120-topic-card').forEach(card => {
@@ -10024,24 +10115,21 @@
       v.classList.toggle('active', v.id === `view-${destination}`);
     });
 
-    // Activate corresponding subview if applicable
+    // Refresh views/charts with latest repository state (render ONLY active view instead of all 11 views)
+    syncStatesFromRepository();
     if (subtab) {
       switchSubView(destination, subtab);
     }
 
-    // Refresh views/charts with latest repository state
-    syncStatesFromRepository();
-    if (destination === 'dashboard' || destination === 'progress') {
-      if (subtab === 'leaderboard') renderLeaderboardView();
-      else if (subtab === 'roadmap') renderRoadmapView();
-      else if (subtab === 'mock') renderMockInterviewView();
-      else renderAll();
-    } else if (destination === 'revision') {
+    if (destination === 'dashboard') {
+      renderDashboard();
+    } else if (destination === 'progress' && !subtab) {
+      renderAnalytics();
+      renderActivityHeatmap();
+    } else if (destination === 'revision' && !subtab) {
       renderRevisionQueue();
-    } else if (destination === 'practice') {
-      if (subtab === 'catalog' || !subtab) renderProblemsTable();
-      else if (subtab === 'patterns') renderPatternsHandbook();
-      else if (subtab === 'flashcards') renderFlashcards();
+    } else if (destination === 'practice' && !subtab) {
+      renderProblemsTable();
     } else if (destination === 'settings') {
       if (typeof syncSettingsFormValues === 'function') {
         syncSettingsFormValues();
@@ -10050,6 +10138,8 @@
         renderAdaptiveAuditHub();
       }
     }
+    updateSidebarBadges();
+    updateGamificationHeader();
 
     // Synchronize URL hash for route-aware deep linking & browser history
     if (typeof window !== 'undefined' && window.location) {
@@ -10141,7 +10231,7 @@
       if (targetSubtab === 'queue') renderRevisionQueue();
       else if (targetSubtab === 'monthly') renderMonthlyTestView();
     } else if (parentView === 'progress') {
-      if (targetSubtab === 'readiness') renderAnalytics();
+      if (targetSubtab === 'readiness') { renderAnalytics(); renderActivityHeatmap(); }
       else if (targetSubtab === 'graph') renderPrerequisiteGraph();
       else if (targetSubtab === 'mock') renderMockInterviewView();
       else if (targetSubtab === 'roadmap') renderRoadmapView();
@@ -13255,7 +13345,61 @@
       renderRoadmapView();
     });
 
-    // G. Dynamic Event Delegation for 120-Day Content Area
+    function handleTopicsMatrixClick(e, switchToPlanTab = false) {
+      const topicMoveBtn = e.target.closest('.btn-topic-move');
+      if (topicMoveBtn) {
+        e.stopPropagation();
+        const stream = topicMoveBtn.dataset.stream;
+        const topic = topicMoveBtn.dataset.topic;
+        const dir = topicMoveBtn.dataset.dir;
+        if (window.RoadmapEngine) {
+          RoadmapEngine.moveTopic(stream, topic, dir);
+          renderRoadmapView();
+        }
+        return true;
+      }
+
+      const quickTopicBtn = e.target.closest('.btn-quick-topic-shift');
+      if (quickTopicBtn) {
+        e.stopPropagation();
+        const stream = quickTopicBtn.dataset.stream;
+        const topic = quickTopicBtn.dataset.topic;
+        const dir = quickTopicBtn.dataset.dir;
+        if (window.RoadmapEngine && topic) {
+          RoadmapEngine.moveTopic(stream, topic, dir);
+          renderRoadmapView();
+        }
+        return true;
+      }
+
+      const openReorderBtn = e.target.closest('.btn-open-topic-reorder-modal');
+      if (openReorderBtn) {
+        e.stopPropagation();
+        const stream = openReorderBtn.dataset.stream || 'current_learning';
+        openRoadmapAdjustTopicsModal(stream);
+        return true;
+      }
+
+      const topicCard = e.target.closest('.roadmap-120-topic-card');
+      if (topicCard) {
+        const topic = topicCard.dataset.topic;
+        if (switchToPlanTab) activeRoadmapDetailTab = 'plan';
+        activeRoadmap120View = 'list';
+        roadmap120SearchQuery = topic;
+        const searchInput = document.getElementById('roadmap-120-search-input');
+        if (searchInput) searchInput.value = topic;
+        renderRoadmapView();
+        return true;
+      }
+      return false;
+    }
+
+    // G. Dynamic Event Delegation for Topics Detail Tab
+    document.getElementById('roadmap-topics-curriculum-container')?.addEventListener('click', (e) => {
+      handleTopicsMatrixClick(e, true);
+    });
+
+    // G2. Dynamic Event Delegation for 120-Day Content Area
     document.getElementById('roadmap-120-content-area')?.addEventListener('click', (e) => {
       // 1. Checkbox click for bulk selection
       const chk = e.target.closest('.roadmap-120-day-checkbox');
@@ -13404,52 +13548,8 @@
         return;
       }
 
-      // 12. Topic Up/Down and Quick Shift Controls
-      const topicMoveBtn = e.target.closest('.btn-topic-move');
-      if (topicMoveBtn) {
-        e.stopPropagation();
-        const stream = topicMoveBtn.dataset.stream;
-        const topic = topicMoveBtn.dataset.topic;
-        const dir = topicMoveBtn.dataset.dir;
-        if (window.RoadmapEngine) {
-          RoadmapEngine.moveTopic(stream, topic, dir);
-          renderRoadmapView();
-        }
-        return;
-      }
-
-      const quickTopicBtn = e.target.closest('.btn-quick-topic-shift');
-      if (quickTopicBtn) {
-        e.stopPropagation();
-        const stream = quickTopicBtn.dataset.stream;
-        const topic = quickTopicBtn.dataset.topic;
-        const dir = quickTopicBtn.dataset.dir;
-        if (window.RoadmapEngine && topic) {
-          RoadmapEngine.moveTopic(stream, topic, dir);
-          renderRoadmapView();
-        }
-        return;
-      }
-
-      const openReorderBtn = e.target.closest('.btn-open-topic-reorder-modal');
-      if (openReorderBtn) {
-        e.stopPropagation();
-        const stream = openReorderBtn.dataset.stream || 'current_learning';
-        openRoadmapAdjustTopicsModal(stream);
-        return;
-      }
-
-      // 13. Topic Progression Card Click (filter list by topic)
-      const topicCard = e.target.closest('.roadmap-120-topic-card');
-      if (topicCard) {
-        const topic = topicCard.dataset.topic;
-        activeRoadmap120View = 'list';
-        roadmap120SearchQuery = topic;
-        const searchInput = document.getElementById('roadmap-120-search-input');
-        if (searchInput) searchInput.value = topic;
-        renderRoadmapView();
-        return;
-      }
+      // 12-13. Topic Up/Down, Quick Shift, Adjust Modal, and Filter Card Click
+      if (handleTopicsMatrixClick(e, false)) return;
     });
 
     // 3. Delegate Dynamic Roadmap Actions (Open Modal, Toggle Done, Defer Rollover, Weekend Exam/Flashcards)
@@ -13650,7 +13750,14 @@
         }
         currentRoadmapSubview = 'detail';
         activeRoadmapDetailTab = 'overview';
-        window.location.hash = '#/roadmaps/' + targetId;
+        const cardHash = '#/roadmaps/' + targetId;
+        if (window.location.hash !== cardHash) {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', cardHash);
+          } else {
+            window.location.hash = cardHash;
+          }
+        }
         renderRoadmapDetail(targetId, 'overview');
       }
     });
@@ -13658,7 +13765,13 @@
     // 4. Detail Navigation Header
     document.getElementById('btn-back-to-roadmaps-library')?.addEventListener('click', () => {
       currentRoadmapSubview = 'library';
-      window.location.hash = '#/roadmaps';
+      if (window.location.hash !== '#/roadmaps') {
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', '#/roadmaps');
+        } else {
+          window.location.hash = '#/roadmaps';
+        }
+      }
       renderRoadmapsLibrary();
     });
 
@@ -13680,10 +13793,13 @@
         if (!tab) return;
         activeRoadmapDetailTab = tab;
         const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : 'dual_stream_120';
-        if (tab === 'editor') {
-          window.location.hash = '#/roadmaps/' + selectedId + '/edit';
-        } else {
-          window.location.hash = '#/roadmaps/' + selectedId;
+        const nextHash = (tab === 'editor') ? '#/roadmaps/' + selectedId + '/edit' : '#/roadmaps/' + selectedId;
+        if (window.location.hash !== nextHash) {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', nextHash);
+          } else {
+            window.location.hash = nextHash;
+          }
         }
         renderRoadmapDetail(selectedId, tab);
       });

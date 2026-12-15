@@ -3057,6 +3057,8 @@
   box-shadow: var(--shadow-card);
   transition: var(--transition-fast);
   position: relative;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
 }
 
 .roadmap-120-day-card:hover {
@@ -5043,6 +5045,8 @@
   border-radius: var(--radius-md);
   padding: 16px 20px;
   transition: border-color 0.15s ease;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
 }
 
 .plan-editor-day-card:hover {

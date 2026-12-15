@@ -1079,6 +1079,7 @@ pre,
 
 .problem-table tbody tr {
   transition: var(--transition-fast);
+  contain: layout style;
 }
 
 .problem-table tbody tr:hover {
@@ -5772,6 +5773,8 @@ pre,
   box-shadow: var(--shadow-card);
   transition: var(--transition-fast);
   position: relative;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 180px;
 }
 
 .roadmap-120-day-card:hover {
@@ -8142,6 +8145,8 @@ pre,
   border-radius: var(--radius-md);
   padding: 16px 20px;
   transition: border-color 0.15s ease;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
 }
 
 .plan-editor-day-card:hover {

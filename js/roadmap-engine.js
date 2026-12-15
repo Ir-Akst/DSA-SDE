@@ -162,8 +162,14 @@
       if (!this.progress) this.initProgress();
       const r120 = getRoadmap120();
       if (!r120) return null;
+      const hadPrimary = Boolean(this.progress.dsa120Roadmap);
+      const prevUpdated = this.progress.dsa120Roadmap?.updatedAt;
+      const prevTrack = this.progress.activeTrack;
       const res = r120.get120DayRoadmap(this.progress, userStates, options);
-      this.saveProgress();
+      const curUpdated = this.progress.dsa120Roadmap?.updatedAt;
+      if (!hadPrimary || prevUpdated !== curUpdated || prevTrack !== this.progress.activeTrack) {
+        this.saveProgress();
+      }
       return res;
     },
 
@@ -171,8 +177,13 @@
       if (!this.progress) this.initProgress();
       const r120 = getRoadmap120();
       if (!r120) return null;
+      const hadPed = Boolean(this.progress.pedagogical120Roadmap);
+      const prevUpdated = this.progress.pedagogical120Roadmap?.updatedAt;
       const res = r120.getPedagogical120Roadmap(this.progress, userStates, options);
-      this.saveProgress();
+      const curUpdated = this.progress.pedagogical120Roadmap?.updatedAt;
+      if (!hadPed || prevUpdated !== curUpdated) {
+        this.saveProgress();
+      }
       return res;
     },
 
@@ -270,11 +281,11 @@
       return res;
     },
 
-    getTopicsList(streamType = 'current_learning') {
+    getTopicsList(streamType = 'current_learning', explicitRoadmap = null) {
       if (!this.progress) this.initProgress();
       const r120 = getRoadmap120();
       if (!r120) return [];
-      return r120.getTopicsList(this.progress, streamType);
+      return r120.getTopicsList(this.progress, streamType, explicitRoadmap);
     },
 
     moveTopic(streamType = 'current_learning', topicName, direction) {

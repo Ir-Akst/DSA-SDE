@@ -76,6 +76,17 @@
     return `${yr}-${mo}-${day}`;
   };
 
+  const parseLocalYMD = (dateInput) => {
+    if (!dateInput) return null;
+    if (dateInput instanceof Date) {
+      return isNaN(dateInput.getTime()) ? null : new Date(dateInput.getFullYear(), dateInput.getMonth(), dateInput.getDate());
+    }
+    const m = String(dateInput).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const parsed = new Date(dateInput);
+    return isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  };
+
   const generateId = (prefix = 'id') => {
     return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   };
@@ -948,7 +959,75 @@
       return this.get120DayRoadmap(progressRef, userStates, { ...options, track: 'pedagogical_120' });
     },
 
-    getCurriculumProgress(progressRef, userStates = {}) {
+    computeSchedulePace(roadmap, userStates = {}, activeDay = null, asOfDate = null) {
+      const days = (roadmap && Array.isArray(roadmap.days)) ? roadmap.days : [];
+      const totalDays = days.length || 120;
+      const nowLocal = parseLocalYMD(asOfDate instanceof Date ? asOfDate : new Date()) || new Date();
+      nowLocal.setHours(0, 0, 0, 0);
+      const todayStr = toLocalDateString(nowLocal);
+
+      const resolvedActive = activeDay || days.find(d =>
+        d.dayType !== 'buffer' && !d.isCompleted && !d._isCompleted &&
+        (d.tasks || []).some(t => t.status !== 'completed' && t.status !== 'skipped')
+      ) || days[days.length - 1];
+
+      const isProbSolved = (id) => {
+        const st = userStates && userStates[id];
+        return Boolean(st && (st.lastReviewed || st.solved) && st.lastRating !== 'failed');
+      };
+
+      let genuinelyCompletedDays = 0;
+      days.forEach(d => {
+        const pIds = d.streams?.current_learning?.problemIds ||
+          ((d.tasks || []).find(t => t.stream === 'current_learning')?.problemIds) || [];
+        const allSolved = pIds.length > 0 && pIds.every(isProbSolved);
+        const explicitlyDone = Boolean((d.isCompleted || d._isCompleted) && !d._rolledOverTo);
+        if (allSolved || explicitlyDone) genuinelyCompletedDays++;
+      });
+
+      const allDone = days.length > 0 && genuinelyCompletedDays >= days.length;
+      const currentDay = allDone
+        ? totalDays
+        : (resolvedActive ? (resolvedActive.sequenceIndex || resolvedActive.dayNumber || 1) : 1);
+
+      const startLocal = parseLocalYMD(roadmap?.settings?.startDate) || parseLocalYMD(days[0]?.scheduledDate) || nowLocal;
+      let elapsedCalendarDays = Math.round((nowLocal.getTime() - startLocal.getTime()) / 86400000);
+      if (elapsedCalendarDays <= 0 && resolvedActive?.scheduledDate && resolvedActive.scheduledDate < todayStr) {
+        const schedLocal = parseLocalYMD(resolvedActive.scheduledDate);
+        if (schedLocal) {
+          const pastDiff = Math.round((nowLocal.getTime() - schedLocal.getTime()) / 86400000);
+          elapsedCalendarDays = Math.max(elapsedCalendarDays, pastDiff + Math.max(0, currentDay - 1));
+        }
+      }
+
+      const expectedDay = elapsedCalendarDays < 0 ? 1 : Math.max(1, Math.min(totalDays, elapsedCalendarDays + 1));
+      const expectedCompleted = elapsedCalendarDays <= 0 ? 0 : Math.min(totalDays, elapsedCalendarDays);
+      const delta = expectedCompleted - genuinelyCompletedDays;
+      const daysBehind = allDone ? 0 : Math.max(0, delta);
+      const daysAhead = allDone ? 0 : Math.max(0, -delta);
+      const status = daysBehind > 0 ? 'behind' : (daysAhead > 0 ? 'ahead' : 'on_track');
+
+      const label = daysBehind > 0
+        ? `${daysBehind} ${daysBehind === 1 ? 'day' : 'days'} behind`
+        : (daysAhead > 0
+          ? `${daysAhead} ${daysAhead === 1 ? 'day' : 'days'} ahead`
+          : 'On track');
+
+      return {
+        currentDay,
+        totalDays,
+        expectedDay,
+        completedDays: genuinelyCompletedDays,
+        daysBehind,
+        daysAhead,
+        status,
+        label,
+        shortLabel: daysBehind > 0 ? `${daysBehind}d behind` : (daysAhead > 0 ? `${daysAhead}d ahead` : 'On track'),
+        startDate: toLocalDateString(startLocal)
+      };
+    },
+
+    getCurriculumProgress(progressRef, userStates = {}, options = {}) {
       const isPedagogical = progressRef?.activeTrack === 'pedagogical_120' || progressRef?.dsa120Roadmap?.track === 'pedagogical_120';
       const roadmap = isPedagogical
         ? (progressRef?.dsa120Roadmap && progressRef.dsa120Roadmap.track === 'pedagogical_120'
@@ -957,6 +1036,7 @@
         : this.get120DayRoadmap(progressRef, userStates);
 
       let currentCurriculumDay = 1;
+      let foundIncomplete = false;
       let completedDaysCount = 0;
       const allAssignedIds = new Set();
       const solvedAssignedIds = new Set();
@@ -972,8 +1052,9 @@
 
         if (isDayDone) {
           completedDaysCount++;
-        } else if (currentCurriculumDay === 1 && !isDayDone) {
+        } else if (!foundIncomplete) {
           currentCurriculumDay = d.dayNumber;
+          foundIncomplete = true;
         }
 
         pIds.forEach(id => {
@@ -993,12 +1074,13 @@
         const st = userStates[id];
         return !st || (!st.solved && st.status !== 'completed' && (!st.stage || st.stage < 2));
       }) || activeDay.streams?.current_learning?.problemIds?.[0] || null;
+      const schedulePace = this.computeSchedulePace(roadmap, userStates, activeDay, options.asOfDate);
 
       return {
         currentCurriculumDay,
         totalDays: roadmap.days.length,
         completedDaysCount,
-        completionPercentage: Math.round((completedDaysCount / roadmap.days.length) * 100),
+        completionPercentage: roadmap.days.length > 0 ? Math.round((completedDaysCount / roadmap.days.length) * 100) : 0,
         totalProblems: allAssignedIds.size,
         solvedProblemsCount: solvedAssignedIds.size,
         remainingProblemsCount: Math.max(0, allAssignedIds.size - solvedAssignedIds.size),
@@ -1006,7 +1088,8 @@
         activeMilestoneSubtopic: activeDay.streams?.current_learning?.subtopic || activeDay.subtopic,
         activeObjectives: activeDay.streams?.current_learning?.learningObjectives || activeDay.objectives,
         nextActionProblemId: nextActionProbId,
-        activeDay
+        activeDay,
+        schedulePace
       };
     },
 
@@ -1544,19 +1627,23 @@
     /**
      * Get unique ordered topic list and statistics for a given stream
      */
-    getTopicsList(progressRef, streamType = 'current_learning') {
-      const roadmap = this.get120DayRoadmap(progressRef);
+    getTopicsList(progressRef, streamType = 'current_learning', explicitRoadmap = null) {
+      const roadmap = explicitRoadmap || this.get120DayRoadmap(progressRef);
       if (!roadmap || !Array.isArray(roadmap.days)) return [];
 
       const topicMap = new Map();
       const topicOrder = [];
 
       roadmap.days.forEach(day => {
-        if (day.isBufferDay) return;
+        if (day.isBufferDay || day.dayType === 'buffer') return;
         const task = (day.tasks || []).find(t => t.stream === streamType);
-        if (!task || !task.topicId) return;
+        const streamObj = day.streams?.[streamType];
+        const topic = task?.topicId || task?.topic || streamObj?.topic || (streamType === 'current_learning' ? day.topic : '');
+        if (!topic) return;
 
-        const topic = task.topicId;
+        const subtopic = task?.subtopicId || streamObj?.subtopic || '';
+        const problemIds = task?.problemIds || streamObj?.problemIds || [];
+
         if (!topicMap.has(topic)) {
           topicMap.set(topic, {
             topic,
@@ -1569,11 +1656,11 @@
           topicOrder.push(topic);
         }
         const data = topicMap.get(topic);
-        data.days.push(day.sequenceIndex);
-        if (task.subtopicId) data.subtopics.add(task.subtopicId);
-        (task.problemIds || []).forEach(pid => data.problemIds.add(pid));
-        if (task.status === 'completed' || day.isCompleted) data.completedDays++;
-        data.tasks.push(task);
+        data.days.push(day.sequenceIndex || day.dayNumber || (data.days.length + 1));
+        if (subtopic) data.subtopics.add(subtopic);
+        problemIds.forEach(pid => data.problemIds.add(pid));
+        if (task?.status === 'completed' || day.isCompleted) data.completedDays++;
+        if (task) data.tasks.push(task);
       });
 
       return topicOrder.map((topic, index) => {
@@ -2620,7 +2707,7 @@
       }
       if (!activeDay) {
         activeDay = roadmap.days.find(d => {
-          if (d.dayType === 'buffer') return false;
+          if (d.dayType === 'buffer' || d.isCompleted || d._isCompleted) return false;
           return (d.tasks || []).some(t => t.status !== 'completed' && t.status !== 'skipped');
         }) || roadmap.days[0];
       }
@@ -2733,6 +2820,7 @@
         ...(streamBTask?.problemIds || [])
       ];
       const carriedOverCount = allDayIds.filter(id => Boolean(carriedOverMap[id])).length;
+      const schedulePace = this.computeSchedulePace(roadmap, userStates, activeDay, now);
 
       return {
         schedulingMode: mode,
@@ -2744,6 +2832,7 @@
         scheduledDate: activeDay.scheduledDate || todayStr,
         carriedOverMap,
         carriedOverCount,
+        schedulePace,
 
         // Stream A: Current Learning
         streamA: streamATask ? {
