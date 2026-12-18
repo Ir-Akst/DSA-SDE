@@ -51,6 +51,118 @@
     interviewStrictTimer: true
   };
 
+  const mergeRoadmapTrack = (curTrack, incTrack, mergedStates = {}) => {
+    if (!curTrack || !Array.isArray(curTrack.days)) return incTrack || null;
+    if (!incTrack || !Array.isArray(incTrack.days)) return curTrack;
+
+    const isSolved = (id) => {
+      const st = mergedStates && mergedStates[id];
+      return Boolean(st && (st.lastReviewed || st.solved) && st.lastRating !== 'failed');
+    };
+    const curTs = curTrack.updatedAt ? new Date(curTrack.updatedAt).getTime() : 0;
+    const incTs = incTrack.updatedAt ? new Date(incTrack.updatedAt).getTime() : 0;
+    const base = incTs >= curTs ? { ...curTrack, ...incTrack } : { ...incTrack, ...curTrack };
+
+    const mergedCompleted = Array.from(new Set([
+      ...(Array.isArray(curTrack.problemListCompletedIds) ? curTrack.problemListCompletedIds : []),
+      ...(Array.isArray(incTrack.problemListCompletedIds) ? incTrack.problemListCompletedIds : [])
+    ].filter(Boolean)));
+    const completedSet = new Set(mergedCompleted);
+
+    const mergedLater = Array.from(new Set([
+      ...(Array.isArray(curTrack.laterProblemIds) ? curTrack.laterProblemIds : []),
+      ...(Array.isArray(incTrack.laterProblemIds) ? incTrack.laterProblemIds : [])
+    ].filter(id => id && !completedSet.has(id) && !isSolved(id))));
+    const laterSet = new Set(mergedLater);
+
+    const mergedTopics = {
+      ...(curTrack.laterProblemTopics || {}),
+      ...(incTrack.laterProblemTopics || {})
+    };
+    Object.keys(mergedTopics).forEach(k => {
+      if (!laterSet.has(k)) delete mergedTopics[k];
+    });
+
+    const curDayMap = new Map();
+    curTrack.days.forEach((d, idx) => curDayMap.set(d.dayNumber || d.sequenceIndex || (idx + 1), d));
+    const incDayMap = new Map();
+    incTrack.days.forEach((d, idx) => incDayMap.set(d.dayNumber || d.sequenceIndex || (idx + 1), d));
+
+    base.days = (base.days || []).map((day, idx) => {
+      const key = day.dayNumber || day.sequenceIndex || (idx + 1);
+      const curDay = curDayMap.get(key);
+      const incDay = incDayMap.get(key);
+      const mergedDay = { ...day };
+      mergedDay.isCompleted = Boolean((curDay && curDay.isCompleted) || (incDay && incDay.isCompleted));
+      if (mergedDay.isCompleted || (curDay && curDay._isCompleted) || (incDay && incDay._isCompleted)) {
+        mergedDay._isCompleted = true;
+      }
+      if (!mergedDay.notes) {
+        mergedDay.notes = (incTs >= curTs ? (incDay?.notes || curDay?.notes) : (curDay?.notes || incDay?.notes)) || '';
+      }
+      const compactedUnion = Array.from(new Set([
+        ...(Array.isArray(curDay?._compactedSolvedIds) ? curDay._compactedSolvedIds : []),
+        ...(Array.isArray(incDay?._compactedSolvedIds) ? incDay._compactedSolvedIds : [])
+      ].filter(Boolean)));
+      if (compactedUnion.length > 0) mergedDay._compactedSolvedIds = compactedUnion;
+      return mergedDay;
+    });
+
+    base.problemListCompletedIds = mergedCompleted;
+    base.laterProblemIds = mergedLater;
+    base.laterProblemTopics = mergedTopics;
+    base.updatedAt = new Date().toISOString();
+    return base;
+  };
+
+  const mergeRoadmapProgress = (existingRm, incomingRm, mergedStates = {}) => {
+    if (!existingRm) return incomingRm;
+    if (!incomingRm) return existingRm;
+    const merged = { ...existingRm, ...incomingRm };
+
+    const studyDates = new Set([
+      ...Object.keys(existingRm.dailyStudySeconds || {}),
+      ...Object.keys(incomingRm.dailyStudySeconds || {})
+    ]);
+    if (studyDates.size > 0) {
+      merged.dailyStudySeconds = {};
+      studyDates.forEach(dateKey => {
+        merged.dailyStudySeconds[dateKey] = Math.max(
+          (existingRm.dailyStudySeconds && existingRm.dailyStudySeconds[dateKey]) || 0,
+          (incomingRm.dailyStudySeconds && incomingRm.dailyStudySeconds[dateKey]) || 0
+        );
+      });
+    }
+
+    if (existingRm.deferredRollovers || incomingRm.deferredRollovers) {
+      merged.deferredRollovers = { ...(existingRm.deferredRollovers || {}), ...(incomingRm.deferredRollovers || {}) };
+    }
+    if (existingRm.skippedTasks || incomingRm.skippedTasks) {
+      merged.skippedTasks = { ...(existingRm.skippedTasks || {}), ...(incomingRm.skippedTasks || {}) };
+    }
+    if (existingRm.dsa12DailyPlans || incomingRm.dsa12DailyPlans) {
+      merged.dsa12DailyPlans = { ...(existingRm.dsa12DailyPlans || {}), ...(incomingRm.dsa12DailyPlans || {}) };
+    }
+
+    if (existingRm.dsa120Roadmap || incomingRm.dsa120Roadmap) {
+      merged.dsa120Roadmap = mergeRoadmapTrack(existingRm.dsa120Roadmap, incomingRm.dsa120Roadmap, mergedStates);
+    }
+    if (existingRm.pedagogical120Roadmap || incomingRm.pedagogical120Roadmap) {
+      merged.pedagogical120Roadmap = mergeRoadmapTrack(existingRm.pedagogical120Roadmap, incomingRm.pedagogical120Roadmap, mergedStates);
+    }
+
+    if (Array.isArray(existingRm.customRoadmaps) || Array.isArray(incomingRm.customRoadmaps)) {
+      const customMap = new Map();
+      (existingRm.customRoadmaps || []).forEach(c => { if (c && c.id) customMap.set(c.id, c); });
+      (incomingRm.customRoadmaps || []).forEach(c => {
+        if (!c || !c.id) return;
+        customMap.set(c.id, customMap.has(c.id) ? mergeRoadmapTrack(customMap.get(c.id), c, mergedStates) : c);
+      });
+      merged.customRoadmaps = Array.from(customMap.values());
+    }
+    return merged;
+  };
+
   const _memoryStore = new Map();
   const getLocalStorage = () => {
     try {
@@ -533,12 +645,13 @@
           }
         }
 
-        // 6. Roadmap
+        // 6. Roadmap (smart union merge in merge mode so day completions, study time, and Later items aren't clobbered)
         if (payload.roadmapProgress || payload.roadmap) {
           const rm = payload.roadmapProgress || payload.roadmap;
           const existingRm = repo ? repo.getRoadmapProgress(ctx) : (storage.getItem(STORAGE_KEYS.ROADMAP) ? JSON.parse(storage.getItem(STORAGE_KEYS.ROADMAP)) : null);
-          const nextRm = (mergeMode === 'merge' && existingRm && existingRm.dsa120Roadmap && (!rm || !rm.dsa120Roadmap))
-            ? existingRm
+          const effectiveStates = this.getUserStates(ctx);
+          const nextRm = (mergeMode === 'merge' && existingRm)
+            ? mergeRoadmapProgress(existingRm, rm, effectiveStates)
             : rm;
           if (repo) repo.saveRoadmapProgress(nextRm, ctx);
           else storage.setItem(STORAGE_KEYS.ROADMAP, JSON.stringify(nextRm));

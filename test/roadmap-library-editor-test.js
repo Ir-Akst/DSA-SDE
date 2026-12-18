@@ -425,6 +425,28 @@ it('5.5: Mark for Later removes problem from pending Day-wise plan, groups by to
   assert.strictEqual((rmReset.laterProblemIds || []).length, 0, 'Reset to Original Plan must clear laterProblemIds');
 });
 
+it('5.6: Bulk-restore topic returns all Later problems for one topic while keeping other topics deferred', () => {
+  mockStorage = {};
+  RoadmapEngine.initProgress();
+  const userStates = {};
+  const rm = RoadmapEngine.get120DayRoadmap(userStates);
+  const treeProbs = [...rm.days[0].streams.current_learning.problemIds.slice(0, 2)];
+  const graphsDayIdx = rm.days.findIndex(d => !d.isBufferDay && d.streams?.current_learning?.topic === 'Graphs');
+  const graphProb = rm.days[graphsDayIdx].streams.current_learning.problemIds[0];
+
+  treeProbs.forEach(pid => RoadmapEngine.markProblemForLater(pid, userStates));
+  RoadmapEngine.markProblemForLater(graphProb, userStates);
+
+  const bulkRes = RoadmapEngine.restoreLaterTopicToPlan('Binary Trees & BST', userStates);
+  assert.strictEqual(bulkRes.restored, true);
+  assert.strictEqual(bulkRes.restoredCount, 2);
+  const rmAfter = RoadmapEngine.get120DayRoadmap(userStates);
+  assert.deepStrictEqual(rmAfter.laterProblemIds, [graphProb], 'Other topic Later problems must stay deferred');
+  treeProbs.forEach(pid => {
+    assert.strictEqual(rmAfter.days[0].streams.current_learning.problemIds.includes(pid), true, `Bulk-restored ${pid} must return to Day 1 pending plan`);
+  });
+});
+
 console.log('\n========================================');
 console.log(`Phase 4 Tests Finished: ${passed}/${passed + failed} Passed`);
 console.log('========================================\n');

@@ -173,6 +173,57 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null) {
     assert.strictEqual(parsed.states['custom-1'].lastConfidence, 5);
   });
 
+  test('2b. StorageEngine applyImportBundle smart-merges roadmap completions, study seconds, and Later lists', () => {
+    memStore.clear();
+    memStore.set('algorecall_user_states_v2', JSON.stringify({
+      'p-solved-remote': { solved: true, lastReviewed: '2026-12-10T10:00:00Z' }
+    }));
+    memStore.set('algorecall_roadmap_progress_v1', JSON.stringify({
+      dailyStudySeconds: { '2026-12-10': 1200, '2026-12-11': 900 },
+      dsa120Roadmap: {
+        updatedAt: '2026-12-10T10:00:00Z',
+        problemListCompletedIds: ['p-local-done'],
+        laterProblemIds: ['p-later-a', 'p-solved-remote'],
+        laterProblemTopics: { 'p-later-a': 'Arrays & Hashing', 'p-solved-remote': 'Graphs' },
+        days: [
+          { dayNumber: 1, isCompleted: true, notes: 'Local note 1' },
+          { dayNumber: 2, isCompleted: false, notes: '' }
+        ]
+      }
+    }));
+
+    const mergeRes = StorageEngine.applyImportBundle({
+      app: 'AlgoRecall',
+      version: StorageEngine.SCHEMA_VERSION,
+      data: {
+        roadmapProgress: {
+          dailyStudySeconds: { '2026-12-10': 600, '2026-12-12': 1500 },
+          dsa120Roadmap: {
+            updatedAt: '2026-12-12T10:00:00Z',
+            problemListCompletedIds: ['p-remote-done'],
+            laterProblemIds: ['p-later-b'],
+            laterProblemTopics: { 'p-later-b': 'Graphs' },
+            days: [
+              { dayNumber: 1, isCompleted: false, notes: '' },
+              { dayNumber: 2, isCompleted: true, notes: 'Backup note 2' }
+            ]
+          }
+        }
+      }
+    }, 'merge');
+
+    assert.strictEqual(mergeRes.success, true);
+    const mergedRm = JSON.parse(memStore.get('algorecall_roadmap_progress_v1'));
+    assert.strictEqual(mergedRm.dailyStudySeconds['2026-12-10'], 1200, 'Should preserve higher daily study seconds');
+    assert.strictEqual(mergedRm.dailyStudySeconds['2026-12-12'], 1500, 'Should add incoming date study seconds');
+    assert.strictEqual(mergedRm.dsa120Roadmap.days[0].isCompleted, true, 'Day 1 local completion preserved');
+    assert.strictEqual(mergedRm.dsa120Roadmap.days[1].isCompleted, true, 'Day 2 backup completion merged');
+    assert.strictEqual(mergedRm.dsa120Roadmap.days[0].notes, 'Local note 1', 'Non-empty local note preserved');
+    assert.deepStrictEqual(mergedRm.dsa120Roadmap.problemListCompletedIds, ['p-local-done', 'p-remote-done']);
+    assert.deepStrictEqual(mergedRm.dsa120Roadmap.laterProblemIds, ['p-later-a', 'p-later-b'], 'Should union Later IDs and prune already-solved IDs');
+    assert.strictEqual(mergedRm.dsa120Roadmap.laterProblemTopics['p-solved-remote'], undefined);
+  });
+
   test('3. SolutionAnalysisEngine supports graph/heap complexities, case folding, and space overoptimistic checks', () => {
     const graphProb = { id: 'p-bfs', timeComplexity: 'O(V + E)', spaceComplexity: 'O(V)' };
     const caseMatch = SolutionAnalysisEngine.analyzeSubmission(graphProb, { timeComplexity: 'o(v + e)', spaceComplexity: 'O(1)' });

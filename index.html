@@ -1624,6 +1624,7 @@
                 <option value="solved">Solved</option>
                 <option value="mastered">Mastered</option>
                 <option value="due">Revision Due</option>
+                <option value="later">Marked for Later</option>
                 <option value="attempted">Attempted</option>
               </select>
 
@@ -1697,6 +1698,8 @@
                   id="explorer-filtered-due">0</strong> Due</span>
               <span style="color:#fbbf24;"><i class="fa-solid fa-star"></i> <strong
                   id="explorer-filtered-bookmarked">0</strong> Saved</span>
+              <span style="color:#fbbf24;"><i class="fa-regular fa-clock"></i> <strong
+                  id="explorer-filtered-later">0</strong> Later</span>
             </div>
           </div>
 
@@ -6320,44 +6323,46 @@
     </div>
   </div>
 
-  <!-- Scripts -->
-  <script src="js/data/default-sheets.js?v=2.1.2"></script>
-  <script src="js/data/patterns-data.js?v=2.1.2"></script>
-  <script src="js/data/prerequisite-graph.js?v=2.1.2"></script>
+  <!-- Scripts (deferred for parallel download without blocking initial HTML parse) -->
+  <script src="js/data/default-sheets.js?v=2.1.2" defer></script>
+  <script src="js/data/patterns-data.js?v=2.1.2" defer></script>
+  <script src="js/data/prerequisite-graph.js?v=2.1.2" defer></script>
   <!-- Core Shared Utilities -->
-  <script src="js/core/utilities.js?v=2.1.2"></script>
-  <script src="js/learner-repository.js?v=2.1.2"></script>
-  <script src="js/migration-manager.js?v=2.1.2"></script>
-  <script src="js/storage-engine.js?v=2.1.2"></script>
-  <script src="js/srs-engine.js?v=2.1.2"></script>
-  <script src="js/failure-engine.js?v=2.1.2"></script>
-  <script src="js/graph-engine.js?v=2.1.2"></script>
-  <script src="js/readiness-engine.js?v=2.1.2"></script>
-  <script src="js/ai-engine.js?v=2.1.2"></script>
-  <script src="js/solution-analysis.js?v=2.1.2"></script>
-  <script src="js/mock-engine.js?v=2.1.2"></script>
-  <script src="js/gamification-engine.js?v=2.1.2"></script>
-  <script src="js/recommendation-engine.js?v=2.1.2"></script>
-  <script src="js/data/roadmap-120-curriculum.js?v=2.1.2"></script>
-  <script src="js/revision-eligibility-engine.js?v=2.1.2"></script>
-  <script src="js/revision-session-controller.js?v=2.1.2"></script>
-  <script src="js/roadmap-120-engine.js?v=2.1.2"></script>
-  <script src="js/roadmap-engine.js?v=2.1.2"></script>
-  <script src="js/monthly-test.js?v=2.1.2"></script>
-  <script src="js/adaptive-learning-engine.js?v=2.1.2"></script>
-  <script src="js/time-travel-simulator.js?v=2.1.2"></script>
-  <script src="js/adaptive-benchmark.js?v=2.1.2"></script>
-  <script src="js/charts.js?v=2.1.2"></script>
-  <script src="js/config.js?v=2.1.2"></script>
-  <script src="js/auth-engine.js?v=2.1.2"></script>
-  <script src="js/cloud-repository.js?v=2.1.2"></script>
-  <script src="js/cloud-sync-engine.js?v=2.1.2"></script>
-  <script src="js/solution-discovery-engine.js?v=2.1.2"></script>
-  <script src="js/solution-discovery-controller.js?v=2.1.2"></script>
-  <script src="js/analytics-engine.js?v=2.1.2"></script>
-  <script src="js/pilot-validation-engine.js?v=2.1.2"></script>
-  <script src="js/learning-orchestrator.js?v=2.1.2"></script>
-  <script src="js/app.js?v=2.1.2"></script>
+  <script src="js/core/utilities.js?v=2.1.2" defer></script>
+  <script src="js/learner-repository.js?v=2.1.2" defer></script>
+  <script src="js/migration-manager.js?v=2.1.2" defer></script>
+  <script src="js/storage-engine.js?v=2.1.2" defer></script>
+  <script src="js/srs-engine.js?v=2.1.2" defer></script>
+  <script src="js/failure-engine.js?v=2.1.2" defer></script>
+  <script src="js/graph-engine.js?v=2.1.2" defer></script>
+  <script src="js/readiness-engine.js?v=2.1.2" defer></script>
+  <script src="js/ai-engine.js?v=2.1.2" defer></script>
+  <script src="js/solution-analysis.js?v=2.1.2" defer></script>
+  <script src="js/mock-engine.js?v=2.1.2" defer></script>
+  <script src="js/gamification-engine.js?v=2.1.2" defer></script>
+  <script src="js/recommendation-engine.js?v=2.1.2" defer></script>
+  <script src="js/data/roadmap-120-curriculum.js?v=2.1.2" defer></script>
+  <script src="js/revision-eligibility-engine.js?v=2.1.2" defer></script>
+  <script src="js/revision-session-controller.js?v=2.1.2" defer></script>
+  <script src="js/roadmap-120-engine.js?v=2.1.2" defer></script>
+  <script src="js/roadmap-engine.js?v=2.1.2" defer></script>
+  <script src="js/monthly-test.js?v=2.1.2" defer></script>
+  <script src="js/adaptive-learning-engine.js?v=2.1.2" defer></script>
+  <script src="js/time-travel-simulator.js?v=2.1.2" defer></script>
+  <script src="js/adaptive-benchmark.js?v=2.1.2" defer></script>
+  <script src="js/charts.js?v=2.1.2" defer></script>
+  <script src="js/config.js?v=2.1.2" defer></script>
+  <script src="js/auth-engine.js?v=2.1.2" defer></script>
+  <script src="js/cloud-repository.js?v=2.1.2" defer></script>
+  <script src="js/cloud-sync-engine.js?v=2.1.2" defer></script>
+  <script src="js/solution-discovery-engine.js?v=2.1.2" defer></script>
+  <script src="js/solution-discovery-controller.js?v=2.1.2" defer></script>
+  <script src="js/analytics-engine.js?v=2.1.2" defer></script>
+  <script src="js/pilot-validation-engine.js?v=2.1.2" defer></script>
+  <script src="js/learning-orchestrator.js?v=2.1.2" defer></script>
+  <script src="js/views/mock-interview-view.js?v=2.1.2" defer></script>
+  <script src="js/views/roadmap-view.js?v=2.1.2" defer></script>
+  <script src="js/app.js?v=2.1.2" defer></script>
 
   <!-- CREATE NEW ROADMAP MODAL -->
   <div class="modal-backdrop" id="modal-create-roadmap" role="dialog" aria-modal="true"

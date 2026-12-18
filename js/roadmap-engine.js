@@ -3483,6 +3483,22 @@
     },
 
     /**
+     * Bulk-restore all "Saved for Later" problems for a topic into active pending Day-wise slots.
+     */
+    restoreLaterTopicToPlan(topicName, userStates = {}, options = {}) {
+      if (!this.progress) this.initProgress();
+      const r120 = getRoadmap120();
+      if (r120 && typeof r120.restoreLaterTopicToPlan === 'function') {
+        const res = r120.restoreLaterTopicToPlan(this.progress, topicName, userStates, options);
+        if (res && res.restored) {
+          this.saveProgress();
+        }
+        return res;
+      }
+      return { restored: false, restoredIds: [] };
+    },
+
+    /**
      * Get learner-selected current learning topic with intelligent initial fallback
      */
     getCurrentLearningTopic(allProblems = [], userStates = {}) {

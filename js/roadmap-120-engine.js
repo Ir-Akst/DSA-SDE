@@ -2990,6 +2990,50 @@
       };
     },
 
+    /**
+     * Bulk-restore all "Saved for Later" problems for a topic in a single atomic repack.
+     */
+    restoreLaterTopicToPlan(progressRef, topicName, userStates = {}, options = {}) {
+      const roadmap = this.get120DayRoadmap(progressRef, userStates);
+      if (!roadmap || !topicName || !Array.isArray(roadmap.laterProblemIds) || roadmap.laterProblemIds.length === 0) {
+        return { restored: false, restoredIds: [] };
+      }
+      const lookupMap = new Map(
+        (typeof DEFAULT_DSA_SHEETS !== 'undefined' && Array.isArray(DEFAULT_DSA_SHEETS) ? DEFAULT_DSA_SHEETS : [])
+          .map(p => [p.id, p.topic || 'General'])
+      );
+      const targetNorm = String(topicName).trim().toLowerCase();
+      const restoredIds = [];
+      const keptIds = [];
+      roadmap.laterProblemIds.forEach(pid => {
+        const storedTopic = (roadmap.laterProblemTopics && roadmap.laterProblemTopics[pid]) || lookupMap.get(pid) || 'General';
+        if (String(storedTopic).trim().toLowerCase() === targetNorm) {
+          restoredIds.push({ pid, topic: storedTopic });
+        } else {
+          keptIds.push(pid);
+        }
+      });
+      if (restoredIds.length === 0) return { restored: false, restoredIds: [] };
+
+      roadmap.laterProblemIds = keptIds;
+      if (roadmap.laterProblemTopics) {
+        restoredIds.forEach(({ pid }) => delete roadmap.laterProblemTopics[pid]);
+      }
+      delete roadmap._skipAutoRepack;
+      // Iterate in reverse so reinserting at the head preserves relative order.
+      for (let i = restoredIds.length - 1; i >= 0; i--) {
+        this.reinsertProblemToPendingPlan(roadmap, restoredIds[i].pid, restoredIds[i].topic);
+      }
+      this.repackSolvedFromPlan(progressRef, userStates, { forceRepack: true });
+      return {
+        restored: true,
+        topic: topicName,
+        restoredCount: restoredIds.length,
+        restoredIds: restoredIds.map(x => x.pid),
+        laterProblemIds: roadmap.laterProblemIds
+      };
+    },
+
     getTodayAuthoritativePlan(progressRef, allProblems = [], userStates = {}, options = {}) {
       const roadmap = this.get120DayRoadmap(progressRef, userStates);
       const SRSEngineRef = getSRSEngine();
