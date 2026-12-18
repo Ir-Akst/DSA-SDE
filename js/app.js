@@ -652,7 +652,7 @@
     if (window.RoadmapEngine && typeof RoadmapEngine.syncProblemListSolve === 'function') {
       const onDashboard = typeof document !== 'undefined' &&
         Boolean(document.getElementById('view-dashboard')?.classList.contains('active'));
-      RoadmapEngine.syncProblemListSolve(null, userStates, { syncAllPending: false });
+      RoadmapEngine.syncProblemListSolve(null, userStates, { syncAllPending: false, passiveSync: true });
       if (!onDashboard && repo && typeof repo.getLastSyncSource === 'function' && repo.getLastSyncSource() === 'trainer') {
         RoadmapEngine.syncProblemListSolve(null, userStates, { syncAllPending: true });
       }
@@ -1947,6 +1947,110 @@
         }
       }
     }
+    renderDashboardLaterSection();
+  }
+
+  function getLaterProblemsGroupedByTopic(explicitPlan = null, matchesQueryFn = null) {
+    if (!window.RoadmapEngine) return [];
+    const roadmap = explicitPlan || (RoadmapEngine.get120DayRoadmap ? RoadmapEngine.get120DayRoadmap(userStates) : null);
+    if (!roadmap || !Array.isArray(roadmap.laterProblemIds) || roadmap.laterProblemIds.length === 0) return [];
+
+    const probLookup = new Map(allProblems.map(p => [p.id, p]));
+    const isProbSolved = (id) => Boolean(userStates[id] && (userStates[id].lastReviewed || userStates[id].solved) && userStates[id].lastRating !== 'failed');
+
+    const streamAList = typeof RoadmapEngine.getTopicsList === 'function' ? RoadmapEngine.getTopicsList('current_learning', roadmap) : [];
+    const streamBList = typeof RoadmapEngine.getTopicsList === 'function' ? RoadmapEngine.getTopicsList('foundation_revision', roadmap) : [];
+    const topicRank = new Map();
+    [...streamAList, ...streamBList].forEach(t => {
+      if (t && t.topic && !topicRank.has(t.topic)) topicRank.set(t.topic, topicRank.size);
+    });
+
+    const groupsMap = new Map();
+    roadmap.laterProblemIds.forEach(pid => {
+      if (!pid || isProbSolved(pid)) return;
+      if (matchesQueryFn && !matchesQueryFn(pid)) return;
+      const prob = probLookup.get(pid) || { id: pid, title: pid, difficulty: 'Medium', topic: (roadmap.laterProblemTopics && roadmap.laterProblemTopics[pid]) || 'General', orderIndex: 9999 };
+      const topic = (roadmap.laterProblemTopics && roadmap.laterProblemTopics[pid]) || prob.topic || 'General';
+      if (!groupsMap.has(topic)) groupsMap.set(topic, []);
+      groupsMap.get(topic).push(prob);
+    });
+
+    const sortedTopics = Array.from(groupsMap.keys()).sort((a, b) => {
+      const ra = topicRank.has(a) ? topicRank.get(a) : 999;
+      const rb = topicRank.has(b) ? topicRank.get(b) : 999;
+      return ra !== rb ? ra - rb : a.localeCompare(b);
+    });
+
+    return sortedTopics.map(topic => ({
+      topic,
+      items: groupsMap.get(topic).sort((a, b) => (a.orderIndex || 0) - (b.orderIndex || 0))
+    }));
+  }
+
+  function renderTopicWiseLaterHtml(laterGroups, compact = false) {
+    if (!laterGroups || laterGroups.length === 0) {
+      return `
+        <div style="padding:16px; text-align:center; background:rgba(255,255,255,0.02); border:1px dashed var(--border-color); border-radius:var(--radius-md); color:var(--text-dim); font-size:12.5px;">
+          No problems marked for later yet. Click the <i class="fa-regular fa-clock"></i> Later button on any question to save it here topic-wise.
+        </div>
+      `;
+    }
+    return laterGroups.map(group => `
+      <div class="roadmap-later-topic-group" data-topic="${escapeHtml(group.topic)}" style="background:var(--bg-card); border:1px solid rgba(245,158,11,0.28); border-radius:var(--radius-md); padding:${compact ? '10px 12px' : '12px 14px'};">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+          <strong style="font-size:13px; color:var(--text-main); display:inline-flex; align-items:center; gap:6px;">
+            <i class="fa-solid fa-folder-open" style="color:#fbbf24;"></i> ${escapeHtml(group.topic)}
+          </strong>
+          <span class="badge" style="background:rgba(245,158,11,0.14); color:#fbbf24; font-size:10.5px;">${group.items.length} ${group.items.length === 1 ? 'Problem' : 'Problems'}</span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          ${group.items.map(p => `
+            <div class="later-problem-row" data-id="${p.id}" style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; background:rgba(255,255,255,0.025); border:1px solid var(--border-color); border-radius:8px; flex-wrap:wrap;">
+              <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+                <button type="button" class="btn-action-detail" data-id="${p.id}" style="background:none; border:none; padding:0; color:var(--text-main); font-size:12.5px; font-weight:600; cursor:pointer; text-align:left;">
+                  ${escapeHtml(p.title)}
+                </button>
+                <span class="badge badge-${(p.difficulty || 'medium').toLowerCase()}" style="font-size:9.5px; padding:1px 6px;">${p.difficulty || 'Medium'}</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button type="button" class="btn btn-secondary btn-sm btn-action-detail" data-id="${p.id}" style="font-size:10.5px; padding:3px 8px;">
+                  <i class="fa-solid fa-play"></i> Solve
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm btn-action-restore-later" data-id="${p.id}" data-topic="${escapeHtml(group.topic)}" style="font-size:10.5px; padding:3px 8px; color:#fbbf24; border-color:rgba(245,158,11,0.35);" title="Move back into pending Day-wise Plan">
+                  <i class="fa-solid fa-arrow-rotate-left"></i> Move to Plan
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderDashboardLaterSection() {
+    const el = document.getElementById('dashboard-later-section');
+    if (!el) return;
+    const laterGroups = getLaterProblemsGroupedByTopic();
+    const totalCount = laterGroups.reduce((s, g) => s + g.items.length, 0);
+    if (totalCount === 0) {
+      el.style.display = 'none';
+      el.innerHTML = '';
+      return;
+    }
+    el.style.display = 'block';
+    el.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h3 style="margin:0; font-size:13.5px; font-weight:700; color:#fbbf24; display:flex; align-items:center; gap:8px;">
+          <i class="fa-regular fa-clock"></i>
+          <span>Marked for Later (Topic-Wise Order)</span>
+          <span class="badge" style="background:rgba(245,158,11,0.16); color:#fbbf24; font-size:11px;">${totalCount}</span>
+        </h3>
+        <span style="font-size:11px; color:var(--text-dim);">Removed from Day-wise plan until you move them back or solve them</span>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        ${renderTopicWiseLaterHtml(laterGroups, true)}
+      </div>
+    `;
   }
 
   function renderDashboardProblemRow(p, isUpNext, carriedFromDay = null) {
@@ -2032,6 +2136,11 @@
             <i class="${isWeak ? 'fa-solid text-danger' : 'fa-regular'} fa-flag sr-only"></i>
             <svg viewBox="0 0 24 24" width="15" height="15" fill="${isWeak ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
           </button>
+          ${!isSolved ? `
+          <button type="button" class="btn-prob-action btn-action-mark-later" data-id="${p.id}" data-topic="${escapeHtml(p.topic || '')}" title="Mark for Later (move out of Day Plan into Topic-Wise Later section)" aria-label="Mark for Later">
+            <i class="fa-regular fa-clock sr-only"></i>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          </button>` : ''}
         </div>
       </div>
     `;
@@ -4671,6 +4780,8 @@
       });
     }
 
+    const activeLaterSet = new Set((window.RoadmapEngine && RoadmapEngine.get120DayRoadmap ? RoadmapEngine.get120DayRoadmap(userStates)?.laterProblemIds : []) || []);
+
     const buildRowsRangeHtml = (fromIdx, toIdx) => {
       const chunk = [];
       for (let idx = fromIdx; idx < toIdx; idx++) {
@@ -4787,6 +4898,13 @@
                 <button type="button" class="btn btn-secondary btn-sm btn-action-add-revision" data-id="${p.id}" title="Add to Spaced Repetition (SRS) Review Queue">
                   <i class="fa-solid fa-rotate-left"></i> Revise
                 </button>
+                ${!isSolved ? (activeLaterSet.has(p.id) ? `
+                  <button type="button" class="btn btn-secondary btn-sm btn-action-restore-later later-active" data-id="${p.id}" data-topic="${escapeHtml(p.topic || '')}" style="color:#fbbf24; border-color:rgba(245,158,11,0.45);" title="Marked for Later — click to restore to Day Plan">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                  </button>` : `
+                  <button type="button" class="btn btn-secondary btn-sm btn-action-mark-later" data-id="${p.id}" data-topic="${escapeHtml(p.topic || '')}" title="Mark for Later (move out of Day Plan into Topic-Wise Later section)">
+                    <i class="fa-regular fa-clock"></i>
+                  </button>`) : ''}
               </div>
             </td>
           </tr>
@@ -4993,6 +5111,45 @@
         saveUserStates();
         renderProblemsTable();
         renderDashboard();
+        return;
+      }
+
+      // Mark for Later / Restore from Later click
+      const markLaterBtn = e.target.closest('.btn-action-mark-later');
+      if (markLaterBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = markLaterBtn.dataset.id;
+        const topicHint = markLaterBtn.dataset.topic || (allProblems.find(x => x.id === id)?.topic) || '';
+        if (id && window.RoadmapEngine && typeof RoadmapEngine.markProblemForLater === 'function') {
+          const res = RoadmapEngine.markProblemForLater(id, userStates, { topic: topicHint });
+          if (res && res.marked) {
+            renderDashboard();
+            renderRoadmapView();
+            updateSidebarBadges();
+            if (document.getElementById('view-practice')?.classList.contains('active')) renderProblemsTable();
+            showPlanConfirmation(`Marked for Later under ${res.topic} and shifted next pending tasks forward.`);
+          }
+        }
+        return;
+      }
+
+      const restoreLaterBtn = e.target.closest('.btn-action-restore-later');
+      if (restoreLaterBtn) {
+        e.preventDefault();
+        e.stopPropagation();
+        const id = restoreLaterBtn.dataset.id;
+        const topicHint = restoreLaterBtn.dataset.topic || '';
+        if (id && window.RoadmapEngine && typeof RoadmapEngine.restoreLaterProblemToPlan === 'function') {
+          const res = RoadmapEngine.restoreLaterProblemToPlan(id, userStates, { topic: topicHint });
+          if (res && res.restored) {
+            renderDashboard();
+            renderRoadmapView();
+            updateSidebarBadges();
+            if (document.getElementById('view-practice')?.classList.contains('active')) renderProblemsTable();
+            showPlanConfirmation(`Moved back into active Day-wise Plan (${res.topic}).`);
+          }
+        }
         return;
       }
 
@@ -7531,6 +7688,7 @@
   let roadmap120SearchQuery = '';
   let selectedRoadmap120Days = new Set();
   let roadmap120CompletedCollapsed = false;
+  let roadmap120LaterCollapsed = false;
 
   // --- ROADMAPS LIBRARY & DETAIL CONTROLLER (PHASE 4) ---
 
@@ -8259,8 +8417,9 @@
       return Boolean(st && (st.lastReviewed || st.solved) && st.lastRating !== 'failed');
     };
 
-    const isDualStreamMode = plan120.schemaVersion >= 8 || plan120.dualStreamMode === 'connected' || activeTrack === 'dual_stream_120';
-    const isPedagogicalMode = !isDualStreamMode && (plan120.track === 'pedagogical_120' || RoadmapEngine.progress?.activeTrack === 'pedagogical_120');
+    const rmActiveTrack = (window.RoadmapEngine && RoadmapEngine.progress?.activeTrack) || 'dual_stream_120';
+    const isDualStreamMode = plan120.schemaVersion >= 8 || plan120.dualStreamMode === 'connected' || (plan120.track !== 'pedagogical_120' && rmActiveTrack === 'dual_stream_120');
+    const isPedagogicalMode = !isDualStreamMode && (plan120.track === 'pedagogical_120' || rmActiveTrack === 'pedagogical_120');
 
     const isDayCompleted = (d) => {
       if (d.isCompleted) return true;
@@ -8271,6 +8430,7 @@
       const streamBEmptyOrDone = !revTask || revTask.empty || revTask.status === 'completed' ||
         revTask.status === 'skipped' || (revTask.problemIds || []).length === 0;
       const allASolved = streamAIds.length > 0 && streamAIds.every(isProbSolved);
+      if (d._laterEmpty && !d.isCompleted && !d._isCompleted) return false;
       if (streamAIds.length === 0 && (streamAStatus === 'completed' || d._repackedEmpty) && streamBEmptyOrDone) {
         return true;
       }
@@ -8292,6 +8452,7 @@
       if (activeRoadmap120Filter === 'today' && d.dayNumber !== todayPlan.dayNumber) return false;
       if (activeRoadmap120Filter === 'upcoming' && (d.dayNumber < todayPlan.dayNumber || dayDone)) return false;
       if (activeRoadmap120Filter === 'completed' && !dayDone) return false;
+      if (activeRoadmap120Filter === 'later') return false;
       if (activeRoadmap120Filter === 'incomplete' && dayDone) return false;
       if (activeRoadmap120Filter === 'buffer' && !d.isBufferDay && d.type !== 'buffer') return false;
       if (activeRoadmap120Filter === 'current_learning' && (d.isBufferDay || d.streams?.current_learning?.status === 'completed')) return false;
@@ -8334,7 +8495,10 @@
       });
     });
 
-    if (filteredDays.length === 0 && (activeRoadmap120Filter !== 'completed' || solvedProblemsToShow.length === 0)) {
+    const laterGroups = getLaterProblemsGroupedByTopic(plan120, matchesProblemQuery);
+    const totalLaterProblems = laterGroups.reduce((sum, g) => sum + g.items.length, 0);
+
+    if (filteredDays.length === 0 && (activeRoadmap120Filter !== 'completed' || solvedProblemsToShow.length === 0) && (activeRoadmap120Filter !== 'later' || totalLaterProblems === 0)) {
       container.innerHTML = `
         <div style="text-align:center; padding:48px 20px; background:var(--bg-elevated); border-radius:var(--radius-lg); border:1px dashed var(--border-color); margin-top:16px;">
           <i class="fa-solid fa-filter-circle-xmark" style="font-size:36px; margin-bottom:14px; color:var(--primary); opacity:0.6;"></i>
@@ -8371,7 +8535,10 @@
         (d.streams?.foundation_revision?.estimatedMinutes || 0) +
         (d.streams?.srs_due?.estimatedMinutes || 0));
 
-      const visiblePedIds = isDayEffectivelyCompleted ? pProblemIds : pProblemIds.filter(pid => !isProbSolved(pid));
+      const basePedIds = (isDayEffectivelyCompleted && pProblemIds.length === 0 && Array.isArray(d._compactedSolvedIds))
+        ? d._compactedSolvedIds
+        : pProblemIds;
+      const visiblePedIds = isDayEffectivelyCompleted ? basePedIds : pProblemIds.filter(pid => !isProbSolved(pid));
       const pedSolvedHereCount = pProblemIds.filter(isProbSolved).length;
 
       const probRowsHtml = visiblePedIds.map((pid, idx) => {
@@ -8406,27 +8573,44 @@
               <button type="button" class="btn btn-secondary btn-sm btn-action-trainer" data-id="${p.id}" style="font-size:11px; padding:5px 8px; border-radius:6px;" title="Open Solution Discovery Trainer">
                 <i class="fa-solid fa-brain"></i>
               </button>
+              ${!isSolved ? `
+                <button type="button" class="btn btn-secondary btn-sm btn-action-mark-later" data-id="${p.id}" data-topic="${escapeHtml(pTopic)}" style="font-size:11px; padding:5px 9px; border-radius:6px; color:#fbbf24;" title="Mark '${escapeHtml(p.title)}' for Later">
+                  <i class="fa-regular fa-clock"></i> Later
+                </button>` : ''}
             </div>
           </div>
         `;
       }).join('');
 
       const streamAAllIds = d.streams?.current_learning?.problemIds || [];
-      const streamAPendingIds = isDayEffectivelyCompleted ? streamAAllIds : streamAAllIds.filter(pid => !isProbSolved(pid));
+      const compactedSolvedPreviewIds = (isDayEffectivelyCompleted && streamAAllIds.length === 0 && Array.isArray(d._compactedSolvedIds))
+        ? d._compactedSolvedIds
+        : [];
+      const streamAPendingIds = isDayEffectivelyCompleted
+        ? (streamAAllIds.length > 0 ? streamAAllIds : compactedSolvedPreviewIds)
+        : streamAAllIds.filter(pid => !isProbSolved(pid));
       const streamASolvedInDayCount = streamAAllIds.filter(isProbSolved).length;
       const streamAChipsHtml = streamAPendingIds.length > 0
         ? streamAPendingIds.map(pid => {
             const p = probLookup.get(pid) || { id: pid, title: pid, difficulty: 'Medium' };
             const isSolved = isProbSolved(p.id);
             return `
-              <button type="button" class="roadmap-120-prob-pill ${isSolved ? 'solved' : ''} btn-action-detail" data-id="${p.id}" title="${escapeHtml(p.title)}">
-                <i class="fa-solid ${isSolved ? 'fa-check' : 'fa-code'}"></i>
-                <span style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(p.title)}</span>
-                <span class="badge badge-${(p.difficulty || 'medium').toLowerCase()}" style="font-size:9px; padding:1px 4px;">${p.difficulty}</span>
-              </button>
+              <span style="display:inline-flex; align-items:center; gap:3px;">
+                <button type="button" class="roadmap-120-prob-pill ${isSolved ? 'solved' : ''} btn-action-detail" data-id="${p.id}" title="${escapeHtml(p.title)}">
+                  <i class="fa-solid ${isSolved ? 'fa-check' : 'fa-code'}"></i>
+                  <span style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(p.title)}</span>
+                  <span class="badge badge-${(p.difficulty || 'medium').toLowerCase()}" style="font-size:9px; padding:1px 4px;">${p.difficulty}</span>
+                </button>
+                ${(!isSolved && !isDayEffectivelyCompleted) ? `
+                  <button type="button" class="btn btn-secondary btn-sm btn-action-mark-later" data-id="${p.id}" data-topic="${escapeHtml(d.streams?.current_learning?.topic || pTopic)}" style="padding:3px 6px; font-size:10px; border-radius:6px; color:#fbbf24;" title="Mark '${escapeHtml(p.title)}' for Later">
+                    <i class="fa-regular fa-clock"></i>
+                  </button>` : ''}
+              </span>
             `;
           }).join('')
-        : `<div style="font-size:11.5px; color:#34d399; padding:6px 10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.22); border-radius:6px;"><i class="fa-solid fa-circle-check"></i> All learning problems completed &amp; shifted to Completed</div>`;
+        : (d._laterEmpty
+            ? `<div style="font-size:11.5px; color:#fbbf24; padding:6px 10px; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.22); border-radius:6px;"><i class="fa-regular fa-clock"></i> Remaining problems moved to Saved for Later</div>`
+            : `<div style="font-size:11.5px; color:#34d399; padding:6px 10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.22); border-radius:6px;"><i class="fa-solid fa-circle-check"></i> All learning problems completed &amp; shifted to Completed</div>`);
 
       return `
         <div class="roadmap-120-day-card ${isDayEffectivelyCompleted ? 'completed' : ''} ${d.isBufferDay ? 'buffer-day' : ''} ${isToday ? 'today-active' : ''}" data-day-num="${d.dayNumber}">
@@ -8614,11 +8798,14 @@
                     const conf = st?.confidence || (st?.lastRating === 'simple' ? 4 : st?.lastRating === 'failed' ? 1 : 3);
                     const instability = isSolved && conf <= 2;
                     const chipStyle = instability ? 'border-color:rgba(239,68,68,0.4); background:rgba(239,68,68,0.06);' : '';
-                    return `<button type="button" class="roadmap-120-prob-pill ${isSolved ? 'solved' : ''} btn-action-detail" data-id="${p.id}" title="${escapeHtml(p.title)}" style="${chipStyle}">
-                      <i class="fa-solid ${instability ? 'fa-triangle-exclamation' : isSolved ? 'fa-check' : 'fa-rotate-right'}"></i>
-                      <span style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(p.title)}</span>
-                      <span class="badge badge-${(p.difficulty || 'easy').toLowerCase()}" style="font-size:9px; padding:1px 4px;">${p.difficulty}</span>
-                    </button>`;
+                    return `<span style="display:inline-flex; align-items:center; gap:3px;">
+                      <button type="button" class="roadmap-120-prob-pill ${isSolved ? 'solved' : ''} btn-action-detail" data-id="${p.id}" title="${escapeHtml(p.title)}" style="${chipStyle}">
+                        <i class="fa-solid ${instability ? 'fa-triangle-exclamation' : isSolved ? 'fa-check' : 'fa-rotate-right'}"></i>
+                        <span style="max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(p.title)}</span>
+                        <span class="badge badge-${(p.difficulty || 'easy').toLowerCase()}" style="font-size:9px; padding:1px 4px;">${p.difficulty}</span>
+                      </button>
+                      ${!isSolved ? `<button type="button" class="btn btn-secondary btn-sm btn-action-mark-later" data-id="${p.id}" data-topic="${escapeHtml(revTopic || p.topic || '')}" style="padding:3px 6px; font-size:10px; border-radius:6px; color:#fbbf24;" title="Mark '${escapeHtml(p.title)}' for Later"><i class="fa-regular fa-clock"></i></button>` : ''}
+                    </span>`;
           }).join('');
 
           return `
@@ -8686,8 +8873,9 @@
       `;
     };
 
-    const showPendingSection = activeRoadmap120Filter !== 'completed';
-    const showCompletedSection = activeRoadmap120Filter !== 'incomplete';
+    const showPendingSection = activeRoadmap120Filter !== 'completed' && activeRoadmap120Filter !== 'later';
+    const showLaterSection = activeRoadmap120Filter !== 'completed';
+    const showCompletedSection = activeRoadmap120Filter !== 'incomplete' && activeRoadmap120Filter !== 'later';
 
     const solvedPoolHtml = solvedProblemsToShow.length > 0 ? `
       <div id="roadmap-120-solved-pool" style="background:rgba(16,185,129,0.06); border:1px solid rgba(52,211,153,0.28); border-radius:var(--radius-md); padding:14px 16px;">
@@ -8718,6 +8906,9 @@
           <span class="badge" style="background:rgba(139,124,255,0.16); color:var(--primary-light); border:1px solid rgba(139,124,255,0.35); font-weight:700; padding:4px 10px;">
             <i class="fa-solid fa-hourglass-half"></i> Pending: ${pendingDays.length} Days
           </span>
+          <span class="badge" id="roadmap-later-count-badge" style="background:rgba(245,158,11,0.14); color:#fbbf24; border:1px solid rgba(245,158,11,0.3); font-weight:700; padding:4px 10px;">
+            <i class="fa-regular fa-clock"></i> Later: ${totalLaterProblems} Problems
+          </span>
           <span class="badge badge-mastered" style="font-weight:700; padding:4px 10px;">
             <i class="fa-solid fa-circle-check"></i> Completed: ${completedDays.length} Days &bull; ${solvedProblemsToShow.length} Solved Problems
           </span>
@@ -8744,6 +8935,27 @@
                 <i class="fa-solid fa-trophy"></i> All pending days in this filter are completed!
               </div>
             `}
+          </div>
+        </section>
+      `;
+    }
+
+    if (showLaterSection) {
+      html += `
+        <section id="roadmap-120-later-section" style="margin-top:24px; padding-top:18px; border-top:1px solid var(--border-color);">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <h3 style="margin:0; font-size:15px; font-weight:700; color:#fbbf24; display:flex; align-items:center; gap:8px;">
+              <i class="fa-regular fa-clock"></i>
+              <span>Saved for Later (Topic-Wise Order)</span>
+              <span class="badge" style="background:rgba(245,158,11,0.16); color:#fbbf24; font-size:11px;">${totalLaterProblems} Problems</span>
+            </h3>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-roadmap-later-section" aria-expanded="${!roadmap120LaterCollapsed}">
+              <i class="fa-solid ${roadmap120LaterCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'}"></i>
+              <span>${roadmap120LaterCollapsed ? 'Show Saved for Later' : 'Collapse Later'}</span>
+            </button>
+          </div>
+          <div id="roadmap-120-later-body" style="display:${roadmap120LaterCollapsed ? 'none' : 'flex'}; flex-direction:column; gap:12px;">
+            ${renderTopicWiseLaterHtml(laterGroups, false)}
           </div>
         </section>
       `;
@@ -13283,12 +13495,19 @@
 
     const onRestoreDefault = () => {
       if (!window.RoadmapEngine) return;
-      if (confirm('Are you sure you want to restore the default 120-day roadmap? Custom edits will be reset, but solved history will be preserved.')) {
-        RoadmapEngine.restoreDefaultRoadmap();
+      if (confirm('Reset this roadmap back to the original 120-day plan? Custom edits and auto-shifted layout will reset cleanly while preserving all solved problems.')) {
+        const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : null;
+        RoadmapEngine.restoreDefaultRoadmap(userStates, selectedId);
+        editorWorkingRoadmap = null;
+        editorIsDirty = false;
         renderRoadmapView();
+        renderDashboard();
+        updateSidebarBadges();
+        showPlanConfirmation('Roadmap reset to original 120-day plan (solved history preserved).');
       }
     };
     document.getElementById('btn-roadmap-restore')?.addEventListener('click', onRestoreDefault);
+    document.getElementById('btn-editor-restore-original')?.addEventListener('click', onRestoreDefault);
 
     // E. Bulk Action Bar Handlers
     document.getElementById('btn-bulk-deselect')?.addEventListener('click', () => {
@@ -13423,6 +13642,20 @@
         return;
       }
 
+      // 1a. Toggle Later Section Collapse
+      const toggleLaterSecBtn = e.target.closest('#btn-toggle-roadmap-later-section');
+      if (toggleLaterSecBtn) {
+        roadmap120LaterCollapsed = !roadmap120LaterCollapsed;
+        const bodyEl = document.getElementById('roadmap-120-later-body');
+        if (bodyEl) bodyEl.style.display = roadmap120LaterCollapsed ? 'none' : 'flex';
+        toggleLaterSecBtn.setAttribute('aria-expanded', String(!roadmap120LaterCollapsed));
+        const iconEl = toggleLaterSecBtn.querySelector('i');
+        if (iconEl) iconEl.className = `fa-solid ${roadmap120LaterCollapsed ? 'fa-chevron-down' : 'fa-chevron-up'}`;
+        const labelEl = toggleLaterSecBtn.querySelector('span');
+        if (labelEl) labelEl.textContent = roadmap120LaterCollapsed ? 'Show Saved for Later' : 'Collapse Later';
+        return;
+      }
+
       // 1b. Toggle Completed Section Collapse
       const toggleCompletedSecBtn = e.target.closest('#btn-toggle-roadmap-completed-section');
       if (toggleCompletedSecBtn) {
@@ -13451,9 +13684,10 @@
           const plan = RoadmapEngine.get120DayRoadmap(userStates);
           const day = plan.days.find(d => d.dayNumber === dayNum);
           if (day) {
-            RoadmapEngine.editDay(dayNum, { isCompleted: !day.isCompleted });
+            RoadmapEngine.editDay(dayNum, { isCompleted: !day.isCompleted }, userStates);
             renderRoadmapView();
             renderDashboard();
+            updateSidebarBadges();
           }
         }
         return;
@@ -13822,7 +14056,7 @@
 
       const nextDone = !day.isCompleted;
       if (selectedId === activeId || !selectedId || selectedId === 'dual_stream_120') {
-        RoadmapEngine.editDay(dayNum, { isCompleted: nextDone });
+        RoadmapEngine.editDay(dayNum, { isCompleted: nextDone }, userStates);
       } else {
         day.isCompleted = nextDone;
         if (Array.isArray(day.tasks)) {

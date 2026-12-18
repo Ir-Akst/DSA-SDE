@@ -315,11 +315,14 @@
       return res;
     },
 
-    editDay(dayIndex, updates = {}) {
+    editDay(dayIndex, updates = {}, userStates = {}) {
       if (!this.progress) this.initProgress();
       const r120 = getRoadmap120();
       if (!r120) return { success: false };
-      const res = r120.editDay(this.progress, dayIndex, updates);
+      const states = (userStates && Object.keys(userStates).length > 0)
+        ? userStates
+        : (getRepo()?.getUserStates?.() || {});
+      const res = r120.editDay(this.progress, dayIndex, updates, states);
       this.saveProgress();
       return res;
     },
@@ -394,16 +397,23 @@
       return r120.getChangeHistory(this.progress);
     },
 
-    restoreDefaultRoadmap(userStates = {}) {
+    restoreDefaultRoadmap(userStates = {}, targetTrackId = null) {
       if (!this.progress) this.initProgress();
       const r120 = getRoadmap120();
       if (!r120) return { success: false };
-      this.progress.activeTrack = 'dual_stream_120';
-      this.progress.explicitlyChosePedagogicalTrack = false;
-      this.progress.explicitlyChoseLegacyTrack = false;
-      this.progress.migratedToDualStream_v9 = true;
-      this.progress.migratedToDualStream_v10 = true;
-      const res = r120.restoreDefaultRoadmap(this.progress, userStates);
+      const track = (targetTrackId === 'pedagogical_120' || (!targetTrackId && this.progress.activeTrack === 'pedagogical_120'))
+        ? 'pedagogical_120'
+        : 'dual_stream_120';
+      if (track === 'pedagogical_120') {
+        this.progress.explicitlyChosePedagogicalTrack = true;
+      } else {
+        this.progress.activeTrack = 'dual_stream_120';
+        this.progress.explicitlyChosePedagogicalTrack = false;
+        this.progress.explicitlyChoseLegacyTrack = false;
+        this.progress.migratedToDualStream_v9 = true;
+        this.progress.migratedToDualStream_v10 = true;
+      }
+      const res = r120.restoreDefaultRoadmap(this.progress, userStates, { track });
       this.saveProgress();
       return res;
     },
@@ -3432,6 +3442,38 @@
       const r120 = getRoadmap120();
       if (r120 && typeof r120.restoreUnsolvedToPlan === 'function') {
         const res = r120.restoreUnsolvedToPlan(this.progress, probId, userStates, topicHint);
+        if (res && res.restored) {
+          this.saveProgress();
+        }
+        return res;
+      }
+      return { restored: false };
+    },
+
+    /**
+     * Mark a problem "For Later": remove it from pending day cards and store it in topic-wise Later queue.
+     */
+    markProblemForLater(probId, userStates = {}, options = {}) {
+      if (!this.progress) this.initProgress();
+      const r120 = getRoadmap120();
+      if (r120 && typeof r120.markProblemForLater === 'function') {
+        const res = r120.markProblemForLater(this.progress, probId, userStates, options);
+        if (res && res.marked) {
+          this.saveProgress();
+        }
+        return res;
+      }
+      return { marked: false };
+    },
+
+    /**
+     * Move a problem back from "Saved for Later" into its topic's active pending Day-wise plan.
+     */
+    restoreLaterProblemToPlan(probId, userStates = {}, options = {}) {
+      if (!this.progress) this.initProgress();
+      const r120 = getRoadmap120();
+      if (r120 && typeof r120.restoreLaterProblemToPlan === 'function') {
+        const res = r120.restoreLaterProblemToPlan(this.progress, probId, userStates, options);
         if (res && res.restored) {
           this.saveProgress();
         }

@@ -305,6 +305,126 @@ it('5.2: Problem-List solves move to Completed, shift unsolved tasks forward, ke
   assert.strictEqual(rmRestored.problemListCompletedIds.includes('prob-196-invert-binary-tree'), false, 'Unsolved item removed from Completed pool');
 });
 
+it('5.3: Completing Day 15 while on Day 10 eliminates mid-schedule gap, completes Day 10, and puts pending work on Day 15', () => {
+  mockStorage = {};
+  RoadmapEngine.initProgress();
+  const baseRm = RoadmapEngine.get120DayRoadmap({});
+  const day10OriginalProbs = [...baseRm.days[9].streams.current_learning.problemIds];
+  const day14OriginalProbs = [...baseRm.days[13].streams.current_learning.problemIds];
+  const day15OriginalProbs = [...baseRm.days[14].streams.current_learning.problemIds];
+
+  // Mark Days 1..7 and 9 completed (skipping Buffer Day 8) so user is on Day 10
+  [1, 2, 3, 4, 5, 6, 7, 9].forEach(d => RoadmapEngine.editDay(d, { isCompleted: true }));
+  // User is on Day 10 and completes Day 15 directly
+  RoadmapEngine.editDay(15, { isCompleted: true });
+
+  const rmAfterToggle = RoadmapEngine.get120DayRoadmap({});
+  assert.strictEqual(rmAfterToggle.days[7].isBufferDay, true, 'Buffer Day 8 must remain fixed');
+  assert.strictEqual(rmAfterToggle.days[9].isCompleted, true, 'Day 10 must become Completed when Day 15 completes early');
+  assert.deepStrictEqual(rmAfterToggle.days[9].streams.current_learning.problemIds, day15OriginalProbs, 'Day 10 receives completed Day 15 work');
+  assert.strictEqual(rmAfterToggle.days[10].isCompleted, false, 'Day 11 holds former Day 10 pending work');
+  assert.deepStrictEqual(rmAfterToggle.days[10].streams.current_learning.problemIds, day10OriginalProbs);
+  assert.strictEqual(rmAfterToggle.days[14].isCompleted, false, 'Day 15 must NOT stay completed in the middle');
+  assert.deepStrictEqual(rmAfterToggle.days[14].streams.current_learning.problemIds, day14OriginalProbs, 'Day 15 receives earlier pending work');
+
+  // Verify zero completed gaps in Learning phase (1..90)
+  const learningNonBuffer = rmAfterToggle.days.slice(0, 90).filter(d => !d.isBufferDay);
+  let sawPending = false;
+  learningNonBuffer.forEach(d => {
+    if (!d.isCompleted) sawPending = true;
+    else assert.strictEqual(sawPending, false, `Completed gap found at Day ${d.dayNumber}`);
+  });
+
+  // Also test Problem-List solving all 3 questions of Day 15 while on Day 10
+  RoadmapEngine.restoreDefaultRoadmap({});
+  [1, 2, 3, 4, 5, 6, 7, 9].forEach(d => RoadmapEngine.editDay(d, { isCompleted: true }));
+  const userStates = {};
+  day15OriginalProbs.forEach(pid => {
+    userStates[pid] = { solved: true, lastReviewed: '2026-12-17T08:00:00Z', intervalDays: 3 };
+    RoadmapEngine.syncProblemListSolve(pid, userStates);
+  });
+  const rmAfterProbs = RoadmapEngine.get120DayRoadmap(userStates);
+  assert.strictEqual(rmAfterProbs.days[9].isCompleted, true, 'Day 10 must become Completed when Day 15 questions are all solved');
+  assert.strictEqual(rmAfterProbs.days[14].isCompleted, false, 'Day 15 must show pending work instead of completed gap');
+  assert.ok(rmAfterProbs.days[14].streams.current_learning.problemIds.length > 0, 'Day 15 must carry pending unsolved questions');
+  assert.strictEqual(rmAfterProbs.days[17].isCompleted, false, 'Day 18 must hold pending questions, not stay emptied in middle');
+  assert.strictEqual(rmAfterProbs.days[18].streams.current_learning.topic, 'Graphs', 'Day 19 Graphs stays anchored');
+
+  // 5.4: Reset to Original Plan restores canonical Day 1..15 structure while keeping userStates intact
+  RoadmapEngine.restoreDefaultRoadmap(userStates);
+  const rmReset = RoadmapEngine.get120DayRoadmap(userStates);
+  assert.deepStrictEqual(rmReset.days[14].streams.current_learning.problemIds, day15OriginalProbs, 'Reset to Original Plan must restore original Day 15 assignment');
+  assert.strictEqual(rmReset.days[9].isCompleted, false, 'Reset to Original Plan clears compacted Day 10 completion');
+  assert.strictEqual(rmReset.problemListCompletedIds.length, 0);
+  assert.ok(userStates[day15OriginalProbs[0]]?.solved, 'Solved userStates history remains preserved after reset');
+});
+
+it('5.5: Mark for Later removes problem from pending Day-wise plan, groups by topic order, and restores cleanly', () => {
+  mockStorage = {};
+  RoadmapEngine.initProgress();
+  const userStates = {};
+  const baseRm = RoadmapEngine.get120DayRoadmap(userStates);
+  const day1ProbsBefore = [...baseRm.days[0].streams.current_learning.problemIds];
+  const day1FirstProb = day1ProbsBefore[0];
+  const day2FirstProb = baseRm.days[1].streams.current_learning.problemIds[0];
+  const graphsDayIdx = baseRm.days.findIndex(d => !d.isBufferDay && d.streams?.current_learning?.topic === 'Graphs');
+  assert.ok(graphsDayIdx > 0, 'Graphs topic day must exist in roadmap');
+  const graphsFirstProb = baseRm.days[graphsDayIdx].streams.current_learning.problemIds[0];
+
+  const mark1 = RoadmapEngine.markProblemForLater(day1FirstProb, userStates);
+  const mark2 = RoadmapEngine.markProblemForLater(graphsFirstProb, userStates);
+  assert.strictEqual(mark1.marked, true);
+  assert.strictEqual(mark1.topic, 'Binary Trees & BST');
+  assert.strictEqual(mark2.marked, true);
+  assert.strictEqual(mark2.topic, 'Graphs');
+
+  const rmLater = RoadmapEngine.get120DayRoadmap(userStates);
+  const d1After = rmLater.days[0].streams.current_learning.problemIds;
+  assert.strictEqual(d1After.includes(day1FirstProb), false, 'Later problem must be removed from Day 1 pending plan');
+  assert.strictEqual(d1After.includes(day2FirstProb), true, 'Unsolved Day 2 problem must shift forward into Day 1');
+  assert.strictEqual(rmLater.days[graphsDayIdx].streams.current_learning.problemIds.includes(graphsFirstProb), false, 'Graphs Later problem must be removed from its Day card');
+  assert.strictEqual(Boolean(userStates[day1FirstProb]?.solved), false, 'Mark for Later must not mark userStates solved');
+  assert.strictEqual(rmLater.problemListCompletedIds.includes(day1FirstProb), false, 'Mark for Later must not enter Completed pool');
+  assert.deepStrictEqual(rmLater.laterProblemIds, [day1FirstProb, graphsFirstProb]);
+  assert.strictEqual(rmLater.laterProblemTopics[day1FirstProb], 'Binary Trees & BST');
+  assert.strictEqual(rmLater.laterProblemTopics[graphsFirstProb], 'Graphs');
+
+  const mockProblems = [
+    ...day1ProbsBefore.map((id, i) => ({ id, title: id, topic: 'Binary Trees & BST', difficulty: 'Easy', orderIndex: i + 1 })),
+    { id: day2FirstProb, title: day2FirstProb, topic: 'Binary Trees & BST', difficulty: 'Medium', orderIndex: 10 },
+    { id: graphsFirstProb, title: graphsFirstProb, topic: 'Graphs', difficulty: 'Medium', orderIndex: 50 }
+  ];
+  const authPlan = RoadmapEngine.getTodayAuthoritativePlan(
+    mockProblems,
+    userStates,
+    { schedulingPreference: 'roadmap_aligned' }
+  );
+  const authStreamAIds = Array.isArray(authPlan.streamA?.problemIds) ? authPlan.streamA.problemIds : [];
+  const authStreamBIds = Array.isArray(authPlan.streamB?.problemIds) ? authPlan.streamB.problemIds : [];
+  assert.strictEqual(authStreamAIds.includes(day1FirstProb), false, 'Today Stream A must exclude Later problem');
+  assert.strictEqual(authStreamBIds.includes(day1FirstProb) || authStreamBIds.includes(graphsFirstProb), false, 'Today Stream B must exclude Later problems');
+
+  // Solving a Later problem later auto-removes it from laterProblemIds and syncs into Completed
+  userStates[graphsFirstProb] = { solved: true, lastReviewed: '2026-12-17T09:00:00Z', intervalDays: 3 };
+  RoadmapEngine.syncProblemListSolve(graphsFirstProb, userStates);
+  const rmAfterSolve = RoadmapEngine.get120DayRoadmap(userStates);
+  assert.strictEqual(rmAfterSolve.laterProblemIds.includes(graphsFirstProb), false, 'Solved Later problem must auto-prune from laterProblemIds');
+  assert.strictEqual(rmAfterSolve.problemListCompletedIds.includes(graphsFirstProb), true, 'Solved Later problem enters Completed pool');
+
+  // Restoring a Later problem returns it to its topic pending Day-wise plan
+  const restoreRes = RoadmapEngine.restoreLaterProblemToPlan(day1FirstProb, userStates);
+  assert.strictEqual(restoreRes.restored, true);
+  const rmAfterRestore = RoadmapEngine.get120DayRoadmap(userStates);
+  assert.strictEqual(rmAfterRestore.laterProblemIds.includes(day1FirstProb), false);
+  assert.strictEqual(rmAfterRestore.days[0].streams.current_learning.problemIds.includes(day1FirstProb), true, 'Restored Later problem must return to Day 1 pending plan');
+
+  // Reset to Original Plan clears all Later items
+  RoadmapEngine.markProblemForLater(day1FirstProb, userStates);
+  RoadmapEngine.restoreDefaultRoadmap(userStates);
+  const rmReset = RoadmapEngine.get120DayRoadmap(userStates);
+  assert.strictEqual((rmReset.laterProblemIds || []).length, 0, 'Reset to Original Plan must clear laterProblemIds');
+});
+
 console.log('\n========================================');
 console.log(`Phase 4 Tests Finished: ${passed}/${passed + failed} Passed`);
 console.log('========================================\n');

@@ -482,6 +482,11 @@
                 <div class="footer-note-left">Check a problem when you've completed it.</div>
                 <div class="footer-note-right" id="dash-problem-match-count">Showing 6 of 6 problems</div>
               </div>
+
+              <!-- Marked for Later (Topic-Wise Section on Dashboard) -->
+              <div id="dashboard-later-section" style="display:none; margin-top:14px; padding:14px 16px; background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.28); border-radius:10px;">
+                <!-- Populated dynamically by renderDashboardLaterSection() -->
+              </div>
             </div>
           </section>
 
@@ -1707,7 +1712,7 @@
                   <th style="width: 110px;">Platform</th>
                   <th style="width: 145px;">Status &amp; Retention</th>
                   <th style="width: 54px; text-align:center;">Save</th>
-                  <th style="width: 215px;">Actions</th>
+                  <th style="width: 250px;">Actions</th>
                 </tr>
               </thead>
               <tbody id="all-problems-tbody">
@@ -3641,8 +3646,8 @@
                       <i class="fa-solid fa-clock-rotate-left"></i> History
                     </button>
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-roadmap-restore"
-                      title="Restore default 120-day roadmap">
-                      <i class="fa-solid fa-arrow-rotate-left"></i> Reset
+                      title="Reset schedule back to the original 120-day plan (keeps solved history)">
+                      <i class="fa-solid fa-arrow-rotate-left"></i> Reset to Original Plan
                     </button>
                   </div>
                 </div>
@@ -3660,6 +3665,7 @@
                     <button type="button" class="roadmap-120-filter-pill" data-filter="today">Today</button>
                     <button type="button" class="roadmap-120-filter-pill" data-filter="upcoming">Upcoming</button>
                     <button type="button" class="roadmap-120-filter-pill" data-filter="completed">Completed</button>
+                    <button type="button" class="roadmap-120-filter-pill" data-filter="later">Saved for Later</button>
                     <button type="button" class="roadmap-120-filter-pill" data-filter="incomplete">Incomplete</button>
                     <button type="button" class="roadmap-120-filter-pill" data-filter="buffer">Buffer Days</button>
                     <button type="button" class="roadmap-120-filter-pill" data-filter="current_learning">Stream A
@@ -3785,6 +3791,10 @@
                     <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-cancel"
                       title="Discard Unsaved Changes">
                       <i class="fa-solid fa-xmark"></i> Cancel
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-restore-original"
+                      title="Reset schedule back to the original 120-day plan (keeps solved history)">
+                      <i class="fa-solid fa-arrow-rotate-left"></i> Reset to Original Plan
                     </button>
                     <button type="button" class="btn btn-primary btn-sm" id="btn-editor-save"
                       title="Save All Schedule Edits">

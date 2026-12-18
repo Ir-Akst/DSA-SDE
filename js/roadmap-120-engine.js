@@ -454,7 +454,7 @@
 
       // Adaptive start offset: If user already mastered early tree problems in userStates, advance Stream A start
       let streamAOffset = 0;
-      if (userStates && Object.keys(userStates).length > 0) {
+      if (!options.disableAdaptiveOffset && userStates && Object.keys(userStates).length > 0) {
         const treeBasics = [
           'prob-196-invert-binary-tree',
           'prob-197-maximum-depth-of-binary-tree',
@@ -1817,11 +1817,12 @@
     /**
      * Edit Day: Topic, Subtopic, Stream, Objectives, Problem Target, Notes, Priority, Status
      */
-    editDay(progressRef, dayIndex, updates = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+    editDay(progressRef, dayIndex, updates = {}, userStates = {}) {
+      const roadmap = this.get120DayRoadmap(progressRef, userStates);
       const day = roadmap.days[dayIndex - 1];
       if (!day) return { success: false, message: 'Day not found.' };
 
+      delete roadmap._skipAutoRepack;
       this.pushUndoSnapshot(
         roadmap,
         'edit_day',
@@ -1922,8 +1923,12 @@
       }
 
       day.updatedAt = new Date().toISOString();
+      roadmap.updatedAt = day.updatedAt;
+      if (updates.isCompleted !== undefined && !day.isBufferDay && day.dayType !== 'buffer') {
+        this.compactCompletedDaysForward(roadmap, userStates);
+      }
       this.normalizeRoadmap(roadmap);
-      return { success: true, day };
+      return { success: true, day: roadmap.days[dayIndex - 1] || day };
     },
 
     /**
@@ -2241,23 +2246,34 @@
     },
 
     /**
-     * Restore Original Default 120-Day Template
+     * Restore Original Default 120-Day Template (preserving userStates solve history)
      */
-    restoreDefaultRoadmap(progressRef, userStates = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+    restoreDefaultRoadmap(progressRef, userStates = {}, options = {}) {
+      const requestedTrack = options.track || (progressRef && progressRef.activeTrack === 'pedagogical_120' ? 'pedagogical_120' : 'dual_stream_120');
+      const roadmap = requestedTrack === 'pedagogical_120'
+        ? this.getPedagogical120Roadmap(progressRef, userStates)
+        : this.get120DayRoadmap(progressRef, userStates);
       this.pushUndoSnapshot(
         roadmap,
         'restore_template',
-        'Restored original 120-day default roadmap template'
+        `Restored original 120-day plan (${requestedTrack})`
       );
 
-      const pristine = this.generateBaselineTemplate(userStates);
+      const pristine = this.generateBaselineTemplate(userStates, {
+        track: requestedTrack,
+        disableAdaptiveOffset: true
+      });
       roadmap.days = pristine.days;
       roadmap.settings = pristine.settings;
+      roadmap.problemListCompletedIds = [];
+      roadmap.laterProblemIds = [];
+      roadmap.laterProblemTopics = {};
+      delete roadmap.streamAOffset;
+      roadmap._skipAutoRepack = true;
       roadmap.updatedAt = new Date().toISOString();
       this.normalizeRoadmap(roadmap);
 
-      return { success: true, totalDays: roadmap.days.length };
+      return { success: true, track: requestedTrack, totalDays: roadmap.days.length };
     },
 
     /**
@@ -2458,6 +2474,111 @@
     },
 
     /**
+     * Keep completed non-buffer days contiguous at the front of each phase so completing
+     * future work (e.g. Day 15 while on Day 10) completes the frontier slot (Day 10) and
+     * shifts earlier pending days cleanly forward without leaving completed gaps in the middle.
+     */
+    compactCompletedDaysForward(roadmap, userStates = {}) {
+      if (!roadmap || !Array.isArray(roadmap.days) || roadmap.days.length === 0) {
+        return { changed: false, movedCount: 0 };
+      }
+
+      const isProbSolved = (id) => {
+        const st = userStates && userStates[id];
+        return Boolean(st && (st.lastReviewed || st.solved) && st.lastRating !== 'failed');
+      };
+
+      const isDoneForCompaction = (d) => {
+        if (!d || d.isBufferDay || d.dayType === 'buffer') return false;
+        if (d.isCompleted || d._isCompleted) return true;
+        const taskA = (d.tasks || []).find(t => t.stream === 'current_learning');
+        const streamAIds = taskA?.problemIds || [];
+        if (taskA && (taskA._repackedEmpty || (taskA.status === 'completed' && streamAIds.length === 0))) {
+          return true;
+        }
+        const allASolved = streamAIds.length > 0 && streamAIds.every(isProbSolved);
+        if (!allASolved) return false;
+        if (roadmap.track === 'pedagogical_120') return true;
+        const taskB = (d.tasks || []).find(t => t.stream === 'foundation_revision');
+        const bIds = taskB?.problemIds || [];
+        return !taskB || taskB.empty || taskB.status === 'completed' ||
+          taskB.status === 'skipped' || bIds.length === 0 || bIds.every(isProbSolved);
+      };
+
+      const maxLearningDay = roadmap.track === 'pedagogical_120' ? roadmap.days.length : 90;
+      const zones = [
+        roadmap.days.filter((d, i) => d && (d.sequenceIndex || d.dayNumber || (i + 1)) <= maxLearningDay && !d.isBufferDay && d.dayType !== 'buffer'),
+        roadmap.days.filter((d, i) => d && (d.sequenceIndex || d.dayNumber || (i + 1)) > maxLearningDay && !d.isBufferDay && d.dayType !== 'buffer')
+      ];
+
+      let totalMoved = 0;
+      const nowISO = new Date().toISOString();
+
+      zones.forEach(zoneDays => {
+        if (zoneDays.length < 2) return;
+        const doneFlags = zoneDays.map(isDoneForCompaction);
+        let sawPending = false;
+        let hasGap = false;
+        for (let i = 0; i < doneFlags.length; i++) {
+          if (!doneFlags[i]) sawPending = true;
+          else if (sawPending) { hasGap = true; break; }
+        }
+        if (!hasGap) return;
+
+        const completedPayloads = [];
+        const pendingPayloads = [];
+        zoneDays.forEach((d, idx) => {
+          const payload = {
+            tasks: d.tasks,
+            notes: d.notes || '',
+            topic: d.topic,
+            subtopic: d.subtopic,
+            objectives: d.objectives,
+            _isCompleted: doneFlags[idx] ? true : d._isCompleted,
+            _repackedEmpty: d._repackedEmpty,
+            _laterEmpty: d._laterEmpty,
+            _compactedSolvedIds: d._compactedSolvedIds,
+            _rolledOverTo: d._rolledOverTo,
+            carriedOverMap: d.carriedOverMap
+          };
+          if (doneFlags[idx]) {
+            completedPayloads.push(payload);
+          } else {
+            pendingPayloads.push(payload);
+          }
+        });
+
+        const reordered = [...completedPayloads, ...pendingPayloads];
+        zoneDays.forEach((slotDay, idx) => {
+          const src = reordered[idx];
+          if (slotDay.tasks !== src.tasks) totalMoved++;
+          slotDay.tasks = src.tasks;
+          slotDay.notes = src.notes || '';
+          if (src.topic !== undefined) slotDay.topic = src.topic; else delete slotDay.topic;
+          if (src.subtopic !== undefined) slotDay.subtopic = src.subtopic; else delete slotDay.subtopic;
+          if (src.objectives !== undefined) slotDay.objectives = src.objectives; else delete slotDay.objectives;
+          if (src._isCompleted !== undefined) slotDay._isCompleted = src._isCompleted; else delete slotDay._isCompleted;
+          if (src._repackedEmpty) slotDay._repackedEmpty = true; else delete slotDay._repackedEmpty;
+          if (src._laterEmpty) slotDay._laterEmpty = true; else delete slotDay._laterEmpty;
+          if (Array.isArray(src._compactedSolvedIds) && src._compactedSolvedIds.length > 0) {
+            slotDay._compactedSolvedIds = src._compactedSolvedIds;
+          } else {
+            delete slotDay._compactedSolvedIds;
+          }
+          if (src._rolledOverTo !== undefined) slotDay._rolledOverTo = src._rolledOverTo; else delete slotDay._rolledOverTo;
+          if (src.carriedOverMap !== undefined) slotDay.carriedOverMap = src.carriedOverMap; else delete slotDay.carriedOverMap;
+          slotDay.updatedAt = nowISO;
+        });
+      });
+
+      if (totalMoved > 0) {
+        roadmap.updatedAt = nowISO;
+        this.normalizeRoadmap(roadmap);
+      }
+      return { changed: totalMoved > 0, movedCount: totalMoved };
+    },
+
+    /**
      * Remove problems solved directly from the Problem List (or already solved on future days)
      * out of pending daily plan slots into `roadmap.problemListCompletedIds`, and shift remaining
      * unsolved problems forward across pending days within each topic block.
@@ -2465,6 +2586,12 @@
     repackSolvedFromPlan(progressRef, userStates = {}, options = {}) {
       const roadmap = this.get120DayRoadmap(progressRef, userStates);
       if (!roadmap || !Array.isArray(roadmap.days) || roadmap.days.length === 0) {
+        return { changed: false, movedIds: [] };
+      }
+
+      if (options.solvedIds || options.forceRepack || options.syncAllPending) {
+        delete roadmap._skipAutoRepack;
+      } else if (options.passiveSync && roadmap._skipAutoRepack) {
         return { changed: false, movedIds: [] };
       }
 
@@ -2476,7 +2603,17 @@
       roadmap.problemListCompletedIds = Array.isArray(roadmap.problemListCompletedIds)
         ? roadmap.problemListCompletedIds.filter(id => id && isProbSolved(id))
         : [];
+      roadmap.laterProblemIds = Array.isArray(roadmap.laterProblemIds)
+        ? Array.from(new Set(roadmap.laterProblemIds.filter(id => id && !isProbSolved(id))))
+        : [];
+      if (roadmap.laterProblemTopics && typeof roadmap.laterProblemTopics === 'object') {
+        const keepLater = new Set(roadmap.laterProblemIds);
+        Object.keys(roadmap.laterProblemTopics).forEach(k => {
+          if (!keepLater.has(k)) delete roadmap.laterProblemTopics[k];
+        });
+      }
       const shiftedSet = new Set(roadmap.problemListCompletedIds);
+      const laterSet = new Set(roadmap.laterProblemIds);
       const newlyAdded = [];
 
       const addMovedId = (id) => {
@@ -2527,8 +2664,32 @@
         });
       });
 
-      if (shiftedSet.size === 0 && !options.forceRepack) {
-        return { changed: false, movedIds: [] };
+      // Strip Marked-for-Later problems from all pending Stream B drills regardless of day
+      if (laterSet.size > 0) {
+        roadmap.days.forEach(day => {
+          if (!day || day.isCompleted || day._isCompleted || day.dayType === 'buffer') return;
+          const taskB = (day.tasks || []).find(t => t.stream === 'foundation_revision');
+          if (!taskB || taskB._manuallyEdited) return;
+          if (Array.isArray(taskB.problemIds)) {
+            const nextB = taskB.problemIds.filter(id => id && !laterSet.has(id));
+            if (nextB.length !== taskB.problemIds.length) {
+              taskB.problemIds = nextB;
+              taskB.targetCount = nextB.length;
+              if (nextB.length === 0) {
+                taskB.empty = true;
+                taskB.status = 'skipped';
+              }
+            }
+          }
+          if (Array.isArray(taskB.carriedOverIds)) {
+            taskB.carriedOverIds = taskB.carriedOverIds.filter(id => id && !laterSet.has(id));
+          }
+        });
+      }
+
+      if (shiftedSet.size === 0 && laterSet.size === 0 && !options.forceRepack) {
+        const compRes = this.compactCompletedDaysForward(roadmap, userStates);
+        return { changed: compRes.changed, movedIds: [] };
       }
 
       // Group pending non-buffer learning days into contiguous topic blocks so topic order stays fixed
@@ -2569,14 +2730,16 @@
         });
 
         const uniqueRemaining = [];
+        const solvedInBlock = [];
         const seen = new Set();
-        let hadSolvedInBlock = false;
+        let hadRemovedInBlock = false;
 
         block.entries.forEach(({ day, task }) => {
           (task.problemIds || []).forEach(pid => {
             if (!pid) return;
-            if (shiftedSet.has(pid)) {
-              hadSolvedInBlock = true;
+            if (shiftedSet.has(pid) || laterSet.has(pid)) {
+              hadRemovedInBlock = true;
+              if (shiftedSet.has(pid)) solvedInBlock.push(pid);
               if (day.carriedOverMap && day.carriedOverMap[pid]) delete day.carriedOverMap[pid];
               return;
             }
@@ -2587,9 +2750,11 @@
           });
         });
 
-        if (!hadSolvedInBlock && !options.forceRepack) return;
+        if (!hadRemovedInBlock && !options.forceRepack) return;
 
         let offset = 0;
+        let solvedCursor = 0;
+        const firstPendingEntry = uniqueRemaining.length > 0 ? block.entries[0] : null;
         block.entries.forEach(({ day, task }) => {
           const cap = task._slotCapacity || 3;
           const nextIds = uniqueRemaining.slice(offset, offset + cap);
@@ -2607,19 +2772,52 @@
           task.targetCount = nextIds.length;
 
           if (nextIds.length === 0) {
-            task.status = 'completed';
-            task._repackedEmpty = true;
-            day._repackedEmpty = true;
-            const taskB = (day.tasks || []).find(t => t.stream === 'foundation_revision');
-            const bDoneOrEmpty = !taskB || taskB.empty || taskB.status === 'completed' ||
-              taskB.status === 'skipped' || (taskB.problemIds || []).length === 0;
-            if (roadmap.track === 'pedagogical_120' || bDoneOrEmpty) {
+            const hasSolvedPreview = solvedCursor < solvedInBlock.length;
+            if (hasSolvedPreview) {
+              task.status = 'completed';
+              task._repackedEmpty = true;
+              day._repackedEmpty = true;
+              delete task._laterEmpty;
+              delete day._laterEmpty;
+              const previewSlice = solvedInBlock.slice(solvedCursor, solvedCursor + cap);
+              if (previewSlice.length > 0) {
+                day._compactedSolvedIds = previewSlice;
+                solvedCursor += cap;
+              }
+              // Preserve unsolved Stream B drills onto the active pending entry before closing this compacted day
+              const taskB = (day.tasks || []).find(t => t.stream === 'foundation_revision');
+              if (taskB && Array.isArray(taskB.problemIds) && taskB.problemIds.length > 0) {
+                const unsolvedB = taskB.problemIds.filter(bid => bid && !isProbSolved(bid) && !laterSet.has(bid));
+                if (unsolvedB.length > 0 && firstPendingEntry && firstPendingEntry.day !== day) {
+                  const targetTaskB = (firstPendingEntry.day.tasks || []).find(t => t.stream === 'foundation_revision');
+                  if (targetTaskB) {
+                    targetTaskB.problemIds = Array.from(new Set([...(targetTaskB.problemIds || []), ...unsolvedB]));
+                    targetTaskB.targetCount = targetTaskB.problemIds.length;
+                    targetTaskB.status = 'pending';
+                    delete targetTaskB.empty;
+                  }
+                }
+                taskB.problemIds = taskB.problemIds.filter(bid => bid && isProbSolved(bid));
+                taskB.targetCount = taskB.problemIds.length;
+                if (taskB.status !== 'skipped') taskB.status = 'completed';
+              }
               day._isCompleted = true;
+            } else {
+              task.status = 'skipped';
+              task._laterEmpty = true;
+              day._laterEmpty = true;
+              delete task._repackedEmpty;
+              delete day._repackedEmpty;
+              delete day._compactedSolvedIds;
+              delete day._isCompleted;
             }
           } else {
             task.status = 'pending';
             delete task._repackedEmpty;
             delete day._repackedEmpty;
+            delete task._laterEmpty;
+            delete day._laterEmpty;
+            delete day._compactedSolvedIds;
             if (day._isCompleted && !day.isCompleted) delete day._isCompleted;
           }
         });
@@ -2631,19 +2829,29 @@
         if (dayNum <= 90 || day.dayType === 'buffer' || day.isCompleted || day._isCompleted) return;
         const taskA = (day.tasks || []).find(t => t.stream === 'current_learning');
         if (!taskA || taskA._manuallyEdited || !Array.isArray(taskA.problemIds) || taskA.problemIds.length === 0) return;
-        const filtered = taskA.problemIds.filter(pid => !shiftedSet.has(pid));
+        const filtered = taskA.problemIds.filter(pid => !shiftedSet.has(pid) && !laterSet.has(pid));
         if (filtered.length !== taskA.problemIds.length) {
+          const allLaterOnly = filtered.length === 0 && taskA.problemIds.every(pid => laterSet.has(pid));
           taskA.problemIds = filtered;
           taskA.targetCount = filtered.length;
           if (filtered.length === 0) {
-            taskA.status = 'completed';
-            taskA._repackedEmpty = true;
-            day._repackedEmpty = true;
-            day._isCompleted = true;
+            if (allLaterOnly) {
+              taskA.status = 'skipped';
+              taskA._laterEmpty = true;
+              day._laterEmpty = true;
+            } else {
+              taskA.status = 'completed';
+              taskA._repackedEmpty = true;
+              day._repackedEmpty = true;
+              day._isCompleted = true;
+            }
           }
           changed = true;
         }
       });
+
+      const compRes = this.compactCompletedDaysForward(roadmap, userStates);
+      if (compRes.changed) changed = true;
 
       if (changed) {
         roadmap.updatedAt = new Date().toISOString();
@@ -2651,6 +2859,53 @@
       }
 
       return { changed, movedIds, completedList: roadmap.problemListCompletedIds };
+    },
+
+    /**
+     * Reinsert a restored problem (from Unsolved or Marked-for-Later) into its matching topic's
+     * earliest pending day (or Stream B fallback if topic only lives in Stream B).
+     */
+    reinsertProblemToPendingPlan(roadmap, probId, topicHint = null) {
+      const alreadyAssigned = roadmap.days.some(d =>
+        (d.tasks || []).some(t => (t.stream === 'current_learning' || t.stream === 'foundation_revision') && (t.problemIds || []).includes(probId))
+      );
+      if (alreadyAssigned) return false;
+
+      const findDayForStream = (streamName) => roadmap.days.find(d => {
+        const task = (d.tasks || []).find(t => t.stream === streamName);
+        return d.dayType !== 'buffer' && task && (!topicHint || task.topicId === topicHint) &&
+          (!d.isCompleted || d._repackedEmpty || d._laterEmpty);
+      }) || roadmap.days.find(d => {
+        const task = (d.tasks || []).find(t => t.stream === streamName);
+        return d.dayType !== 'buffer' && task && (!topicHint || task.topicId === topicHint);
+      });
+
+      let streamUsed = 'current_learning';
+      let targetDay = findDayForStream('current_learning');
+      if (!targetDay) {
+        const streamBMatch = findDayForStream('foundation_revision');
+        if (streamBMatch) {
+          targetDay = streamBMatch;
+          streamUsed = 'foundation_revision';
+        } else {
+          targetDay = roadmap.days.find(d => d.dayType !== 'buffer' && (d.tasks || []).some(t => t.stream === 'current_learning') && (!d.isCompleted || d._repackedEmpty || d._laterEmpty));
+        }
+      }
+
+      if (!targetDay) return false;
+      delete targetDay._isCompleted;
+      delete targetDay._repackedEmpty;
+      delete targetDay._laterEmpty;
+      delete targetDay._compactedSolvedIds;
+      const targetTask = (targetDay.tasks || []).find(t => t.stream === streamUsed);
+      if (!targetTask) return false;
+      targetTask.status = 'pending';
+      delete targetTask._repackedEmpty;
+      delete targetTask._laterEmpty;
+      delete targetTask.empty;
+      targetTask.problemIds = [probId, ...(targetTask.problemIds || [])];
+      targetTask.targetCount = Math.max(targetTask.targetCount || 0, targetTask.problemIds.length);
+      return true;
     },
 
     /**
@@ -2665,31 +2920,74 @@
       if (idxInList === -1) return { restored: false };
       roadmap.problemListCompletedIds.splice(idxInList, 1);
 
-      const alreadyAssigned = roadmap.days.some(d =>
-        (d.tasks || []).some(t => t.stream === 'current_learning' && (t.problemIds || []).includes(probId))
-      );
-      if (!alreadyAssigned) {
-        const targetDay = roadmap.days.find(d => {
-          const taskA = (d.tasks || []).find(t => t.stream === 'current_learning');
-          return d.dayType !== 'buffer' && taskA && (!topicHint || taskA.topicId === topicHint) &&
-            (!d.isCompleted || d._repackedEmpty);
-        }) || roadmap.days.find(d => {
-          const taskA = (d.tasks || []).find(t => t.stream === 'current_learning');
-          return d.dayType !== 'buffer' && taskA && (!topicHint || taskA.topicId === topicHint);
-        });
+      this.reinsertProblemToPendingPlan(roadmap, probId, topicHint);
+      this.repackSolvedFromPlan(progressRef, userStates, { forceRepack: true });
+      return { restored: true };
+    },
 
-        if (targetDay) {
-          delete targetDay._isCompleted;
-          delete targetDay._repackedEmpty;
-          const taskA = targetDay.tasks.find(t => t.stream === 'current_learning');
-          taskA.status = 'pending';
-          delete taskA._repackedEmpty;
-          taskA.problemIds = [probId, ...(taskA.problemIds || [])];
+    /**
+     * Mark a problem "For Later": remove it from pending Day-wise plan (without marking solved)
+     * and store it in `roadmap.laterProblemIds` + `laterProblemTopics` for topic-wise listing.
+     */
+    markProblemForLater(progressRef, probId, userStates = {}, options = {}) {
+      const roadmap = this.get120DayRoadmap(progressRef, userStates);
+      if (!roadmap || !probId) return { marked: false };
+      delete roadmap._skipAutoRepack;
+
+      roadmap.laterProblemIds = Array.isArray(roadmap.laterProblemIds) ? roadmap.laterProblemIds : [];
+      roadmap.laterProblemTopics = (roadmap.laterProblemTopics && typeof roadmap.laterProblemTopics === 'object')
+        ? roadmap.laterProblemTopics
+        : {};
+
+      let detectedTopic = options.topic || roadmap.laterProblemTopics[probId] || '';
+      if (!detectedTopic) {
+        for (const day of (roadmap.days || [])) {
+          for (const task of (day.tasks || [])) {
+            if ((task.problemIds || []).includes(probId) && task.topicId) {
+              detectedTopic = task.topicId;
+              break;
+            }
+          }
+          if (detectedTopic) break;
         }
       }
 
+      if (!roadmap.laterProblemIds.includes(probId)) {
+        roadmap.laterProblemIds.push(probId);
+      }
+      if (detectedTopic) roadmap.laterProblemTopics[probId] = detectedTopic;
+
       this.repackSolvedFromPlan(progressRef, userStates, { forceRepack: true });
-      return { restored: true };
+      return {
+        marked: true,
+        topic: detectedTopic || 'General',
+        laterProblemIds: roadmap.laterProblemIds
+      };
+    },
+
+    /**
+     * Move a problem back from "Saved for Later" into its topic's active Day-wise pending plan.
+     */
+    restoreLaterProblemToPlan(progressRef, probId, userStates = {}, options = {}) {
+      const roadmap = this.get120DayRoadmap(progressRef, userStates);
+      if (!roadmap || !probId || !Array.isArray(roadmap.laterProblemIds)) {
+        return { restored: false };
+      }
+      const idx = roadmap.laterProblemIds.indexOf(probId);
+      if (idx === -1) return { restored: false };
+
+      const storedTopic = options.topic || (roadmap.laterProblemTopics && roadmap.laterProblemTopics[probId]) || null;
+      roadmap.laterProblemIds.splice(idx, 1);
+      if (roadmap.laterProblemTopics) delete roadmap.laterProblemTopics[probId];
+      delete roadmap._skipAutoRepack;
+
+      this.reinsertProblemToPendingPlan(roadmap, probId, storedTopic);
+      this.repackSolvedFromPlan(progressRef, userStates, { forceRepack: true });
+      return {
+        restored: true,
+        topic: storedTopic || 'General',
+        laterProblemIds: roadmap.laterProblemIds
+      };
     },
 
     getTodayAuthoritativePlan(progressRef, allProblems = [], userStates = {}, options = {}) {
@@ -2731,7 +3029,8 @@
           const dayNum = activeDay.sequenceIndex || activeDay.dayNumber || 1;
           const streamBBlueprint = currData ? currData.getStreamBDay(dayNum) : null;
           const streamATopicCanon = (streamATask && (streamATask.topicId || streamATask.topic) || '').trim().toLowerCase();
-          const liveStreamBTask = REEngine.computeStreamBTask(dayNum, userStates, probList, dueSRSIds, streamBBlueprint, new Set(streamATask?.problemIds || []));
+          const laterSet = new Set(Array.isArray(roadmap.laterProblemIds) ? roadmap.laterProblemIds : []);
+          const liveStreamBTask = REEngine.computeStreamBTask(dayNum, userStates, probList, dueSRSIds, streamBBlueprint, new Set([...(streamATask?.problemIds || []), ...laterSet]));
           if (!savedStreamBTask || !savedStreamBTask._manuallyEdited) {
             const liveBTopicCanon = (!liveStreamBTask || liveStreamBTask.empty) ? '' : (liveStreamBTask.topicId || liveStreamBTask.topic || '').trim().toLowerCase();
             const isStreamADuplicate = liveBTopicCanon && streamATopicCanon && liveBTopicCanon === streamATopicCanon;
