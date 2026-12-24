@@ -395,7 +395,7 @@
           if (!match.subtopic && item.subtopic) match.subtopic = item.subtopic;
           // Migrate any SRS review state from old ID to canonical ID
           if (statesObj && item.id && item.id !== match.id && statesObj[item.id]) {
-            if (!statesObj[match.id] || new Date(statesObj[item.id].lastReviewedAt || 0) > new Date(statesObj[match.id].lastReviewedAt || 0)) {
+            if (!statesObj[match.id] || new Date(statesObj[item.id].lastReviewed || 0) > new Date(statesObj[match.id].lastReviewed || 0)) {
               statesObj[match.id] = statesObj[item.id];
             }
             delete statesObj[item.id];
@@ -479,6 +479,35 @@
     return Object.values(statesObj || {}).filter(s => s && (s.lastReviewed || s.solved)).length;
   }
 
+  function updateLocalDiskStatusUI(status, meta = {}) {
+    if (typeof document === 'undefined') return;
+    const pill = document.getElementById('local-disk-status-pill');
+    const textEl = document.getElementById('local-disk-status-text');
+    if (!pill || !textEl) return;
+    if (!isLocalDesktopHost()) {
+      pill.style.display = 'none';
+      return;
+    }
+    pill.style.display = 'inline-flex';
+    pill.classList.remove('is-saved', 'is-offline');
+    if (status === 'saved') {
+      pill.classList.add('is-saved');
+      const count = typeof meta.solvedCount === 'number' ? meta.solvedCount : getSolvedStatesCount(userStates);
+      const timeStr = meta.updatedAt
+        ? new Date(meta.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : '';
+      textEl.textContent = `Saved to PC · ${count}`;
+      pill.title = `Auto-saved to data/local-workspace.json (${count} solved${timeStr ? ` at ${timeStr}` : ''}). Click to save now.`;
+    } else if (status === 'saving') {
+      textEl.textContent = 'Saving to PC...';
+      pill.title = 'Writing workspace snapshot to data/local-workspace.json...';
+    } else {
+      pill.classList.add('is-offline');
+      textEl.textContent = 'PC save offline';
+      pill.title = 'Local disk backup endpoint (/api/local-backup) not reachable. Click to retry.';
+    }
+  }
+
   function flushLocalDiskSave(useBeacon = false) {
     if (!isLocalDesktopHost() || !window.StorageEngine) return;
     if (_localDiskSaveTimer) {
@@ -491,18 +520,30 @@
         navigator.sendBeacon('/api/local-backup', new Blob([bodyStr], { type: 'application/json' }));
         return;
       }
+      updateLocalDiskStatusUI('saving');
       fetch('/api/local-backup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: bodyStr,
         keepalive: true
       }).then(r => r.ok ? r.json() : null).then(res => {
-        if (res && res.success && !res.skippedEmptyOverwrite && res.updatedAt) {
-          try { localStorage.setItem(BACKUP_REMINDER_KEY, res.updatedAt); } catch (_) {}
-          updateBackupReminderUI();
+        if (res && res.success) {
+          if (!res.skippedEmptyOverwrite && res.updatedAt) {
+            try { localStorage.setItem(BACKUP_REMINDER_KEY, res.updatedAt); } catch (_) {}
+            updateBackupReminderUI();
+            updateLocalDiskStatusUI('saved', { solvedCount: res.solvedCount, updatedAt: res.updatedAt });
+          } else {
+            updateLocalDiskStatusUI('saved', { solvedCount: res.existingSolvedCount });
+          }
+        } else {
+          updateLocalDiskStatusUI('offline');
         }
-      }).catch(() => {});
-    } catch (_) {}
+      }).catch(() => {
+        updateLocalDiskStatusUI('offline');
+      });
+    } catch (_) {
+      updateLocalDiskStatusUI('offline');
+    }
   }
 
   function scheduleLocalDiskSave() {
@@ -514,12 +555,21 @@
   async function syncLocalDiskBackupOnBoot() {
     if (_localDiskRestoreChecked || !isLocalDesktopHost() || !window.StorageEngine) return;
     _localDiskRestoreChecked = true;
+    const pill = document.getElementById('local-disk-status-pill');
+    if (pill && !pill._diskSaveBound) {
+      pill.addEventListener('click', () => flushLocalDiskSave(false));
+      pill._diskSaveBound = true;
+    }
     try {
       const res = await fetch('/api/local-backup', { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok) {
+        updateLocalDiskStatusUI('offline');
+        return;
+      }
       const info = await res.json();
       const localSolved = getSolvedStatesCount(userStates);
-      if (info && info.exists && info.bundle && localSolved === 0 && (info.solvedCount || 0) > 0) {
+      const diskSolved = (info && info.exists) ? (info.solvedCount || 0) : 0;
+      if (info && info.exists && info.bundle && diskSolved > localSolved) {
         const applied = StorageEngine.applyImportBundle(info.bundle, 'merge');
         if (applied && applied.success) {
           loadData();
@@ -528,12 +578,26 @@
           updateGamificationHeader();
           renderAll();
           updateBackupReminderUI();
-          showPlanConfirmation('Restored your saved progress from local PC disk (data/local-workspace.json).');
+          const mergedSolved = getSolvedStatesCount(userStates);
+          updateLocalDiskStatusUI('saved', { solvedCount: mergedSolved, updatedAt: info.updatedAt });
+          showPlanConfirmation(
+            localSolved === 0
+              ? 'Restored your saved progress from local PC disk (data/local-workspace.json).'
+              : `Merged newer progress from local PC disk (${diskSolved} -> ${mergedSolved} solved).`
+          );
+          return;
         }
-      } else if (localSolved > 0) {
-        flushLocalDiskSave(false);
       }
-    } catch (_) { /* static server or offline without backend API */ }
+      if (localSolved > 0) {
+        flushLocalDiskSave(false);
+      } else if (info && info.exists) {
+        updateLocalDiskStatusUI('saved', { solvedCount: diskSolved, updatedAt: info.updatedAt });
+      } else {
+        updateLocalDiskStatusUI('saved', { solvedCount: 0 });
+      }
+    } catch (_) {
+      updateLocalDiskStatusUI('offline');
+    }
   }
 
   let _cloudSyncDebounceTimer = null;
@@ -5730,7 +5794,8 @@
       list.forEach(p => {
         const state = userStates[p.id] || {};
         const isMastered = Boolean(state.isMastered);
-        const nextDate = state.nextReviewDate;
+        const rawNext = state.nextReviewDate || state.nextReview;
+        const nextDate = typeof rawNext === 'string' ? rawNext.slice(0, 10) : '';
         if (nextDate && nextDate < metrics.todayStr && !isMastered) {
           overdueList.push(p);
         } else if (nextDate && nextDate === metrics.todayStr && !isMastered) {
@@ -5812,8 +5877,10 @@
     } else {
       list.forEach(p => {
         const state = userStates[p.id] || {};
-        const isOverdue = Boolean(state.nextReviewDate && state.nextReviewDate < metrics.todayStr && !state.isMastered);
-        const isDueToday = Boolean(state.nextReviewDate && state.nextReviewDate === metrics.todayStr && !state.isMastered);
+        const rawNext = state.nextReviewDate || state.nextReview;
+        const nextDate = typeof rawNext === 'string' ? rawNext.slice(0, 10) : '';
+        const isOverdue = Boolean(nextDate && nextDate < metrics.todayStr && !state.isMastered);
+        const isDueToday = Boolean(nextDate && nextDate === metrics.todayStr && !state.isMastered);
         const hasQuickNotes = Boolean(state.quickNotes && (state.quickNotes.mistake || state.quickNotes.pattern || state.quickNotes.keyInsight || state.quickNotes.reminder));
         htmlOutput += renderRevisionProblemRow(p, {
           state,
@@ -5826,6 +5893,7 @@
     }
 
     if (container) container.innerHTML = htmlOutput;
+    updateSidebarBadges();
 
     // Backward-compatibility tbody
     const fragment = document.createDocumentFragment();
@@ -8839,7 +8907,7 @@
         if (pid) {
           userStates[pid] = userStates[pid] || { id: pid };
           userStates[pid].isBookmarked = !userStates[pid].isBookmarked;
-          LearnerRepository.saveUserStates(userStates);
+          saveUserStates();
           renderRevisionQueue();
         }
         return;

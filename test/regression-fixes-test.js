@@ -360,6 +360,36 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     assert.strictEqual(methodNotAllowed.status, 405);
   });
 
+  test('9. SRSEngine and RevisionSessionController agree on due counts for YYYY-MM-DD, ISO timestamps, and legacy nextReview', () => {
+    const SRSEngine = require('../js/srs-engine');
+    const RSC = require('../js/revision-session-controller');
+    const asOf = new Date(2026, 11, 24, 12, 0, 0); // 2026-12-24 local
+    const probs = [
+      { id: 'r1', title: 'R1', topic: 'Arrays', difficulty: 'Easy' },
+      { id: 'r2', title: 'R2', topic: 'Arrays', difficulty: 'Medium' },
+      { id: 'r3', title: 'R3', topic: 'Graphs', difficulty: 'Hard' },
+      { id: 'r4', title: 'R4', topic: 'Trees', difficulty: 'Easy' },
+      { id: 'r5', title: 'R5', topic: 'DP', difficulty: 'Hard' }
+    ];
+    const states = {
+      r1: { nextReviewDate: '2026-12-20', lastReviewed: '2026-12-19T10:00:00Z' },
+      r2: { nextReviewDate: '2026-12-24T18:30:00.000Z', lastReviewed: '2026-12-21T10:00:00Z' },
+      r3: { nextReview: '2026-12-22T09:00:00Z', lastReviewed: '2026-12-20T10:00:00Z' },
+      r4: { nextReviewDate: '2026-12-26', lastReviewed: '2026-12-23T10:00:00Z' },
+      r5: { nextReviewDate: '2026-12-20', isMastered: true, lastReviewed: '2026-12-18T10:00:00Z' }
+    };
+    const srsDueCount = probs.filter(p => SRSEngine.isDue(states[p.id], asOf)).length;
+    const srsOverdueCount = probs.filter(p => SRSEngine.isOverdue(states[p.id], asOf)).length;
+    const metrics = RSC.getRevisionMetrics(probs, states, asOf);
+    const queue = RSC.getFilteredQueue(probs, states, { filter: 'due', asOfDate: asOf });
+
+    assert.strictEqual(srsDueCount, 3, 'r1, r2 (ISO today), r3 (legacy nextReview) should be due');
+    assert.strictEqual(srsOverdueCount, 2, 'r1 and r3 should be overdue');
+    assert.strictEqual(metrics.dueNowCount, srsDueCount, 'Revision metrics dueNowCount must match SRSEngine.isDue');
+    assert.strictEqual(metrics.overdueCount, srsOverdueCount, 'Revision metrics overdueCount must match SRSEngine.isOverdue');
+    assert.strictEqual(queue.length, srsDueCount, 'Filtered due queue length must match SRSEngine.isDue');
+  });
+
   try {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   } catch (_) {}

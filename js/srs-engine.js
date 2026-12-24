@@ -427,20 +427,24 @@
      * Check if a problem is due for review today or overdue
      */
     isDue(problemState, asOfDate = new Date()) {
-      if (!problemState || !problemState.nextReviewDate) return false;
+      const rawNext = problemState && (problemState.nextReviewDate || problemState.nextReview);
+      const nextDate = typeof rawNext === 'string' ? rawNext.slice(0, 10) : '';
+      if (!nextDate) return false;
       const refDate = (asOfDate instanceof Date && !isNaN(asOfDate.getTime())) ? asOfDate : new Date();
       const todayStr = this.getLocalDateString(refDate);
-      return problemState.nextReviewDate <= todayStr && !problemState.isMastered;
+      return nextDate <= todayStr && !problemState.isMastered;
     },
 
     /**
      * Check if problem is overdue (due before today)
      */
     isOverdue(problemState, asOfDate = new Date()) {
-      if (!problemState || !problemState.nextReviewDate) return false;
+      const rawNext = problemState && (problemState.nextReviewDate || problemState.nextReview);
+      const nextDate = typeof rawNext === 'string' ? rawNext.slice(0, 10) : '';
+      if (!nextDate) return false;
       const refDate = (asOfDate instanceof Date && !isNaN(asOfDate.getTime())) ? asOfDate : new Date();
       const todayStr = this.getLocalDateString(refDate);
-      return problemState.nextReviewDate < todayStr && !problemState.isMastered;
+      return nextDate < todayStr && !problemState.isMastered;
     },
 
     /**

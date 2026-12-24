@@ -672,6 +672,47 @@
   box-shadow: 0 0 0 2px var(--bg-sidebar);
 }
 
+.local-disk-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(15, 23, 42, 0.45);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.local-disk-status-pill:hover {
+  border-color: rgba(99, 102, 241, 0.45);
+  color: var(--text-main);
+}
+
+.local-disk-status-pill .local-disk-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #64748b;
+  flex-shrink: 0;
+}
+
+.local-disk-status-pill.is-saved .local-disk-dot {
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+.local-disk-status-pill.is-offline .local-disk-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+}
+
 /* Mobile (<= 768px) top header & subtabs containment */
 @media (max-width: 768px) {
   .top-header {

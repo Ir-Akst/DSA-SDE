@@ -48,6 +48,14 @@ if (-not (Test-PortOpen -TargetPort $Port)) {
     [System.Windows.MessageBox]::Show("AlgoRecall server did not start on $Url.", 'AlgoRecall') | Out-Null
     exit 1
   }
+} else {
+  # Warn if port 3000 is held by an older server without /api/local-backup
+  try {
+    Invoke-WebRequest -Uri "$Url/api/local-backup" -UseBasicParsing -TimeoutSec 2 | Out-Null
+  } catch {
+    Add-Type -AssemblyName PresentationFramework
+    [System.Windows.MessageBox]::Show("Port $Port is already running an older server without local PC auto-save (/api/local-backup). Close the old server and relaunch AlgoRecall to enable disk backup.", 'AlgoRecall') | Out-Null
+  }
 }
 
 # Prefer standalone app-mode window in Chrome or Edge (no tabs or address bar)

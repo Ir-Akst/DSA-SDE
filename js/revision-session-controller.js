@@ -142,7 +142,8 @@
           return;
         }
 
-        const nextDate = state.nextReviewDate;
+        const rawNext = state.nextReviewDate || state.nextReview;
+        const nextDate = typeof rawNext === 'string' ? rawNext.slice(0, 10) : '';
         const weakItem = isProblemWeak(state, srs, asOfDate);
         if (weakItem) {
           weakCount++;
@@ -254,11 +255,12 @@
         const state = userStates[p.id];
         if (!state) return false;
 
-        const hasHistory = Boolean(state.nextReviewDate || state.lastReviewed);
+        const hasHistory = Boolean(state.nextReviewDate || state.nextReview || state.lastReviewed);
         if (!hasHistory && !state.isBookmarked) return false;
 
         const isMastered = Boolean(state.isMastered);
-        const nextDate = state.nextReviewDate;
+        const rawNext = state.nextReviewDate || state.nextReview;
+        const nextDate = typeof rawNext === 'string' ? rawNext.slice(0, 10) : '';
         const isOverdue = Boolean(nextDate && nextDate < todayStr && !isMastered);
         const isDueToday = Boolean(nextDate && nextDate === todayStr && !isMastered);
         const isDueNow = isOverdue || isDueToday;
