@@ -390,6 +390,15 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     assert.strictEqual(queue.length, srsDueCount, 'Filtered due queue length must match SRSEngine.isDue');
   });
 
+  test('10. StorageEngine.createExportBundle never leaks GitHub Gist token from localStorage', () => {
+    memStore.clear();
+    memStore.set('algorecall_github_gist_cfg_v1', JSON.stringify({ token: 'ghp_super_secret_test_token', gistId: '0123456789abcdef', autoSync: true }));
+    StorageEngine.saveSettings({ aiApiKey: 'local_ai_key' });
+    const exported = JSON.stringify(StorageEngine.createExportBundle());
+    assert.ok(!exported.includes('ghp_super_secret_test_token'), 'GitHub token must never appear in exported bundle');
+    assert.ok(!exported.includes('local_ai_key'), 'AI API key must never appear in exported bundle');
+  });
+
   try {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   } catch (_) {}

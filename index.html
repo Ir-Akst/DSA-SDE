@@ -7,9 +7,9 @@
   <title>AlgoRecall - Spaced Repetition & DSA Mastery Engine</title>
   <meta name="theme-color" content="#6366f1">
   <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/x-icon" href="assets/algorecall.ico">
-  <link rel="icon" type="image/png" href="assets/icon-192.png">
-  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="icon" type="image/x-icon" href="assets/algorecall.ico?v=2.1.4">
+  <link rel="icon" type="image/png" href="assets/icon-192.png?v=2.1.4">
+  <link rel="apple-touch-icon" href="assets/icon-192.png?v=2.1.4">
   <meta name="description"
     content="Organize DSA roadmap, automated spaced repetition revision based on difficulty, monthly retention tests, and topic mastery analytics.">
 
@@ -171,7 +171,8 @@
             title="Auto-starts when you open a question; auto-stops on submit, switch, 15m idle in-app, or 90m cap">
             <i class="fa-solid fa-stopwatch"></i>
             <span id="global-active-timer-text" class="header-timer-text">Solving · 00:00</span>
-            <button type="button" id="btn-global-stop-timer" class="header-timer-stop" title="Stop solve timer" aria-label="Stop solve timer">&times;</button>
+            <button type="button" id="btn-global-stop-timer" class="header-timer-stop" title="Stop solve timer"
+              aria-label="Stop solve timer">&times;</button>
           </div>
 
           <!-- 120-Day Roadmap Quick Access Button -->
@@ -182,7 +183,8 @@
           </button>
 
           <!-- Theme Toggle Button -->
-          <button class="theme-toggle-btn" id="btn-theme-toggle" title="Toggle Dark / Light Theme" aria-label="Toggle dark or light theme">
+          <button class="theme-toggle-btn" id="btn-theme-toggle" title="Toggle Dark / Light Theme"
+            aria-label="Toggle dark or light theme">
             <i class="fa-solid fa-moon" id="theme-toggle-icon"></i>
           </button>
         </div>
@@ -262,7 +264,9 @@
                   <span class="focus-label">TODAY'S FOCUS</span>
                   <span class="focus-divider">|</span>
                   <span class="focus-day" id="dash-day-number-badge">DAY 1 / 120</span>
-                  <span class="badge" id="dash-roadmap-pace-badge" style="font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.12); color:#34d399; border:1px solid rgba(16,185,129,0.25);">On track</span>
+                  <span class="badge" id="dash-roadmap-pace-badge"
+                    style="font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(16,185,129,0.12); color:#34d399; border:1px solid rgba(16,185,129,0.25);">On
+                    track</span>
                 </div>
                 <div class="focus-status" id="dash-day-status-pill">Not started</div>
               </div>
@@ -273,7 +277,8 @@
               </div>
 
               <div class="focus-bottom-row">
-                <button type="button" class="btn btn-purple-cta js-continue-learning-cta" id="btn-dashboard-continue-learning">
+                <button type="button" class="btn btn-purple-cta js-continue-learning-cta"
+                  id="btn-dashboard-continue-learning">
                   <i class="fa-solid fa-play"></i> <span id="text-dashboard-continue-learning">Start today's
                     learning</span><span class="sr-only">Continue Learning</span>
                 </button>
@@ -490,7 +495,8 @@
               </div>
 
               <!-- Marked for Later (Topic-Wise Section on Dashboard) -->
-              <div id="dashboard-later-section" style="display:none; margin-top:14px; padding:14px 16px; background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.28); border-radius:10px;">
+              <div id="dashboard-later-section"
+                style="display:none; margin-top:14px; padding:14px 16px; background:rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.28); border-radius:10px;">
                 <!-- Populated dynamically by renderDashboardLaterSection() -->
               </div>
             </div>
@@ -746,10 +752,13 @@
                   style="font-weight:700; color:#a78bfa; border-color:rgba(139,124,255,0.4); background:rgba(139,124,255,0.12);">
                   <i class="fa-solid fa-route"></i> 120-Day Roadmap
                 </button>
-                <button class="btn btn-primary btn-lg js-continue-learning-cta" id="btn-dashboard-continue-learning-hero" type="button" style="font-weight:700; background:linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); box-shadow:0 4px 14px rgba(99,102,241,0.35);">
+                <button class="btn btn-primary btn-lg js-continue-learning-cta"
+                  id="btn-dashboard-continue-learning-hero" type="button"
+                  style="font-weight:700; background:linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); box-shadow:0 4px 14px rgba(99,102,241,0.35);">
                   <i class="fa-solid fa-play"></i> Continue Learning
                 </button>
-                <button class="btn btn-secondary btn-lg btn-start-next-problem" id="btn-start-next-problem" type="button">
+                <button class="btn btn-secondary btn-lg btn-start-next-problem" id="btn-start-next-problem"
+                  type="button">
                   <i class="fa-solid fa-forward-step"></i> Start Next Problem
                 </button>
               </div>
@@ -978,7 +987,8 @@
                     <div class="plan-section-badge topic-revise-badge">
                       <i class="fa-solid fa-rotate-left"></i> TOPIC REVISION
                     </div>
-                    <h3 class="plan-section-heading">Topic-focused practice · Selected revision topic · Adaptive difficulty</h3>
+                    <h3 class="plan-section-heading">Topic-focused practice · Selected revision topic · Adaptive
+                      difficulty</h3>
                     <p class="plan-section-desc" id="dsa-plan-topic-revise-concept-sub">Strengthen problem-solving
                       ability in
                       a learner-selected topic with targeted drills.</p>
@@ -1501,10 +1511,17 @@
             </div>
 
             <!-- Quick Search Input inside Problem Library Header -->
-            <div class="problem-library-search-wrap" style="position:relative; min-width:280px; max-width:420px; width:100%; flex:1;">
-              <i class="fa-solid fa-magnifying-glass" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-dim); font-size:12px;"></i>
-              <input type="text" id="problem-search-input" name="problem_search_nofill" autocomplete="off" placeholder="Search by title, pattern, company, or sheet..." style="width:100%; padding:9px 34px 9px 34px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:var(--radius-md); color:var(--text-main); font-size:13px;" aria-label="Search problems">
-              <button type="button" id="btn-clear-problem-search" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-dim); cursor:pointer; display:none; padding:4px;" aria-label="Clear search">
+            <div class="problem-library-search-wrap"
+              style="position:relative; min-width:280px; max-width:420px; width:100%; flex:1;">
+              <i class="fa-solid fa-magnifying-glass"
+                style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-dim); font-size:12px;"></i>
+              <input type="text" id="problem-search-input" name="problem_search_nofill" autocomplete="off"
+                placeholder="Search by title, pattern, company, or sheet..."
+                style="width:100%; padding:9px 34px 9px 34px; background:var(--bg-input); border:1px solid var(--border-color); border-radius:var(--radius-md); color:var(--text-main); font-size:13px;"
+                aria-label="Search problems">
+              <button type="button" id="btn-clear-problem-search"
+                style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--text-dim); cursor:pointer; display:none; padding:4px;"
+                aria-label="Clear search">
                 <i class="fa-solid fa-xmark"></i>
               </button>
             </div>
@@ -1917,7 +1934,8 @@
               <p class="dash-subtitle">Strengthen retention through spaced repetition and active recall.</p>
             </div>
             <div style="display:flex; align-items:center; gap:8px;">
-              <button type="button" class="btn-open-roadmap" onclick="switchView('revision', 'monthly')" title="Take monthly retention exam">
+              <button type="button" class="btn-open-roadmap" onclick="switchView('revision', 'monthly')"
+                title="Take monthly retention exam">
                 <span>Monthly exam</span>
                 <i class="fa-solid fa-award"></i>
               </button>
@@ -2472,20 +2490,25 @@
           </div>
 
           <!-- SECTION 1B: DAY-WISE TIME SPENT -->
-          <div id="analytics-daily-time-section" style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:20px; margin-bottom:20px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div id="analytics-daily-time-section"
+            style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:20px; margin-bottom:20px;">
+            <div
+              style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
               <div>
                 <h3 style="font-size:15px; font-weight:700; margin:0; display:flex; align-items:center; gap:8px;">
                   <i class="fa-solid fa-calendar-days" style="color:#38bdf8;"></i> Day-Wise Time Spent
                 </h3>
-                <span style="font-size:12px; color:var(--text-dim);">Daily practice, revision, and mock interview minutes tracked automatically and via logs.</span>
+                <span style="font-size:12px; color:var(--text-dim);">Daily practice, revision, and mock interview
+                  minutes tracked automatically and via logs.</span>
               </div>
-              <div id="analytics-daily-time-summary" style="font-size:12px; font-weight:600; color:var(--text-main); background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.25); padding:5px 12px; border-radius:999px;">
+              <div id="analytics-daily-time-summary"
+                style="font-size:12px; font-weight:600; color:var(--text-main); background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.25); padding:5px 12px; border-radius:999px;">
                 Today: 0m · Last 7d: 0m
               </div>
             </div>
             <div id="analytics-daily-time-list" style="display:flex; flex-direction:column; gap:8px;">
-              <div style="padding:14px; text-align:center; color:var(--text-dim); font-size:13px;">No timed study sessions recorded yet. Start solving any question to track daily time automatically.</div>
+              <div style="padding:14px; text-align:center; color:var(--text-dim); font-size:13px;">No timed study
+                sessions recorded yet. Start solving any question to track daily time automatically.</div>
             </div>
           </div>
 
@@ -2962,8 +2985,10 @@
             style="display:none; background:linear-gradient(135deg, rgba(244,63,94,0.15), rgba(59,130,246,0.15)); border:1px solid rgba(244,63,94,0.4); border-radius:var(--radius-lg); padding:18px 24px; margin-bottom:20px; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px;">
             <div>
               <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
-                <span class="badge" style="background:#f43f5e; color:#fff; font-size:11px; font-weight:700;"><i class="fa-solid fa-circle-dot"></i> SESSION IN PROGRESS</span>
-                <h3 id="mock-resume-track-title" style="margin:0; font-size:16px; font-weight:700; color:var(--text-main);">FAANG Standard Round</h3>
+                <span class="badge" style="background:#f43f5e; color:#fff; font-size:11px; font-weight:700;"><i
+                    class="fa-solid fa-circle-dot"></i> SESSION IN PROGRESS</span>
+                <h3 id="mock-resume-track-title"
+                  style="margin:0; font-size:16px; font-weight:700; color:var(--text-main);">FAANG Standard Round</h3>
               </div>
               <p style="margin:0; font-size:13px; color:var(--text-muted);">
                 Remaining time: <span id="mock-resume-time-left"
@@ -3021,7 +3046,8 @@
                   <span class="badge" style="background:rgba(59,130,246,0.15); color:var(--primary); font-size:11px;">45
                     Min</span>
                 </div>
-                <h4 style="font-size:14px; font-weight:700; margin-bottom:4px; color:var(--text-main);">FAANG Standard</h4>
+                <h4 style="font-size:14px; font-weight:700; margin-bottom:4px; color:var(--text-main);">FAANG Standard
+                </h4>
                 <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">1 Medium + 1 Hard high-frequency
                   problems.</p>
                 <span style="font-size:11px; color:#93c5fd; font-weight:600;"><i class="fa-solid fa-arrow-right"></i>
@@ -3034,7 +3060,8 @@
                   <span class="badge" style="background:rgba(16,185,129,0.15); color:#34d399; font-size:11px;">45
                     Min</span>
                 </div>
-                <h4 style="font-size:14px; font-weight:700; margin-bottom:4px; color:var(--text-main);">Blind 75 Sprint</h4>
+                <h4 style="font-size:14px; font-weight:700; margin-bottom:4px; color:var(--text-main);">Blind 75 Sprint
+                </h4>
                 <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">1 Easy + 1 Medium core
                   algorithmic patterns.</p>
                 <span style="font-size:11px; color:#93c5fd; font-weight:600;"><i class="fa-solid fa-arrow-right"></i>
@@ -3047,7 +3074,8 @@
                   <span class="badge" style="background:rgba(168,85,247,0.15); color:#c084fc; font-size:11px;">60
                     Min</span>
                 </div>
-                <h4 style="font-size:14px; font-weight:700; margin-bottom:4px; color:var(--text-main);">Senior SDE Full Loop</h4>
+                <h4 style="font-size:14px; font-weight:700; margin-bottom:4px; color:var(--text-main);">Senior SDE Full
+                  Loop</h4>
                 <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">3 Problems (Easy, Med, Hard)
                   comprehensive round.</p>
                 <span style="font-size:11px; color:#93c5fd; font-weight:600;"><i class="fa-solid fa-arrow-right"></i>
@@ -3060,7 +3088,8 @@
                   <span class="badge"
                     style="background:rgba(234,179,8,0.15); color:#facc15; font-size:11px;">Custom</span>
                 </div>
-                <h4 style="font-size:14px; font-weight:700; margin-bottom:4px; color:var(--text-main);">Custom Setup</h4>
+                <h4 style="font-size:14px; font-weight:700; margin-bottom:4px; color:var(--text-main);">Custom Setup
+                </h4>
                 <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px;">Target specific topics,
                   difficulties, and duration.</p>
                 <span style="font-size:11px; color:#93c5fd; font-weight:600;"><i class="fa-solid fa-arrow-right"></i>
@@ -3337,7 +3366,8 @@
                     style="font-size:22px; color:var(--primary-light); margin-top:4px;">0%</div>
                   <span style="font-size:11.5px; color:var(--text-dim);" id="ov-stat-completed-days">0 of 120 Days
                     Completed</span>
-                  <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;" id="ov-stat-pace-sub">Current: Day 1 / 120 · On track</div>
+                  <div style="font-size:11.5px; color:var(--text-muted); margin-top:4px;" id="ov-stat-pace-sub">Current:
+                    Day 1 / 120 · On track</div>
                 </div>
                 <div class="stat-card" style="padding:16px;">
                   <span class="stat-label">Curriculum Milestones</span>
@@ -3498,7 +3528,9 @@
                         style="background:var(--primary); color:#fff; font-size:11px; padding:2px 8px; border-radius:999px;"><i
                           class="fa-solid fa-flag-checkered"></i> ACTIVE CURRICULUM</span>
                       <span id="roadmap-active-day-badge">Day 1 of 120</span>
-                      <span class="badge" id="roadmap-active-pace-badge" style="background:rgba(16,185,129,0.16); color:#34d399; font-size:11px; padding:2px 8px; border-radius:999px;">On track</span>
+                      <span class="badge" id="roadmap-active-pace-badge"
+                        style="background:rgba(16,185,129,0.16); color:#34d399; font-size:11px; padding:2px 8px; border-radius:999px;">On
+                        track</span>
                     </div>
                     <h3 id="roadmap-active-day-heading"
                       style="margin:0 0 4px 0; font-size:18px; color:#f8fafc; font-weight:700;">
@@ -3631,273 +3663,273 @@
                 </div>
 
 
-                </div><!-- /roadmap-120-wrapper -->
-              </div><!-- /panel-roadmap-plan -->
+              </div><!-- /roadmap-120-wrapper -->
+            </div><!-- /panel-roadmap-plan -->
 
-              <!-- TAB 3: TIMELINE PANEL (Visual 120-Day Matrix) -->
-              <div id="panel-roadmap-timeline" class="roadmap-detail-panel">
-                <div
-                  style="padding:16px 20px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-                  <div>
-                    <h4 style="margin:0; font-size:14px; color:var(--text-main); font-weight:700;">120-Day Curriculum Timeline
-                    </h4>
-                    <p style="margin:2px 0 0 0; font-size:12px; color:var(--text-muted);">Visual overview of learning
-                      blocks, 11 buffer recovery days, and the final 30-day revision phase.</p>
-                  </div>
-                  <div style="display:flex; gap:10px; font-size:11px;">
-                    <span style="display:inline-flex; align-items:center; gap:4px; color:var(--text-muted);"><span
-                        style="width:10px; height:10px; border-radius:2px; background:rgba(99,102,241,0.5);"></span>
-                      Learning</span>
-                    <span style="display:inline-flex; align-items:center; gap:4px; color:var(--text-muted);"><span
-                        style="width:10px; height:10px; border-radius:2px; background:rgba(245,158,11,0.5);"></span>
-                      Buffer Day</span>
-                    <span style="display:inline-flex; align-items:center; gap:4px; color:var(--text-muted);"><span
-                        style="width:10px; height:10px; border-radius:2px; background:rgba(139,92,246,0.5);"></span>
-                      Final Phase</span>
-                  </div>
-                </div>
-                <div id="roadmap-timeline-grid-container"
-                  style="display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:10px; margin-bottom:24px;">
-                  <!-- Timeline blocks populated dynamically -->
-                </div>
-              </div>
-
-              <!-- TAB 4: TOPICS PANEL -->
-              <div id="panel-roadmap-topics" class="roadmap-detail-panel">
-                <div
-                  style="padding:16px 20px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); margin-bottom:18px;">
-                  <h4 style="margin:0; font-size:14px; color:var(--text-main); font-weight:700;">Topic Curriculum Progression
+            <!-- TAB 3: TIMELINE PANEL (Visual 120-Day Matrix) -->
+            <div id="panel-roadmap-timeline" class="roadmap-detail-panel">
+              <div
+                style="padding:16px 20px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div>
+                  <h4 style="margin:0; font-size:14px; color:var(--text-main); font-weight:700;">120-Day Curriculum
+                    Timeline
                   </h4>
-                  <p style="margin:2px 0 0 0; font-size:12px; color:var(--text-muted);">Organized by canonical topic
-                    order. Customize sequence priority or jump into targeted topic practice.</p>
+                  <p style="margin:2px 0 0 0; font-size:12px; color:var(--text-muted);">Visual overview of learning
+                    blocks, 11 buffer recovery days, and the final 30-day revision phase.</p>
                 </div>
-                <div id="roadmap-topics-curriculum-container">
-                  <!-- Topics populated dynamically -->
-                </div>
-              </div>
-
-              <!-- TAB 5: MOCKS & BUFFERS PANEL -->
-              <div id="panel-roadmap-buffers" class="roadmap-detail-panel">
-                <div
-                  style="padding:16px 20px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); margin-bottom:18px;">
-                  <h4 style="margin:0; font-size:14px; color:#f8fafc; font-weight:700;">Distributed Buffer Days & Mock
-                    Interview Milestones</h4>
-                  <p style="margin:2px 0 0 0; font-size:12px; color:var(--text-muted);">11 scheduled buffer days provide
-                    flexible backlog recovery every 7 study days without breaking curriculum continuity.</p>
-                </div>
-                <div
-                  style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:14px; margin-bottom:24px;"
-                  id="roadmap-buffer-cards-container">
-                  <!-- Buffer cards populated dynamically -->
+                <div style="display:flex; gap:10px; font-size:11px;">
+                  <span style="display:inline-flex; align-items:center; gap:4px; color:var(--text-muted);"><span
+                      style="width:10px; height:10px; border-radius:2px; background:rgba(99,102,241,0.5);"></span>
+                    Learning</span>
+                  <span style="display:inline-flex; align-items:center; gap:4px; color:var(--text-muted);"><span
+                      style="width:10px; height:10px; border-radius:2px; background:rgba(245,158,11,0.5);"></span>
+                    Buffer Day</span>
+                  <span style="display:inline-flex; align-items:center; gap:4px; color:var(--text-muted);"><span
+                      style="width:10px; height:10px; border-radius:2px; background:rgba(139,92,246,0.5);"></span>
+                    Final Phase</span>
                 </div>
               </div>
-
-              <!-- TAB 6: FULL PLAN EDITOR PANEL -->
-              <div id="panel-roadmap-editor" class="roadmap-detail-panel">
-                <!-- Plan Editor Toolbar -->
-                <div class="plan-editor-toolbar">
-                  <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                    <div style="font-weight:700; font-size:14px; color:#f8fafc;">
-                      <i class="fa-solid fa-pen-ruler" style="color:var(--primary-light); margin-right:6px;"></i> Full
-                      120-Day Plan Editor
-                    </div>
-                    <div id="roadmap-editor-dirty-badge" class="plan-editor-dirty-indicator clean">
-                      <i class="fa-solid fa-circle-dot"></i> Unsaved Changes
-                    </div>
-                  </div>
-
-                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-undo"
-                      title="Undo Last Change">
-                      <i class="fa-solid fa-rotate-left"></i> Undo
-                    </button>
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-validate"
-                      title="Validate Schedule & Check Conflicts">
-                      <i class="fa-solid fa-shield-check"></i> Validate
-                    </button>
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-insert-buffer"
-                      title="Insert Flex Buffer Day">
-                      <i class="fa-solid fa-plus"></i> + Buffer Day
-                    </button>
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-cancel"
-                      title="Discard Unsaved Changes">
-                      <i class="fa-solid fa-xmark"></i> Cancel
-                    </button>
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-restore-original"
-                      title="Reset schedule back to the original 120-day plan (keeps solved history)">
-                      <i class="fa-solid fa-arrow-rotate-left"></i> Reset to Original Plan
-                    </button>
-                    <button type="button" class="btn btn-primary btn-sm" id="btn-editor-save"
-                      title="Save All Schedule Edits">
-                      <i class="fa-solid fa-floppy-disk"></i> Save Changes
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Plan Editor Filter & Quick Navigation Bar -->
-                <div
-                  style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 16px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:var(--radius-sm); margin-bottom:14px; flex-wrap:wrap;">
-                  <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
-                    <label style="color:var(--text-muted); font-weight:600;">Filter Days:</label>
-                    <select id="editor-filter-type" class="filter-select" style="font-size:11.5px; padding:3px 8px;">
-                      <option value="all">All 120 Days</option>
-                      <option value="learning">Learning Days</option>
-                      <option value="buffer">Buffer Days</option>
-                      <option value="final_phase">Final 30-Day Phase</option>
-                      <option value="incomplete">Incomplete Days</option>
-                    </select>
-                  </div>
-
-                  <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
-                    <label style="color:var(--text-muted); font-weight:600;">Jump to Day:</label>
-                    <input type="number" id="editor-jump-day-input" min="1" max="120" placeholder="1-120"
-                      style="width:70px; padding:3px 6px; font-size:12px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-main); border-radius:4px;">
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-jump"
-                      style="padding:3px 8px; font-size:11.5px;">Go</button>
-                  </div>
-                </div>
-
-                <!-- Full Editable Schedule List -->
-                <div id="plan-editor-days-container" class="plan-editor-grid">
-                  <!-- Editable days rendered by renderRoadmapPlanEditor() -->
-                </div>
-              </div>
-
-              <!-- TAB 7: SETTINGS PANEL -->
-              <div id="panel-roadmap-settings" class="roadmap-detail-panel">
-                <div
-                  style="max-width:680px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:24px;">
-                  <h4 style="margin:0 0 16px 0; font-size:16px; color:#f8fafc; font-weight:700;">Roadmap Track Settings
-                  </h4>
-
-                  <div style="margin-bottom:18px;">
-                    <label
-                      style="font-size:13px; font-weight:600; color:var(--text-main); display:block; margin-bottom:6px;">Daily
-                      Study Target</label>
-                    <select id="roadmap-settings-daily-minutes" class="filter-select"
-                      style="width:100%; max-width:300px;">
-                      <option value="60">60 Minutes / Day</option>
-                      <option value="90">90 Minutes / Day</option>
-                      <option value="120" selected>120 Minutes / Day (Recommended)</option>
-                      <option value="150">150 Minutes / Day</option>
-                    </select>
-                  </div>
-
-                  <div style="margin-bottom:18px;">
-                    <label
-                      style="font-size:13px; font-weight:600; color:var(--text-main); display:block; margin-bottom:6px;">Weekly
-                      Study Days</label>
-                    <select id="roadmap-settings-weekly-days" class="filter-select"
-                      style="width:100%; max-width:300px;">
-                      <option value="5" selected>5 Days / Week (Standard)</option>
-                      <option value="6">6 Days / Week (Intensive)</option>
-                      <option value="7">7 Days / Week (Full Immersion)</option>
-                    </select>
-                  </div>
-
-                  <div style="margin-bottom:24px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.06);">
-                    <label
-                      style="font-size:13px; font-weight:600; color:var(--text-main); display:block; margin-bottom:6px;">Archive
-                      / Restore Track</label>
-                    <p style="font-size:12px; color:var(--text-muted); margin:0 0 10px 0;">Archived roadmaps are hidden
-                      from the active learning catalog without losing solved progress.</p>
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-archive-roadmap">
-                      <i class="fa-solid fa-box-archive"></i> Archive Roadmap
-                    </button>
-                  </div>
-
-                  <div style="display:flex; justify-content:flex-end; gap:10px;">
-                    <button type="button" class="btn btn-primary" id="btn-save-roadmap-settings">Save Settings</button>
-                  </div>
-                </div>
-              </div>
-
-            </div><!-- /roadmap-detail-view -->
-          </div><!-- /view-roadmap -->
-
-          <!-- Subview 5: Study Group & Team Leaderboard (5-User Sync) -->
-          <div id="subview-leaderboard" class="subview-section" data-parent-view="progress" data-subview="leaderboard">
-            <div class="section-title-wrap"
-              style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
-              <div>
-                <h2><i class="fa-solid fa-trophy" style="color:#f59e0b;"></i> Team Study Group & Leaderboard</h2>
-                <span style="font-size:12.5px; color:var(--text-dim);">Live progress rankings, solve counts, and active
-                  streaks across your 5-user study group</span>
-              </div>
-              <div style="display:flex; gap:8px;">
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-leaderboard">
-                  <i class="fa-solid fa-arrows-rotate"></i> Refresh Board
-                </button>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-team-export-backup">
-                  <i class="fa-solid fa-download"></i> Backup My Data
-                </button>
+              <div id="roadmap-timeline-grid-container"
+                style="display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:10px; margin-bottom:24px;">
+                <!-- Timeline blocks populated dynamically -->
               </div>
             </div>
 
-            <!-- Team Stats Overview Cards -->
-            <div class="metrics-grid"
-              style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom:20px;">
-              <div class="metric-card">
-                <div class="metric-header">
-                  <span class="metric-title">Team Mastered Problems</span>
-                  <div class="metric-icon-wrap" style="background:rgba(52, 211, 153, 0.15); color:#34d399;"><i
-                      class="fa-solid fa-circle-check"></i></div>
+            <!-- TAB 4: TOPICS PANEL -->
+            <div id="panel-roadmap-topics" class="roadmap-detail-panel">
+              <div
+                style="padding:16px 20px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); margin-bottom:18px;">
+                <h4 style="margin:0; font-size:14px; color:var(--text-main); font-weight:700;">Topic Curriculum
+                  Progression
+                </h4>
+                <p style="margin:2px 0 0 0; font-size:12px; color:var(--text-muted);">Organized by canonical topic
+                  order. Customize sequence priority or jump into targeted topic practice.</p>
+              </div>
+              <div id="roadmap-topics-curriculum-container">
+                <!-- Topics populated dynamically -->
+              </div>
+            </div>
+
+            <!-- TAB 5: MOCKS & BUFFERS PANEL -->
+            <div id="panel-roadmap-buffers" class="roadmap-detail-panel">
+              <div
+                style="padding:16px 20px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); margin-bottom:18px;">
+                <h4 style="margin:0; font-size:14px; color:#f8fafc; font-weight:700;">Distributed Buffer Days & Mock
+                  Interview Milestones</h4>
+                <p style="margin:2px 0 0 0; font-size:12px; color:var(--text-muted);">11 scheduled buffer days provide
+                  flexible backlog recovery every 7 study days without breaking curriculum continuity.</p>
+              </div>
+              <div
+                style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:14px; margin-bottom:24px;"
+                id="roadmap-buffer-cards-container">
+                <!-- Buffer cards populated dynamically -->
+              </div>
+            </div>
+
+            <!-- TAB 6: FULL PLAN EDITOR PANEL -->
+            <div id="panel-roadmap-editor" class="roadmap-detail-panel">
+              <!-- Plan Editor Toolbar -->
+              <div class="plan-editor-toolbar">
+                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                  <div style="font-weight:700; font-size:14px; color:#f8fafc;">
+                    <i class="fa-solid fa-pen-ruler" style="color:var(--primary-light); margin-right:6px;"></i> Full
+                    120-Day Plan Editor
+                  </div>
+                  <div id="roadmap-editor-dirty-badge" class="plan-editor-dirty-indicator clean">
+                    <i class="fa-solid fa-circle-dot"></i> Unsaved Changes
+                  </div>
                 </div>
-                <div class="metric-value" id="team-stat-total-solved">0</div>
-                <div class="metric-footer" style="color:var(--text-dim); font-size:11.5px;">Combined solves across team
+
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-undo" title="Undo Last Change">
+                    <i class="fa-solid fa-rotate-left"></i> Undo
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-validate"
+                    title="Validate Schedule & Check Conflicts">
+                    <i class="fa-solid fa-shield-check"></i> Validate
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-insert-buffer"
+                    title="Insert Flex Buffer Day">
+                    <i class="fa-solid fa-plus"></i> + Buffer Day
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-cancel"
+                    title="Discard Unsaved Changes">
+                    <i class="fa-solid fa-xmark"></i> Cancel
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-restore-original"
+                    title="Reset schedule back to the original 120-day plan (keeps solved history)">
+                    <i class="fa-solid fa-arrow-rotate-left"></i> Reset to Original Plan
+                  </button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-editor-save"
+                    title="Save All Schedule Edits">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Changes
+                  </button>
                 </div>
               </div>
 
-              <div class="metric-card">
-                <div class="metric-header">
-                  <span class="metric-title">Total Team XP</span>
-                  <div class="metric-icon-wrap" style="background:rgba(245, 158, 11, 0.15); color:#f59e0b;"><i
-                      class="fa-solid fa-bolt"></i></div>
+              <!-- Plan Editor Filter & Quick Navigation Bar -->
+              <div
+                style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 16px; background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:var(--radius-sm); margin-bottom:14px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
+                  <label style="color:var(--text-muted); font-weight:600;">Filter Days:</label>
+                  <select id="editor-filter-type" class="filter-select" style="font-size:11.5px; padding:3px 8px;">
+                    <option value="all">All 120 Days</option>
+                    <option value="learning">Learning Days</option>
+                    <option value="buffer">Buffer Days</option>
+                    <option value="final_phase">Final 30-Day Phase</option>
+                    <option value="incomplete">Incomplete Days</option>
+                  </select>
                 </div>
-                <div class="metric-value" id="team-stat-total-xp">0 XP</div>
-                <div class="metric-footer" style="color:var(--text-dim); font-size:11.5px;">Earned through discovery &
-                  SRS
+
+                <div style="display:flex; align-items:center; gap:8px; font-size:12px;">
+                  <label style="color:var(--text-muted); font-weight:600;">Jump to Day:</label>
+                  <input type="number" id="editor-jump-day-input" min="1" max="120" placeholder="1-120"
+                    style="width:70px; padding:3px 6px; font-size:12px; background:var(--bg-input); border:1px solid var(--border-color); color:var(--text-main); border-radius:4px;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-editor-jump"
+                    style="padding:3px 8px; font-size:11.5px;">Go</button>
                 </div>
               </div>
 
-              <div class="metric-card">
-                <div class="metric-header">
-                  <span class="metric-title">Highest Active Streak</span>
-                  <div class="metric-icon-wrap" style="background:rgba(239, 68, 68, 0.15); color:#ef4444;"><i
-                      class="fa-solid fa-fire"></i></div>
-                </div>
-                <div class="metric-value" id="team-stat-top-streak">0 Days</div>
-                <div class="metric-footer" style="color:var(--text-dim); font-size:11.5px;">Longest unbroken study habit
-                </div>
+              <!-- Full Editable Schedule List -->
+              <div id="plan-editor-days-container" class="plan-editor-grid">
+                <!-- Editable days rendered by renderRoadmapPlanEditor() -->
               </div>
+            </div>
 
-              <div class="metric-card">
-                <div class="metric-header">
-                  <span class="metric-title">Registered Members</span>
-                  <div class="metric-icon-wrap" style="background:rgba(139, 124, 255, 0.15); color:var(--primary);"><i
-                      class="fa-solid fa-users"></i></div>
+            <!-- TAB 7: SETTINGS PANEL -->
+            <div id="panel-roadmap-settings" class="roadmap-detail-panel">
+              <div
+                style="max-width:680px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:24px;">
+                <h4 style="margin:0 0 16px 0; font-size:16px; color:#f8fafc; font-weight:700;">Roadmap Track Settings
+                </h4>
+
+                <div style="margin-bottom:18px;">
+                  <label
+                    style="font-size:13px; font-weight:600; color:var(--text-main); display:block; margin-bottom:6px;">Daily
+                    Study Target</label>
+                  <select id="roadmap-settings-daily-minutes" class="filter-select"
+                    style="width:100%; max-width:300px;">
+                    <option value="60">60 Minutes / Day</option>
+                    <option value="90">90 Minutes / Day</option>
+                    <option value="120" selected>120 Minutes / Day (Recommended)</option>
+                    <option value="150">150 Minutes / Day</option>
+                  </select>
                 </div>
-                <div class="metric-value" id="team-stat-members">0 / 5</div>
-                <div class="metric-footer" style="color:var(--text-dim); font-size:11.5px;">Embedded group capacity
+
+                <div style="margin-bottom:18px;">
+                  <label
+                    style="font-size:13px; font-weight:600; color:var(--text-main); display:block; margin-bottom:6px;">Weekly
+                    Study Days</label>
+                  <select id="roadmap-settings-weekly-days" class="filter-select" style="width:100%; max-width:300px;">
+                    <option value="5" selected>5 Days / Week (Standard)</option>
+                    <option value="6">6 Days / Week (Intensive)</option>
+                    <option value="7">7 Days / Week (Full Immersion)</option>
+                  </select>
+                </div>
+
+                <div style="margin-bottom:24px; padding-top:16px; border-top:1px solid rgba(255,255,255,0.06);">
+                  <label
+                    style="font-size:13px; font-weight:600; color:var(--text-main); display:block; margin-bottom:6px;">Archive
+                    / Restore Track</label>
+                  <p style="font-size:12px; color:var(--text-muted); margin:0 0 10px 0;">Archived roadmaps are hidden
+                    from the active learning catalog without losing solved progress.</p>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-archive-roadmap">
+                    <i class="fa-solid fa-box-archive"></i> Archive Roadmap
+                  </button>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                  <button type="button" class="btn btn-primary" id="btn-save-roadmap-settings">Save Settings</button>
                 </div>
               </div>
             </div>
 
-            <!-- Leaderboard Table Container -->
-            <div
-              style="background:var(--bg-elevated, #1B2540); border:1px solid var(--border-color, #28334D); border-radius:var(--radius-lg, 12px); padding:20px;">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-                <h3 style="font-size:15px; font-weight:700; margin:0; display:flex; align-items:center; gap:8px;">
-                  <i class="fa-solid fa-crown" style="color:#f59e0b;"></i> Study Group Standings
-                </h3>
-                <span style="font-size:11.5px; color:var(--text-dim);">Ranked by XP & Mastered Problems</span>
-              </div>
+          </div><!-- /roadmap-detail-view -->
+        </div><!-- /view-roadmap -->
 
-              <div id="team-leaderboard-container" style="display:flex; flex-direction:column; gap:10px;">
-                <!-- Dynamically populated rank cards -->
+        <!-- Subview 5: Study Group & Team Leaderboard (5-User Sync) -->
+        <div id="subview-leaderboard" class="subview-section" data-parent-view="progress" data-subview="leaderboard">
+          <div class="section-title-wrap"
+            style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+            <div>
+              <h2><i class="fa-solid fa-trophy" style="color:#f59e0b;"></i> Team Study Group & Leaderboard</h2>
+              <span style="font-size:12.5px; color:var(--text-dim);">Live progress rankings, solve counts, and active
+                streaks across your 5-user study group</span>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-leaderboard">
+                <i class="fa-solid fa-arrows-rotate"></i> Refresh Board
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-team-export-backup">
+                <i class="fa-solid fa-download"></i> Backup My Data
+              </button>
+            </div>
+          </div>
+
+          <!-- Team Stats Overview Cards -->
+          <div class="metrics-grid"
+            style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-bottom:20px;">
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="metric-title">Team Mastered Problems</span>
+                <div class="metric-icon-wrap" style="background:rgba(52, 211, 153, 0.15); color:#34d399;"><i
+                    class="fa-solid fa-circle-check"></i></div>
+              </div>
+              <div class="metric-value" id="team-stat-total-solved">0</div>
+              <div class="metric-footer" style="color:var(--text-dim); font-size:11.5px;">Combined solves across team
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="metric-title">Total Team XP</span>
+                <div class="metric-icon-wrap" style="background:rgba(245, 158, 11, 0.15); color:#f59e0b;"><i
+                    class="fa-solid fa-bolt"></i></div>
+              </div>
+              <div class="metric-value" id="team-stat-total-xp">0 XP</div>
+              <div class="metric-footer" style="color:var(--text-dim); font-size:11.5px;">Earned through discovery &
+                SRS
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="metric-title">Highest Active Streak</span>
+                <div class="metric-icon-wrap" style="background:rgba(239, 68, 68, 0.15); color:#ef4444;"><i
+                    class="fa-solid fa-fire"></i></div>
+              </div>
+              <div class="metric-value" id="team-stat-top-streak">0 Days</div>
+              <div class="metric-footer" style="color:var(--text-dim); font-size:11.5px;">Longest unbroken study habit
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-header">
+                <span class="metric-title">Registered Members</span>
+                <div class="metric-icon-wrap" style="background:rgba(139, 124, 255, 0.15); color:var(--primary);"><i
+                    class="fa-solid fa-users"></i></div>
+              </div>
+              <div class="metric-value" id="team-stat-members">0 / 5</div>
+              <div class="metric-footer" style="color:var(--text-dim); font-size:11.5px;">Embedded group capacity
               </div>
             </div>
           </div>
+
+          <!-- Leaderboard Table Container -->
+          <div
+            style="background:var(--bg-elevated, #1B2540); border:1px solid var(--border-color, #28334D); border-radius:var(--radius-lg, 12px); padding:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+              <h3 style="font-size:15px; font-weight:700; margin:0; display:flex; align-items:center; gap:8px;">
+                <i class="fa-solid fa-crown" style="color:#f59e0b;"></i> Study Group Standings
+              </h3>
+              <span style="font-size:11.5px; color:var(--text-dim);">Ranked by XP & Mastered Problems</span>
+            </div>
+
+            <div id="team-leaderboard-container" style="display:flex; flex-direction:column; gap:10px;">
+              <!-- Dynamically populated rank cards -->
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- ================= DESTINATION 5: SETTINGS ================= -->
@@ -4259,6 +4291,69 @@
               <button type="button" class="btn btn-secondary btn-sm" id="btn-settings-copy-sync">
                 <i class="fa-solid fa-link"></i> Generate Safe Sync Code
               </button>
+            </div>
+
+            <!-- GitHub Secret Gist Cloud Backup (token stays strictly local) -->
+            <div id="github-gist-backup-panel"
+              style="margin-top:16px; padding:14px; border-radius:10px; border:1px solid var(--border-subtle); background:rgba(15,23,42,0.45);">
+              <div
+                style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <i class="fa-brands fa-github" style="font-size:17px; color:var(--text-main);"></i>
+                  <div>
+                    <strong style="font-size:13px; color:var(--text-main);">GitHub Secret Gist Backup</strong>
+                    <div style="font-size:11.5px; color:var(--text-muted);">Encrypted HTTPS sync to your private Secret
+                      Gist. Token stays only on this device.</div>
+                  </div>
+                </div>
+                <span id="gist-status-text" style="font-size:11.5px; color:var(--text-muted);">Not configured</span>
+              </div>
+
+              <div
+                style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; margin-bottom:10px;">
+                <div>
+                  <label for="gist-token-input"
+                    style="display:block; font-size:11.5px; color:var(--text-muted); margin-bottom:4px;">
+                    GitHub Token (<code>gist</code> scope)
+                  </label>
+                  <input type="password" id="gist-token-input" class="form-input" autocomplete="off"
+                    placeholder="ghp_... or github_pat_..." style="width:100%; font-size:12px;">
+                </div>
+                <div>
+                  <label for="gist-id-input"
+                    style="display:block; font-size:11.5px; color:var(--text-muted); margin-bottom:4px;">
+                    Secret Gist ID or URL <span style="opacity:0.7;">(blank = auto-create)</span>
+                  </label>
+                  <input type="text" id="gist-id-input" class="form-input" autocomplete="off"
+                    placeholder="Auto-created on first upload" style="width:100%; font-size:12px;">
+                </div>
+              </div>
+
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                <label
+                  style="display:inline-flex; align-items:center; gap:6px; font-size:12px; color:var(--text-muted); cursor:pointer;">
+                  <input type="checkbox" id="gist-auto-sync">
+                  Auto-upload on progress changes (8s debounce)
+                </label>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-gist-save">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Config
+                  </button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-gist-upload">
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Upload to GitHub
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-gist-restore">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> Restore from GitHub
+                  </button>
+                </div>
+              </div>
+              <div style="margin-top:8px; font-size:11px; color:var(--text-dim);">
+                Create a token at <a
+                  href="https://github.com/settings/tokens/new?scopes=gist&description=AlgoRecall+Backup"
+                  target="_blank" rel="noopener noreferrer"
+                  style="color:var(--primary-light);">github.com/settings/tokens</a> (check only <strong>gist</strong>).
+                Never share your token.
+              </div>
             </div>
 
             <!-- Reset Controls -->
@@ -5272,7 +5367,8 @@
           <div id="settings-api-key-wrap-modal" style="display:none;">
             <label style="font-size:11px; color:var(--text-dim); display:block; margin-bottom:4px;">API Key (Stored
               strictly locally in your browser):</label>
-            <input type="password" id="settings-ai-key-modal" class="filter-select" placeholder="sk-..." style="width:100%;">
+            <input type="password" id="settings-ai-key-modal" class="filter-select" placeholder="sk-..."
+              style="width:100%;">
           </div>
         </div>
 
@@ -6290,7 +6386,7 @@
   <script src="js/views/roadmap-view.js?v=2.1.2" defer></script>
   <script src="js/views/analytics-view.js?v=2.1.2" defer></script>
   <script src="js/views/patterns-view.js?v=2.1.2" defer></script>
-  <script src="js/app.js?v=2.1.3" defer></script>
+  <script src="js/app.js?v=2.1.4" defer></script>
 
   <!-- CREATE NEW ROADMAP MODAL -->
   <div class="modal-backdrop" id="modal-create-roadmap" role="dialog" aria-modal="true"

@@ -298,11 +298,12 @@
     loadData();
     if (window.RoadmapEngine) {
       RoadmapEngine.initProgress();
-      if (isLocalDesktopHost() && typeof RoadmapEngine.saveProgress === 'function' && !RoadmapEngine._localDiskSaveHooked) {
+      if (typeof RoadmapEngine.saveProgress === 'function' && !RoadmapEngine._localDiskSaveHooked) {
         const origSaveProgress = RoadmapEngine.saveProgress.bind(RoadmapEngine);
         RoadmapEngine.saveProgress = function (...args) {
           const out = origSaveProgress(...args);
           scheduleLocalDiskSave();
+          scheduleGistAutoSync();
           return out;
         };
         RoadmapEngine._localDiskSaveHooked = true;
@@ -322,6 +323,7 @@
     setupCrossTabSync();
     setupMobileNav();
     setupSettingsModalListeners();
+    setupGitHubGistListeners();
     setupGlobalKeyboardShortcuts();
     setupAnalyticsTimeFilterListeners();
     setupAnalyticsViewListeners();
@@ -335,7 +337,12 @@
     }
     checkUrlHashSync();
     updateBackupReminderUI();
-    syncLocalDiskBackupOnBoot();
+    syncLocalDiskBackupOnBoot().then(() => {
+      const gCfg = getGistConfig();
+      if (gCfg.token && gCfg.gistId && gCfg.autoSync && getSolvedStatesCount(userStates) === 0) {
+        restoreFromGitHubGist({ silent: true });
+      }
+    });
     initAuth();
   }
 
@@ -552,6 +559,228 @@
     _localDiskSaveTimer = setTimeout(() => flushLocalDiskSave(false), 1200);
   }
 
+  // --- GITHUB SECRET GIST BACKUP (token strictly local, never exported) ---
+  const GIST_CONFIG_KEY = 'algorecall_github_gist_cfg_v1';
+  const GIST_FILENAME = 'algorecall-workspace.json';
+  let _gistSyncTimer = null;
+
+  function getGistConfig() {
+    try {
+      const raw = (typeof localStorage !== 'undefined') ? localStorage.getItem(GIST_CONFIG_KEY) : null;
+      const parsed = raw ? JSON.parse(raw) : {};
+      return {
+        token: typeof parsed.token === 'string' ? parsed.token.trim() : '',
+        gistId: typeof parsed.gistId === 'string' ? parsed.gistId.trim() : '',
+        autoSync: Boolean(parsed.autoSync),
+        lastSyncedAt: parsed.lastSyncedAt || null
+      };
+    } catch (_) {
+      return { token: '', gistId: '', autoSync: false, lastSyncedAt: null };
+    }
+  }
+
+  function saveGistConfig(patch = {}) {
+    const next = { ...getGistConfig(), ...patch };
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(GIST_CONFIG_KEY, JSON.stringify(next));
+    } catch (_) {}
+    updateGistStatusUI();
+    return next;
+  }
+
+  function extractGistId(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const match = s.match(/gist\.github\.com\/(?:[^/]+\/)?([a-f0-9]{16,40})/i);
+    if (match) return match[1];
+    return /^[a-f0-9]{16,40}$/i.test(s) ? s : '';
+  }
+
+  function updateGistStatusUI(overrideText, isError = false) {
+    if (typeof document === 'undefined') return;
+    const statusEl = document.getElementById('gist-status-text');
+    if (!statusEl) return;
+    if (overrideText) {
+      statusEl.textContent = overrideText;
+      statusEl.style.color = isError ? '#f87171' : '#34d399';
+      return;
+    }
+    const cfg = getGistConfig();
+    if (!cfg.token) {
+      statusEl.textContent = 'Not configured';
+      statusEl.style.color = 'var(--text-muted)';
+    } else if (!cfg.gistId) {
+      statusEl.textContent = 'Ready (will auto-create Secret Gist)';
+      statusEl.style.color = '#fbbf24';
+    } else {
+      const when = cfg.lastSyncedAt
+        ? new Date(cfg.lastSyncedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : 'not uploaded yet';
+      statusEl.textContent = `Connected (${cfg.gistId.slice(0, 7)}...) · ${when}`;
+      statusEl.style.color = '#34d399';
+    }
+  }
+
+  function syncGistFormValues() {
+    if (typeof document === 'undefined') return;
+    const cfg = getGistConfig();
+    const tokenEl = document.getElementById('gist-token-input');
+    const idEl = document.getElementById('gist-id-input');
+    const autoEl = document.getElementById('gist-auto-sync');
+    if (tokenEl) tokenEl.value = cfg.token;
+    if (idEl) idEl.value = cfg.gistId;
+    if (autoEl) autoEl.checked = cfg.autoSync;
+    updateGistStatusUI();
+  }
+
+  async function uploadToGitHubGist(opts = {}) {
+    if (!window.StorageEngine) return;
+    const cfg = getGistConfig();
+    if (!cfg.token) {
+      if (!opts.silent) alert('Please enter and save your GitHub Personal Access Token (gist scope) first.');
+      return;
+    }
+    const solvedCount = getSolvedStatesCount(userStates);
+    if (opts.silent && solvedCount === 0) return;
+    if (!opts.silent && solvedCount === 0 && cfg.gistId) {
+      if (!confirm('Your current workspace has 0 solved problems. Upload empty backup to your Secret Gist anyway?')) return;
+    }
+    updateGistStatusUI('Uploading to GitHub...');
+    try {
+      const bundle = StorageEngine.createExportBundle();
+      const content = JSON.stringify(bundle, null, 2);
+      const isUpdate = Boolean(cfg.gistId);
+      const url = isUpdate ? `https://api.github.com/gists/${cfg.gistId}` : 'https://api.github.com/gists';
+      const payload = isUpdate
+        ? { files: { [GIST_FILENAME]: { content } } }
+        : { description: 'AlgoRecall Personal Workspace Backup', public: false, files: { [GIST_FILENAME]: { content } } };
+      const res = await fetch(url, {
+        method: isUpdate ? 'PATCH' : 'POST',
+        headers: {
+          'Authorization': `Bearer ${cfg.token}`,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.message || `GitHub HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const nowIso = new Date().toISOString();
+      saveGistConfig({ gistId: data.id || cfg.gistId, lastSyncedAt: nowIso });
+      syncGistFormValues();
+      try { localStorage.setItem(BACKUP_REMINDER_KEY, nowIso); } catch (_) {}
+      updateBackupReminderUI();
+      if (!opts.silent) {
+        showPlanConfirmation(isUpdate
+          ? `Uploaded ${solvedCount} solved records to Secret Gist (${(data.id || cfg.gistId).slice(0, 7)}...).`
+          : `Created Secret Gist (${data.id.slice(0, 7)}...) & uploaded ${solvedCount} solved records!`);
+      }
+    } catch (err) {
+      updateGistStatusUI(`Upload failed: ${err.message}`, true);
+      if (!opts.silent) alert('GitHub Gist Upload Failed: ' + err.message);
+    }
+  }
+
+  async function restoreFromGitHubGist(opts = {}) {
+    if (!window.StorageEngine) return;
+    const cfg = getGistConfig();
+    if (!cfg.token || !cfg.gistId) {
+      if (!opts.silent) alert('Please enter and save both your GitHub Token and Secret Gist ID first.');
+      return;
+    }
+    updateGistStatusUI('Restoring from GitHub...');
+    try {
+      const res = await fetch(`https://api.github.com/gists/${cfg.gistId}`, {
+        cache: 'no-store',
+        headers: {
+          'Authorization': `Bearer ${cfg.token}`,
+          'Accept': 'application/vnd.github+json'
+        }
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.message || `GitHub HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      const file = data.files && (data.files[GIST_FILENAME] || Object.values(data.files).find(f => f && f.filename && f.filename.endsWith('.json')));
+      if (!file) throw new Error(`Backup file (${GIST_FILENAME}) not found inside Gist.`);
+      let rawText = file.content;
+      if ((file.truncated || !rawText) && file.raw_url) {
+        const rawRes = await fetch(file.raw_url, { cache: 'no-store' });
+        if (!rawRes.ok) throw new Error('Failed to download full Gist file.');
+        rawText = await rawRes.text();
+      }
+      const jsonObj = JSON.parse(rawText);
+      const inspection = StorageEngine.inspectImportBundle(jsonObj);
+      if (!inspection.valid) throw new Error(inspection.error);
+      if (!opts.silent) {
+        const ok = confirm(`Found ${inspection.stats.problemsCount} problems, ${inspection.stats.statesCount} review records, and ${inspection.stats.mocksCount} mock sessions in your Secret Gist.\n\nMerge with current workspace?`);
+        if (!ok) {
+          updateGistStatusUI();
+          return;
+        }
+      }
+      const applied = StorageEngine.applyImportBundle(inspection, 'merge');
+      if (!applied || !applied.success) throw new Error((applied && applied.error) || 'Import failed.');
+      loadData();
+      if (window.RoadmapEngine) {
+        RoadmapEngine.initProgress();
+        if (typeof RoadmapEngine.invalidatePlanCache === 'function') RoadmapEngine.invalidatePlanCache('gist_restore');
+      }
+      populateTopicDropdown();
+      updateGamificationHeader();
+      renderAll();
+      saveGistConfig({ lastSyncedAt: new Date().toISOString() });
+      if (isLocalDesktopHost()) flushLocalDiskSave(false);
+      showPlanConfirmation('Restored & merged workspace from GitHub Secret Gist.');
+    } catch (err) {
+      updateGistStatusUI(`Restore failed: ${err.message}`, true);
+      if (!opts.silent) alert('GitHub Gist Restore Failed: ' + err.message);
+    }
+  }
+
+  function scheduleGistAutoSync() {
+    const cfg = getGistConfig();
+    if (!cfg.token || !cfg.gistId || !cfg.autoSync) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+    if (_gistSyncTimer) clearTimeout(_gistSyncTimer);
+    _gistSyncTimer = setTimeout(() => uploadToGitHubGist({ silent: true }), 8000);
+  }
+
+  function setupGitHubGistListeners() {
+    syncGistFormValues();
+    document.getElementById('btn-gist-save')?.addEventListener('click', () => {
+      const token = (document.getElementById('gist-token-input')?.value || '').trim();
+      const rawId = (document.getElementById('gist-id-input')?.value || '').trim();
+      const gistId = rawId ? extractGistId(rawId) : '';
+      if (rawId && !gistId) {
+        alert('Invalid Gist ID or URL. Leave blank to auto-create a new Secret Gist.');
+        return;
+      }
+      const autoSync = Boolean(document.getElementById('gist-auto-sync')?.checked);
+      saveGistConfig({ token, gistId, autoSync });
+      syncGistFormValues();
+      showPlanConfirmation('GitHub Secret Gist config saved locally on this device.');
+    });
+    document.getElementById('btn-gist-upload')?.addEventListener('click', () => {
+      const token = (document.getElementById('gist-token-input')?.value || '').trim();
+      const rawId = (document.getElementById('gist-id-input')?.value || '').trim();
+      const autoSync = Boolean(document.getElementById('gist-auto-sync')?.checked);
+      if (token) saveGistConfig({ token, gistId: rawId ? (extractGistId(rawId) || getGistConfig().gistId) : '', autoSync });
+      uploadToGitHubGist({ silent: false });
+    });
+    document.getElementById('btn-gist-restore')?.addEventListener('click', () => {
+      const token = (document.getElementById('gist-token-input')?.value || '').trim();
+      const rawId = (document.getElementById('gist-id-input')?.value || '').trim();
+      const gistId = rawId ? extractGistId(rawId) : getGistConfig().gistId;
+      if (token && gistId) saveGistConfig({ token, gistId });
+      restoreFromGitHubGist({ silent: false });
+    });
+  }
+
   async function syncLocalDiskBackupOnBoot() {
     if (_localDiskRestoreChecked || !isLocalDesktopHost() || !window.StorageEngine) return;
     _localDiskRestoreChecked = true;
@@ -667,6 +896,7 @@
     }
     scheduleBackgroundSync();
     scheduleLocalDiskSave();
+    scheduleGistAutoSync();
   }
 
   function saveTestHistory() {
@@ -676,6 +906,7 @@
       localStorage.setItem(STORAGE_KEYS.TEST_HISTORY, JSON.stringify(monthlyTestHistory));
     }
     scheduleLocalDiskSave();
+    scheduleGistAutoSync();
   }
 
   // --- TOPIC & FILTER DROPDOWNS POPULATOR ---
