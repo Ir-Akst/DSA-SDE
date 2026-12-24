@@ -8325,6 +8325,12 @@ select.form-select,
   box-sizing: border-box !important;
 }
 
+#problem-search-input,
+#roadmap-search-input {
+  padding-left: 36px !important;
+  padding-right: 34px !important;
+}
+
 input.search-input:focus,
 select.filter-select:focus,
 .settings-select:focus,
