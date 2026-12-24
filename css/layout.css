@@ -631,3 +631,26 @@
 .sidebar-utility-row #btn-open-settings-modal {
   display: none;
 }
+
+/* Prevent wide child tables from stretching the main content area off-screen */
+.main-content {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.view-section,
+.subview-section {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1400px) and (min-width: 769px) {
+  .sidebar {
+    width: 236px;
+  }
+
+  .view-section {
+    padding: 20px 20px 40px;
+  }
+}

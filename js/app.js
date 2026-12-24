@@ -4931,7 +4931,7 @@
               </button>
             </td>
             <td>
-              <div style="display:flex; gap:6px; align-items:center;">
+              <div class="problem-actions-wrap">
                 ${plat.available ? `
                   <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm btn-action-open" title="Open '${escapeHtml(p.title)}' directly on ${plat.name}">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i> Solve

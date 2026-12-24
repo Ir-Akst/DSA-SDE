@@ -9319,3 +9319,118 @@ kbd {
 #view-progress.standalone-subview > .subview-section.active {
   margin-top: 0;
 }
+
+/* Problems Catalog: fit cleanly inside laptop & desktop screens without page overflow */
+#view-problems,
+#view-problems .section-title-wrap,
+#view-problems .topic-pills-scroll-wrap,
+#view-problems .sheet-pills-bar,
+#view-problems .filter-bar,
+#view-problems #problem-count-summary-bar,
+#view-problems #problem-pagination-bar,
+#view-problems .problem-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#view-problems .sheet-pills-bar {
+  flex-wrap: wrap !important;
+}
+
+#view-problems .filter-group {
+  width: 100%;
+  min-width: 0;
+}
+
+#view-problems .problem-table-wrap {
+  overflow-x: auto !important;
+  overflow-y: visible;
+}
+
+#view-problems .problem-catalog-table {
+  width: 100%;
+  min-width: 720px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+#view-problems .problem-catalog-table th,
+#view-problems .problem-catalog-table td {
+  padding: 9px 7px;
+  vertical-align: middle;
+  overflow-wrap: break-word;
+}
+
+#view-problems .problem-catalog-table th.col-solve,
+#view-problems .problem-catalog-table td:nth-child(1) {
+  width: 4.5%;
+  text-align: center;
+  padding-left: 6px;
+  padding-right: 4px;
+}
+
+#view-problems .problem-catalog-table th.col-name {
+  width: 30%;
+}
+
+#view-problems .problem-catalog-table th.col-topic {
+  width: 19%;
+}
+
+#view-problems .problem-catalog-table th.col-diff {
+  width: 7%;
+}
+
+#view-problems .problem-catalog-table th.col-plat {
+  width: 9.5%;
+}
+
+#view-problems .problem-catalog-table th.col-status {
+  width: 10.5%;
+}
+
+#view-problems .problem-catalog-table th.col-save,
+#view-problems .problem-catalog-table td:nth-child(7) {
+  width: 4%;
+  text-align: center;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+
+#view-problems .problem-catalog-table th.col-actions {
+  width: 15.5%;
+}
+
+#view-problems .problem-title-cell .problem-title {
+  display: inline !important;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.35;
+}
+
+#view-problems .problem-catalog-table .badge {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#view-problems .problem-actions-wrap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+}
+
+#view-problems .problem-actions-wrap .btn-sm {
+  width: 100%;
+  justify-content: center;
+  padding: 4px 5px !important;
+  font-size: 10.5px !important;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
