@@ -49,8 +49,7 @@
           tabindex="0" title="120-Day Dual-Stream DSA Roadmap">
           <i class="fa-solid fa-route"></i>
           <span>Roadmaps</span>
-          <span class="nav-badge"
-            style="background:var(--primary); color:#fff; font-size:10px; font-weight:800; padding:2px 6px; border-radius:4px;">120D</span>
+          <span class="nav-badge nav-badge-primary">120D</span>
         </div>
 
         <div class="nav-item" data-view="practice" id="nav-item-problems" data-route="/problems" role="tab"
@@ -115,7 +114,7 @@
     <main class="main-content">
       <!-- Top Header -->
       <header class="top-header">
-        <div class="header-left-group" style="display:flex; align-items:center; gap:12px; flex:1;">
+        <div class="header-left-group">
           <button class="mobile-menu-toggle-btn" id="btn-mobile-menu-toggle" aria-label="Toggle navigation menu"
             aria-expanded="false" aria-controls="app-sidebar">
             <i class="fa-solid fa-bars"></i>
@@ -139,18 +138,17 @@
             <span id="header-xp-text" style="color:var(--text-dim); font-size:11px;">0 XP</span>
           </div>
 
-          <div class="header-stat-pill" id="header-solved-unsolved-pill"
-            style="display:inline-flex; align-items:center; gap:10px; background:rgba(255,255,255,0.04); border:1px solid var(--border-color); border-radius:var(--radius-full); padding:6px 14px; font-size:12px; font-weight:600;">
-            <span style="color:#34d399;"><i class="fa-solid fa-circle-check" style="margin-right:4px;"></i><strong
+          <div class="header-stat-pill" id="header-solved-unsolved-pill">
+            <span class="stat-solved"><i class="fa-solid fa-circle-check" style="margin-right:4px;"></i><strong
                 id="header-solved-count">0</strong> Solved</span>
-            <span style="color:var(--text-dim);">•</span>
-            <span style="color:#94a3b8;"><i class="fa-regular fa-circle" style="margin-right:4px;"></i><strong
+            <span class="stat-sep">•</span>
+            <span class="stat-unsolved"><i class="fa-regular fa-circle" style="margin-right:4px;"></i><strong
                 id="header-unsolved-count">0</strong> Unsolved</span>
           </div>
 
           <!-- Single-User Local Profile Pill -->
           <div class="header-auth-container" id="header-auth-container">
-            <div class="header-user-pill" id="header-user-pill" style="display:inline-flex; cursor:default;"
+            <div class="header-user-pill header-user-pill--static" id="header-user-pill"
               title="Single local workspace — progress saved persistently in browser storage"
               aria-label="Personal Local Profile">
               <div class="header-user-avatar" id="header-user-avatar" aria-hidden="true">Me</div>
@@ -159,20 +157,18 @@
           </div>
 
           <!-- Global Live Solve Stopwatch Pill (visible whenever a question timer is active) -->
-          <div class="dash-solve-timer-pill" id="global-active-timer-pill"
-            title="Auto-starts when you open a question; auto-stops on submit, switch, 15m idle in-app, or 90m cap"
-            style="display:none; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; font-size:12px; font-weight:600; max-width:260px;">
+          <div class="dash-solve-timer-pill header-timer-pill" id="global-active-timer-pill"
+            title="Auto-starts when you open a question; auto-stops on submit, switch, 15m idle in-app, or 90m cap">
             <i class="fa-solid fa-stopwatch"></i>
-            <span id="global-active-timer-text" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Solving · 00:00</span>
-            <button type="button" id="btn-global-stop-timer" title="Stop solve timer" aria-label="Stop solve timer" style="background:none; border:none; color:inherit; cursor:pointer; padding:0 2px; font-size:14px; line-height:1;">&times;</button>
+            <span id="global-active-timer-text" class="header-timer-text">Solving · 00:00</span>
+            <button type="button" id="btn-global-stop-timer" class="header-timer-stop" title="Stop solve timer" aria-label="Stop solve timer">&times;</button>
           </div>
 
           <!-- 120-Day Roadmap Quick Access Button -->
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-header-roadmap"
-            title="Open 120-Day DSA Roadmap"
-            style="font-weight:700; color:#a78bfa; border-color:rgba(139,124,255,0.4); background:rgba(139,124,255,0.1); display:inline-flex; align-items:center; gap:6px;">
+          <button type="button" class="btn btn-secondary btn-sm header-roadmap-btn" id="btn-header-roadmap"
+            title="Open 120-Day DSA Roadmap">
             <i class="fa-solid fa-route"></i> <span id="header-roadmap-label">Day 1 / 120</span>
-            <span id="header-roadmap-behind-pill" style="display:none; font-size:11px; padding:1px 6px; border-radius:999px; font-weight:700;"></span>
+            <span id="header-roadmap-behind-pill" class="header-roadmap-behind-pill"></span>
           </button>
 
           <!-- Theme Toggle Button -->
@@ -435,7 +431,7 @@
               <div class="table-col-header-row">
                 <div class="th-col th-col-prob">PROBLEM / APPROACH</div>
                 <div class="th-col th-col-diff">DIFFICULTY</div>
-                <div class="th-col th-col-actions">NOTES · HINT · SAVE · WEAK</div>
+                <div class="th-col th-col-actions">NOTES · HINT · SAVE · WEAK · LATER</div>
               </div>
 
               <!-- Stream A Group -->
@@ -3285,7 +3281,6 @@
           </div>
         </div>
 
-        <!-- Subview 4: Study Roadmap Track (Preserves id="view-roadmap") -->
         <!-- Subview 4: Study Roadmap Track (Preserves id="view-roadmap") -->
         <div id="view-roadmap" class="subview-section" data-parent-view="progress" data-subview="roadmap">
 
@@ -6348,8 +6343,6 @@
   <script src="js/roadmap-engine.js?v=2.1.2" defer></script>
   <script src="js/monthly-test.js?v=2.1.2" defer></script>
   <script src="js/adaptive-learning-engine.js?v=2.1.2" defer></script>
-  <script src="js/time-travel-simulator.js?v=2.1.2" defer></script>
-  <script src="js/adaptive-benchmark.js?v=2.1.2" defer></script>
   <script src="js/charts.js?v=2.1.2" defer></script>
   <script src="js/config.js?v=2.1.2" defer></script>
   <script src="js/auth-engine.js?v=2.1.2" defer></script>
@@ -6362,6 +6355,7 @@
   <script src="js/learning-orchestrator.js?v=2.1.2" defer></script>
   <script src="js/views/mock-interview-view.js?v=2.1.2" defer></script>
   <script src="js/views/roadmap-view.js?v=2.1.2" defer></script>
+  <script src="js/views/analytics-view.js?v=2.1.2" defer></script>
   <script src="js/app.js?v=2.1.2" defer></script>
 
   <!-- CREATE NEW ROADMAP MODAL -->

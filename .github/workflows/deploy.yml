@@ -39,6 +39,7 @@ jobs:
           node --check js/app.js
           node --check js/views/roadmap-view.js
           node --check js/views/mock-interview-view.js
+          node --check js/views/analytics-view.js
           node --check js/roadmap-120-engine.js
           node --check js/roadmap-engine.js
           node --check js/storage-engine.js

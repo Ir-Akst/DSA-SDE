@@ -9304,3 +9304,18 @@ kbd {
     align-items: stretch !important;
   }
 }
+
+/* Standalone top-level presentation for Roadmaps & Mock Interviews */
+#view-progress.standalone-subview > #purpose-banner-progress,
+#view-progress.standalone-subview > .view-subtabs-bar {
+  display: none !important;
+}
+
+#view-progress > .view-subtabs-bar .view-subtab-btn[data-subtab="mock"],
+#view-progress > .view-subtabs-bar .view-subtab-btn[data-subtab="roadmap"] {
+  display: none !important;
+}
+
+#view-progress.standalone-subview > .subview-section.active {
+  margin-top: 0;
+}

@@ -44,7 +44,9 @@ function verifyParity() {
     { selector: '.btn-primary', file: 'components.css' },
     { selector: '.dashboard-overview-grid', file: 'views.css' },
     { selector: '.mock-cockpit-bar', file: 'views.css' },
-    { selector: '.analytics-stat-card', file: 'views.css' }
+    { selector: '.analytics-stat-card', file: 'views.css' },
+    { selector: '.standalone-subview', file: 'views.css' },
+    { selector: '.header-roadmap-btn', file: 'layout.css' }
   ];
 
   for (const sample of sampleSelectors) {
