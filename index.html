@@ -1500,87 +1500,10 @@
             </div>
           </div>
 
-          <!-- Section B: Topic Navigation Pills Strip (16 Canonical Topics) -->
-          <div class="topic-pills-scroll-wrap" id="problem-topic-pills-wrap">
-            <div class="topic-pills-bar" id="problem-topic-pills" role="tablist" aria-label="Filter problems by topic">
-              <button type="button" class="topic-pill active" data-topic="all" role="tab" aria-selected="true">
-                <i class="fa-solid fa-border-all"></i>
-                <span>All Topics</span>
-                <span class="topic-count-pill" id="pill-count-all">479</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Arrays & Hashing" role="tab" aria-selected="false">
-                <span>Arrays &amp; Hashing</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Sliding Window & Two Pointers" role="tab"
-                aria-selected="false">
-                <span>Two Pointers &amp; Window</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Linked List" role="tab" aria-selected="false">
-                <span>Linked List</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Stack & Queue" role="tab" aria-selected="false">
-                <span>Stack &amp; Queue</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Binary Search" role="tab" aria-selected="false">
-                <span>Binary Search</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Binary Trees & BST" role="tab" aria-selected="false">
-                <span>Trees &amp; BST</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Graphs" role="tab" aria-selected="false">
-                <span>Graphs</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Greedy & Intervals" role="tab" aria-selected="false">
-                <span>Greedy &amp; Intervals</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Dynamic Programming" role="tab"
-                aria-selected="false">
-                <span>Dynamic Programming</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Recursion & Backtracking" role="tab"
-                aria-selected="false">
-                <span>Recursion &amp; Backtracking</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Heap / Priority Queue" role="tab"
-                aria-selected="false">
-                <span>Heap &amp; Priority Queue</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Sorting" role="tab" aria-selected="false">
-                <span>Sorting</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Strings" role="tab" aria-selected="false">
-                <span>Strings</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Bit Manipulation" role="tab" aria-selected="false">
-                <span>Bit Manipulation</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Tries" role="tab" aria-selected="false">
-                <span>Tries</span>
-              </button>
-              <button type="button" class="topic-pill" data-topic="Basics & Math" role="tab" aria-selected="false">
-                <span>Basics &amp; Math</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Segmented Sheet Tabs on Top (Preserved) -->
-          <div class="sheet-pills-bar" id="sheet-pills-container">
-            <button class="sheet-pill active" data-sheet-val="all"><i class="fa-solid fa-border-all"></i> All Curated
-              Sheets</button>
-            <button class="sheet-pill" data-sheet-val="Striver A2Z"><i class="fa-solid fa-rocket"></i> Striver's A2Z
-              DSA</button>
-            <button class="sheet-pill" data-sheet-val="NeetCode 150"><i class="fa-solid fa-bolt"></i> NeetCode
-              150</button>
-            <button class="sheet-pill" data-sheet-val="Striver SDE"><i class="fa-solid fa-briefcase"></i> Striver's SDE
-              Sheet</button>
-            <button class="sheet-pill" data-sheet-val="Blind 75"><i class="fa-solid fa-gem"></i> Blind 75</button>
-            <button class="sheet-pill" data-sheet-val="Custom"><i class="fa-solid fa-star"></i> Custom Added</button>
-          </div>
-
-          <!-- Filter Bar with Secondary Controls -->
+          <!-- Filter Bar with Controls -->
           <div class="filter-bar">
             <div class="filter-group" style="flex-wrap:wrap; gap:8px;">
-              <select class="filter-select" id="filter-sheet" style="display:none;">
+              <select class="filter-select" id="filter-sheet" aria-label="Filter by sheet">
                 <option value="all">All Curated Sheets</option>
                 <option value="Striver A2Z">Striver's A2Z Sheet</option>
                 <option value="NeetCode 150">NeetCode 150</option>

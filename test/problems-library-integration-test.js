@@ -53,17 +53,12 @@ test('1.2: Header search input and deduplicated count elements exist', () => {
 // --- 2. Topic Navigation ---
 console.log('\n[SECTION 2] Topic Navigation');
 
-test('2.1: Topic navigation pill strip contains canonical interview categories', () => {
-  assert.ok(html.includes('id="problem-topic-pills"'), 'Missing #problem-topic-pills');
-  assert.ok(html.includes('data-topic="Arrays & Hashing"'), 'Missing Arrays & Hashing topic pill');
-  assert.ok(html.includes('data-topic="Binary Trees & BST"'), 'Missing Binary Trees & BST topic pill');
-  assert.ok(html.includes('data-topic="Graphs"'), 'Missing Graphs topic pill');
-  assert.ok(html.includes('data-topic="Dynamic Programming"'), 'Missing Dynamic Programming topic pill');
-  assert.ok(html.includes('data-topic="Greedy & Intervals"'), 'Missing Greedy & Intervals topic pill');
-  assert.ok(html.includes('data-topic="Binary Search"'), 'Missing Binary Search topic pill');
-  assert.ok(html.includes('data-topic="Stack & Queue"'), 'Missing Stack & Queue topic pill');
-  assert.ok(html.includes('data-topic="Linked List"'), 'Missing Linked List topic pill');
-  assert.ok(html.includes('data-topic="Recursion & Backtracking"'), 'Missing Recursion & Backtracking topic pill');
+test('2.1: Topic and sheet filter dropdowns exist in the Problems filter bar', () => {
+  assert.ok(html.includes('id="filter-topic"'), 'Missing #filter-topic');
+  assert.ok(html.includes('id="filter-sheet"'), 'Missing #filter-sheet');
+  assert.ok(!html.includes('id="problem-topic-pills"'), 'Topic pill strip should be removed');
+  assert.ok(!html.includes('id="sheet-pills-container"'), 'Sheet pill strip should be removed');
+  assert.ok(html.includes('id="filter-sheet" aria-label="Filter by sheet"'), '#filter-sheet must be visible without display:none');
 });
 
 // --- 3. Filter & Sort Bar ---
