@@ -550,6 +550,82 @@ const server = http.createServer((req, res) => {
     }, str);
   }
 
+  if (pathname === '/api/local-backup') {
+    const remoteIp = String((req.socket && req.socket.remoteAddress) || '');
+    const isLoopback = remoteIp === '127.0.0.1' || remoteIp === '::1' || remoteIp === '::ffff:127.0.0.1' || remoteIp === '';
+    if (!isLoopback) {
+      return sendJson(403, { success: false, error: 'Forbidden: local disk backup is restricted to localhost' });
+    }
+    const dataDir = process.env.DATA_DIR || path.join(__dirname, 'data');
+    const backupFile = path.join(dataDir, 'local-workspace.json');
+    const prevFile = path.join(dataDir, 'local-workspace.prev.json');
+    const tmpFile = path.join(dataDir, 'local-workspace.json.tmp');
+    const countStates = (bundle) => {
+      const data = (bundle && bundle.data) || bundle || {};
+      const st = data.userStates || {};
+      return Object.values(st).filter(s => s && (s.lastReviewed || s.solved)).length;
+    };
+
+    if (req.method === 'GET') {
+      try {
+        if (!fs.existsSync(backupFile)) {
+          return sendJson(200, { success: true, exists: false, file: 'data/local-workspace.json' });
+        }
+        const parsed = JSON.parse(fs.readFileSync(backupFile, 'utf8'));
+        return sendJson(200, {
+          success: true,
+          exists: true,
+          updatedAt: parsed.updatedAt || null,
+          solvedCount: countStates(parsed.bundle || parsed),
+          bundle: parsed.bundle || parsed
+        });
+      } catch (e) {
+        return sendJson(500, { success: false, error: 'Failed to read local backup: ' + e.message });
+      }
+    }
+
+    if (req.method === 'POST') {
+      readJsonBody(req, (err, payload) => {
+        if (err) {
+          const code = err.statusCode === 413 ? 413 : 400;
+          return sendJson(code, { success: false, error: code === 413 ? 'Payload Too Large' : 'Invalid JSON payload' });
+        }
+        const bundle = (payload && payload.bundle) || payload;
+        if (!bundle || typeof bundle !== 'object') {
+          return sendJson(400, { success: false, error: 'Invalid backup bundle' });
+        }
+        try {
+          if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+          const force = Boolean(payload && payload.force) || parsedUrl.searchParams.get('force') === '1';
+          if (!force && fs.existsSync(backupFile)) {
+            try {
+              const existing = JSON.parse(fs.readFileSync(backupFile, 'utf8'));
+              const oldCount = countStates(existing.bundle || existing);
+              const newCount = countStates(bundle);
+              if (oldCount > 0 && newCount === 0) {
+                return sendJson(200, { success: true, skippedEmptyOverwrite: true, existingSolvedCount: oldCount });
+              }
+            } catch (_) { /* proceed with overwriting unreadable file */ }
+          }
+          const updatedAt = new Date().toISOString();
+          fs.writeFileSync(tmpFile, JSON.stringify({ updatedAt, bundle }, null, 2), 'utf8');
+          if (fs.existsSync(backupFile)) {
+            try { fs.copyFileSync(backupFile, prevFile); } catch (_) {}
+          }
+          fs.renameSync(tmpFile, backupFile);
+          return sendJson(200, { success: true, updatedAt, solvedCount: countStates(bundle), file: 'data/local-workspace.json' });
+        } catch (e) {
+          try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (_) {}
+          return sendJson(500, { success: false, error: 'Failed to save local backup: ' + e.message });
+        }
+      }, 5 * 1024 * 1024);
+      return;
+    }
+
+    sendResponse(res, 405, { 'Content-Type': 'application/json', 'Allow': 'GET, POST', 'Cache-Control': 'no-store' }, JSON.stringify({ success: false, error: 'Method Not Allowed' }));
+    return;
+  }
+
   if (pathname === '/api/ai-hint') {
     if (req.method !== 'POST') {
       sendResponse(res, 405, { 'Content-Type': 'application/json', 'Allow': 'POST', 'Cache-Control': 'no-store' }, JSON.stringify({ success: false, error: 'Method Not Allowed' }));

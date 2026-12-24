@@ -13,9 +13,12 @@ $shortcut.WorkingDirectory = $RepoRoot
 $shortcut.WindowStyle = 7
 $shortcut.Description = 'AlgoRecall - DSA & Spaced Repetition Desktop App'
 
+$customIcon = Join-Path $RepoRoot 'assets\algorecall.ico'
 $chromeExe = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 $edgeExe = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
-if (Test-Path $chromeExe) {
+if (Test-Path $customIcon) {
+  $shortcut.IconLocation = "$customIcon,0"
+} elseif (Test-Path $chromeExe) {
   $shortcut.IconLocation = "$chromeExe,0"
 } elseif (Test-Path $edgeExe) {
   $shortcut.IconLocation = "$edgeExe,0"

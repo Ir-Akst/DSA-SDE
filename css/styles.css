@@ -7597,57 +7597,6 @@ pre,
    ALGO RECALL 2.0 — PHASE 3: PROBLEMS LIBRARY INTEGRATION STYLES
    ========================================================================== */
 
-/* Topic Navigation Pills Bar */
-.topic-pills-scroll-wrap {
-  position: relative;
-  margin-bottom: 16px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-.topic-pills-bar {
-  display: flex;
-  gap: 8px;
-  padding: 4px 2px 10px 2px;
-  white-space: nowrap;
-}
-.topic-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 14px;
-  border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-color);
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: var(--transition-fast);
-  user-select: none;
-}
-.topic-pill:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  border-color: rgba(99, 102, 241, 0.4);
-}
-.topic-pill.active {
-  background: rgba(99, 102, 241, 0.2);
-  border-color: var(--primary);
-  color: #fff;
-  box-shadow: 0 0 12px rgba(99, 102, 241, 0.25);
-}
-.topic-pill .topic-count-pill {
-  font-size: 11px;
-  background: rgba(255, 255, 255, 0.08);
-  padding: 2px 7px;
-  border-radius: 10px;
-  color: var(--text-dim);
-}
-.topic-pill.active .topic-count-pill {
-  background: var(--primary);
-  color: #fff;
-}
-
 /* Platform Badges */
 .badge-platform-lc {
   background: rgba(245, 158, 11, 0.12);
@@ -12464,62 +12413,8 @@ select.filter-select:focus,
   font-weight: 400 !important;
 }
 
-/* Topic Navigation Pill Strip */
-.topic-pills-scroll-wrap::-webkit-scrollbar,
-.topic-pills-bar::-webkit-scrollbar,
-#problem-topic-pills::-webkit-scrollbar,
-#problem-topic-pills-wrap::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-  height: 0 !important;
-}
-
-.topic-pills-scroll-wrap,
-.topic-pills-bar,
-#problem-topic-pills,
-#problem-topic-pills-wrap {
-  display: flex !important;
-  gap: 8px !important;
-  overflow-x: auto !important;
-  padding-bottom: 6px !important;
-  margin-bottom: 14px !important;
-  -ms-overflow-style: none !important;
-  scrollbar-width: none !important;
-  border-bottom: none !important;
-}
-
-.topic-pill {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  background: #121723 !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  border-radius: 6px !important;
-  color: #94a3b8 !important;
-  padding: 6px 12px !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-  cursor: pointer !important;
-  white-space: nowrap !important;
-  transition: all 0.15s ease !important;
-}
-
-.topic-pill:hover {
-  background: #171e2e !important;
-  color: #ffffff !important;
-  border-color: rgba(255, 255, 255, 0.15) !important;
-}
-
-.topic-pill.active {
-  background: #7c5cfc !important;
-  color: #ffffff !important;
-  border-color: #7c5cfc !important;
-  font-weight: 600 !important;
-}
-
-/* Curated Sheet Pills Bar */
-.sheet-pills-bar,
-#sheet-pills-container {
+/* Curated Sheet Pills Bar (used by Patterns Handbook) */
+.sheet-pills-bar {
   display: flex !important;
   align-items: center !important;
   gap: 6px !important;
@@ -13375,4 +13270,155 @@ kbd {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* Subtle 7-day backup reminder dot on sidebar Backup button */
+#btn-export-data {
+  position: relative;
+}
+
+#btn-export-data.backup-reminder-due::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f59e0b;
+  box-shadow: 0 0 0 2px var(--bg-sidebar);
+}
+
+/* Mobile (<= 768px) top header & subtabs containment */
+@media (max-width: 768px) {
+  .top-header {
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    height: auto !important;
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+
+  .header-left-group {
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .header-search {
+    flex: 1 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .header-actions {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+  }
+
+  .view-subtabs-bar {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    flex-wrap: nowrap !important;
+    scrollbar-width: none !important;
+  }
+
+  .view-subtabs-bar::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  .view-subtab-btn {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    padding: 8px 12px !important;
+    font-size: 12px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  #header-solved-unsolved-pill,
+  #header-user-pill {
+    display: none !important;
+  }
+
+  .header-gamification-pill,
+  #header-gamification-pill {
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+  }
+}
+
+/* Mobile (<= 768px) containment for Revision, Settings, Mock & Problems */
+@media (max-width: 768px) {
+  #view-revision,
+  #view-revision .toolbar-left-group,
+  #view-revision .rev-dropdowns-wrap,
+  #view-revision .dash-problem-toolbar,
+  #view-revision .filter-pills-bar,
+  #view-revision .rev-filter-pills {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
+    box-sizing: border-box !important;
+  }
+
+  #view-revision .table-container,
+  #view-revision #revision-queue-list-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    box-sizing: border-box !important;
+  }
+
+  #view-revision .toolbar-search-box,
+  #view-revision .rev-dropdowns-wrap select,
+  #view-revision .dash-select-filter {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    flex: 1 1 140px !important;
+    width: auto !important;
+  }
+
+  #view-settings .settings-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  #view-settings .settings-card {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  #view-settings .settings-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  #view-settings .settings-row-control {
+    min-width: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  #view-mock .table-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+  }
+
+  #view-problems .problem-catalog-table {
+    min-width: 660px;
+  }
 }

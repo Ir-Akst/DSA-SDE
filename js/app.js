@@ -298,6 +298,15 @@
     loadData();
     if (window.RoadmapEngine) {
       RoadmapEngine.initProgress();
+      if (isLocalDesktopHost() && typeof RoadmapEngine.saveProgress === 'function' && !RoadmapEngine._localDiskSaveHooked) {
+        const origSaveProgress = RoadmapEngine.saveProgress.bind(RoadmapEngine);
+        RoadmapEngine.saveProgress = function (...args) {
+          const out = origSaveProgress(...args);
+          scheduleLocalDiskSave();
+          return out;
+        };
+        RoadmapEngine._localDiskSaveHooked = true;
+      }
       if (typeof RoadmapEngine.rolloverMissedDays === 'function') {
         RoadmapEngine.rolloverMissedDays(allProblems, userStates);
       }
@@ -325,6 +334,8 @@
       updateSidebarBadges();
     }
     checkUrlHashSync();
+    updateBackupReminderUI();
+    syncLocalDiskBackupOnBoot();
     initAuth();
   }
 
@@ -451,6 +462,78 @@
     } else {
       localStorage.setItem(STORAGE_KEYS.PROBLEMS, JSON.stringify(allProblems));
     }
+    scheduleLocalDiskSave();
+  }
+
+  // --- AUTOMATIC LOCAL PC DISK PERSISTENCE (localhost Desktop mode) ---
+  let _localDiskSaveTimer = null;
+  let _localDiskRestoreChecked = false;
+  const isLocalDesktopHost = () => {
+    try {
+      const h = (typeof window !== 'undefined' && window.location && window.location.hostname) || '';
+      return h === 'localhost' || h === '127.0.0.1';
+    } catch (_) { return false; }
+  };
+
+  function getSolvedStatesCount(statesObj) {
+    return Object.values(statesObj || {}).filter(s => s && (s.lastReviewed || s.solved)).length;
+  }
+
+  function flushLocalDiskSave(useBeacon = false) {
+    if (!isLocalDesktopHost() || !window.StorageEngine) return;
+    if (_localDiskSaveTimer) {
+      clearTimeout(_localDiskSaveTimer);
+      _localDiskSaveTimer = null;
+    }
+    try {
+      const bodyStr = JSON.stringify({ bundle: StorageEngine.createExportBundle() });
+      if (useBeacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+        navigator.sendBeacon('/api/local-backup', new Blob([bodyStr], { type: 'application/json' }));
+        return;
+      }
+      fetch('/api/local-backup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: bodyStr,
+        keepalive: true
+      }).then(r => r.ok ? r.json() : null).then(res => {
+        if (res && res.success && !res.skippedEmptyOverwrite && res.updatedAt) {
+          try { localStorage.setItem(BACKUP_REMINDER_KEY, res.updatedAt); } catch (_) {}
+          updateBackupReminderUI();
+        }
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
+  function scheduleLocalDiskSave() {
+    if (!isLocalDesktopHost()) return;
+    if (_localDiskSaveTimer) clearTimeout(_localDiskSaveTimer);
+    _localDiskSaveTimer = setTimeout(() => flushLocalDiskSave(false), 1200);
+  }
+
+  async function syncLocalDiskBackupOnBoot() {
+    if (_localDiskRestoreChecked || !isLocalDesktopHost() || !window.StorageEngine) return;
+    _localDiskRestoreChecked = true;
+    try {
+      const res = await fetch('/api/local-backup', { cache: 'no-store' });
+      if (!res.ok) return;
+      const info = await res.json();
+      const localSolved = getSolvedStatesCount(userStates);
+      if (info && info.exists && info.bundle && localSolved === 0 && (info.solvedCount || 0) > 0) {
+        const applied = StorageEngine.applyImportBundle(info.bundle, 'merge');
+        if (applied && applied.success) {
+          loadData();
+          if (window.RoadmapEngine) RoadmapEngine.initProgress();
+          populateTopicDropdown();
+          updateGamificationHeader();
+          renderAll();
+          updateBackupReminderUI();
+          showPlanConfirmation('Restored your saved progress from local PC disk (data/local-workspace.json).');
+        }
+      } else if (localSolved > 0) {
+        flushLocalDiskSave(false);
+      }
+    } catch (_) { /* static server or offline without backend API */ }
   }
 
   let _cloudSyncDebounceTimer = null;
@@ -500,11 +583,13 @@
   if (typeof window !== 'undefined') {
     window.addEventListener('pagehide', () => {
       if (_cloudSyncDebounceTimer) flushBackgroundSync();
+      if (_localDiskSaveTimer) flushLocalDiskSave(true);
     });
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden' && _cloudSyncDebounceTimer) {
-          flushBackgroundSync();
+        if (document.visibilityState === 'hidden') {
+          if (_cloudSyncDebounceTimer) flushBackgroundSync();
+          if (_localDiskSaveTimer) flushLocalDiskSave(true);
         }
       });
     }
@@ -517,6 +602,7 @@
       localStorage.setItem(STORAGE_KEYS.USER_STATES, JSON.stringify(userStates));
     }
     scheduleBackgroundSync();
+    scheduleLocalDiskSave();
   }
 
   function saveTestHistory() {
@@ -525,6 +611,7 @@
     } else {
       localStorage.setItem(STORAGE_KEYS.TEST_HISTORY, JSON.stringify(monthlyTestHistory));
     }
+    scheduleLocalDiskSave();
   }
 
   // --- TOPIC & FILTER DROPDOWNS POPULATOR ---
@@ -4492,7 +4579,6 @@
   let problemsCurrentPage = 1;
   let problemsPerPage = 50;
   let problemsBookmarkFilterActive = false;
-  let activeProblemTopicPill = 'all';
 
   function getProblemPlatform(p) {
     if (!p || !p.url) return { name: 'Unavailable', badgeClass: 'badge-unavailable', icon: 'fa-link-slash', available: false };
@@ -4530,19 +4616,9 @@
 
     const sheetSelect = document.getElementById('filter-sheet');
     if (sheetSelect) sheetSelect.value = 'all';
-    document.querySelectorAll('#sheet-pills-container .sheet-pill').forEach(p => {
-      if (p.getAttribute('data-sheet-val') === 'all') p.classList.add('active');
-      else p.classList.remove('active');
-    });
 
     const topicSelect = document.getElementById('filter-topic');
     if (topicSelect) topicSelect.value = 'all';
-
-    activeProblemTopicPill = 'all';
-    document.querySelectorAll('#problem-topic-pills .topic-pill').forEach(p => {
-      if (p.getAttribute('data-topic') === 'all') p.classList.add('active');
-      else p.classList.remove('active');
-    });
 
     const subtopicSelect = document.getElementById('filter-subtopic');
     if (subtopicSelect) subtopicSelect.value = 'all';
@@ -4582,7 +4658,7 @@
 
     const sheetFilter = document.getElementById('filter-sheet')?.value || 'all';
     const compFilter = document.getElementById('filter-company')?.value || 'all';
-    const topicFilter = activeProblemTopicPill !== 'all' ? activeProblemTopicPill : (document.getElementById('filter-topic')?.value || 'all');
+    const topicFilter = document.getElementById('filter-topic')?.value || 'all';
     const subtopicFilter = document.getElementById('filter-subtopic')?.value || 'all';
     const diffFilter = document.getElementById('filter-difficulty')?.value || 'all';
     const platformFilter = document.getElementById('filter-platform')?.value || 'all';
@@ -4971,30 +5047,7 @@
     if (problemsControlsWired) return;
     problemsControlsWired = true;
 
-    // 1. Topic navigation pills
-    document.querySelectorAll('#problem-topic-pills .topic-pill').forEach(pill => {
-      pill.addEventListener('click', () => {
-        document.querySelectorAll('#problem-topic-pills .topic-pill').forEach(p => {
-          p.classList.remove('active');
-          p.setAttribute('aria-selected', 'false');
-        });
-        pill.classList.add('active');
-        pill.setAttribute('aria-selected', 'true');
-        activeProblemTopicPill = pill.getAttribute('data-topic') || 'all';
-
-        // Synchronize filter-topic dropdown
-        const topicSelect = document.getElementById('filter-topic');
-        if (topicSelect) {
-          topicSelect.value = activeProblemTopicPill;
-          populateSubtopicsDropdown(activeProblemTopicPill);
-        }
-
-        problemsCurrentPage = 1;
-        renderProblemsTable();
-      });
-    });
-
-    // 2. Quick search input in problem library header
+    // 1. Quick search input in problem library header
     const problemSearchInput = document.getElementById('problem-search-input');
     const clearProblemSearchBtn = document.getElementById('btn-clear-problem-search');
 
@@ -5091,13 +5144,8 @@
           if (s1) s1.value = '';
           if (s2) s2.value = '';
         } else if (type === 'topic') {
-          activeProblemTopicPill = 'all';
           const ts = document.getElementById('filter-topic');
           if (ts) ts.value = 'all';
-          document.querySelectorAll('#problem-topic-pills .topic-pill').forEach(p => {
-            if (p.getAttribute('data-topic') === 'all') p.classList.add('active');
-            else p.classList.remove('active');
-          });
         } else if (type === 'subtopic') {
           const ss = document.getElementById('filter-subtopic');
           if (ss) ss.value = 'all';
@@ -7078,109 +7126,8 @@
         .replace(/'/g, '&#039;');
     };
 
-  // --- VIEW 8: PATTERNS HANDBOOK CONTROLLER ---
-  let activePatternCategory = 'all';
-
-  function renderPatternsHandbook() {
-    const container = document.getElementById('patterns-cards-container');
-    if (!container || !window.DSA_PATTERNS) return;
-
-    const searchVal = document.getElementById('pattern-search-input')?.value.toLowerCase().trim() || '';
-
-    const filtered = DSA_PATTERNS.filter(p => {
-      if (activePatternCategory !== 'all' && p.category !== activePatternCategory) {
-        return false;
-      }
-      if (searchVal) {
-        const titleMatch = p.title.toLowerCase().includes(searchVal);
-        const catMatch = p.category.toLowerCase().includes(searchVal);
-        const summaryMatch = (p.summary || '').toLowerCase().includes(searchVal);
-        const triggersMatch = (p.whenToUse || []).some(t => t.toLowerCase().includes(searchVal));
-        const probsMatch = (p.canonicalProblems || []).some(prob => prob.toLowerCase().includes(searchVal));
-        if (!titleMatch && !catMatch && !summaryMatch && !triggersMatch && !probsMatch) return false;
-      }
-      return true;
-    });
-
-    if (filtered.length === 0) {
-      container.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align:center; padding:40px; color:var(--text-dim); background:var(--bg-card); border-radius:var(--radius-lg); border:1px solid var(--border-color);">
-          <i class="fa-solid fa-magnifying-glass" style="font-size:32px; color:var(--text-muted); margin-bottom:12px;"></i>
-          <h3 style="font-size:16px; color:var(--text-main); margin-bottom:6px;">No Patterns Found</h3>
-          <p style="font-size:13px; color:var(--text-muted);">Try a different search keyword or category tab above.</p>
-        </div>
-      `;
-      return;
-    }
-
-    container.innerHTML = filtered.map(p => {
-      const iconColor = p.color || 'var(--primary)';
-      return `
-        <div class="pattern-card" id="pattern-${p.id}">
-          <div class="pattern-card-header">
-            <div class="pattern-title-wrap">
-              <div class="pattern-icon-box" style="background:${iconColor}20; color:${iconColor}; border:1px solid ${iconColor}40;">
-                <i class="fa-solid ${p.icon || 'fa-code-branch'}"></i>
-              </div>
-              <div>
-                <h3 class="pattern-name">${p.title}</h3>
-                <span class="pattern-category-tag">${p.category}</span>
-              </div>
-            </div>
-            <div class="pattern-complexities">
-              <span class="pattern-complexity-pill" title="Time Complexity"><i class="fa-solid fa-clock" style="color:${iconColor}; margin-right:4px;"></i>${p.timeComplexity}</span>
-              <span class="pattern-complexity-pill" title="Space Complexity"><i class="fa-solid fa-memory" style="color:#94a3b8; margin-right:4px;"></i>${p.spaceComplexity}</span>
-            </div>
-          </div>
-
-          <p style="font-size:13px; color:var(--text-muted); line-height:1.5; margin:0;">
-            ${p.summary}
-          </p>
-
-          <div>
-            <div class="pattern-section-label">
-              <i class="fa-solid fa-bullseye" style="color:${iconColor};"></i> When to Use & Decision Triggers
-            </div>
-            <ul class="pattern-triggers-list">
-              ${p.whenToUse.map(t => `<li>${t}</li>`).join('')}
-            </ul>
-          </div>
-
-          <div class="pattern-code-box">
-            <div class="pattern-code-header">
-              <span><i class="fa-solid fa-code" style="color:var(--accent-cyan); margin-right:6px;"></i> Boilerplate Template</span>
-              <button class="pattern-copy-btn" data-pattern-id="${p.id}" title="Copy code snippet to clipboard">
-                <i class="fa-solid fa-copy"></i> Copy
-              </button>
-            </div>
-            <pre class="pattern-code-content"><code>${escapeHtml(p.templateCode)}</code></pre>
-          </div>
-
-          ${p.edgeCases && p.edgeCases.length ? `
-            <div class="pattern-edge-cases">
-              <div style="font-size:11.5px; font-weight:700; color:#fbbf24; display:flex; align-items:center; gap:6px; margin-bottom:4px;">
-                <i class="fa-solid fa-triangle-exclamation"></i> Key Invariants & Edge Cases
-              </div>
-              <p>${p.edgeCases.join(' • ')}</p>
-            </div>
-          ` : ''}
-
-          <div>
-            <div class="pattern-section-label" style="font-size:11px;">
-              <i class="fa-solid fa-star" style="color:#eab308;"></i> Canonical Practice Problems
-            </div>
-            <div class="pattern-canonical-chips">
-              ${p.canonicalProblems.map(probTitle => `
-                <button class="pattern-problem-chip btn-jump-problem-search" data-query="${probTitle}">
-                  <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:9px;"></i> ${probTitle}
-                </button>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-    }).join('');
-  }
+  // --- VIEW 8: PATTERNS HANDBOOK MODULE DELEGATE (js/views/patterns-view.js) ---
+  function renderPatternsHandbook() { return window.PatternsView?.render?.(); }
 
   function startWeekendExam(topic) {
     let topicProblems = allProblems.filter(p => p.topic.toLowerCase().includes((topic || '').toLowerCase()));
@@ -8511,6 +8458,26 @@
   function showMockReport(report) { return window.MockInterviewView?.showReport?.(report); }
 
   // --- UNIFIED BACKUP & RESTORE ---
+  const BACKUP_REMINDER_KEY = 'algorecall_last_backup_at_v1';
+
+  function updateBackupReminderUI() {
+    const btn = document.getElementById('btn-export-data');
+    if (!btn) return;
+    const solvedCount = Object.values(userStates || {}).filter(s => s && (s.lastReviewed || s.solved)).length;
+    if (solvedCount === 0) {
+      btn.classList.remove('backup-reminder-due');
+      return;
+    }
+    const lastIso = (typeof localStorage !== 'undefined') ? localStorage.getItem(BACKUP_REMINDER_KEY) : null;
+    const lastMs = lastIso ? new Date(lastIso).getTime() : 0;
+    const daysSince = lastMs ? Math.floor((Date.now() - lastMs) / 86400000) : Infinity;
+    const isDue = daysSince >= 7;
+    btn.classList.toggle('backup-reminder-due', isDue);
+    btn.title = isDue
+      ? (lastMs ? `Backup recommended — last backup ${daysSince} days ago` : 'Backup recommended — no JSON backup saved yet')
+      : `Export Backup JSON (last backup ${daysSince === 0 ? 'today' : daysSince + 'd ago'})`;
+  }
+
   function exportDataJSON() {
     if (window.StorageEngine) {
       const bundle = StorageEngine.createExportBundle();
@@ -8523,6 +8490,8 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      try { localStorage.setItem(BACKUP_REMINDER_KEY, new Date().toISOString()); } catch (_) {}
+      updateBackupReminderUI();
     }
   }
 
@@ -8726,7 +8695,7 @@
       pill.addEventListener('click', () => {
         document.querySelectorAll('#pattern-category-pills .sheet-pill').forEach(p => p.classList.remove('active'));
         pill.classList.add('active');
-        activePatternCategory = pill.getAttribute('data-cat') || 'all';
+        if (window.PatternsView) window.PatternsView.setCategory(pill.getAttribute('data-cat') || 'all');
         renderPatternsHandbook();
       });
     });
