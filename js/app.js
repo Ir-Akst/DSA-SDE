@@ -5982,6 +5982,14 @@
       });
     }
 
+    // Check "Top 5 today" anti-burnout cap
+    const totalBeforeTop5Cap = list.length;
+    const chkTop5 = document.getElementById('chk-revision-top5');
+    const top5Active = Boolean(chkTop5 && chkTop5.checked);
+    if (top5Active && list.length > 5) {
+      list = list.slice(0, 5);
+    }
+
     const container = document.getElementById('revision-queue-list-container');
     const matchCountEl = document.getElementById('rev-match-count');
 
@@ -6011,7 +6019,11 @@
       return;
     }
 
-    if (matchCountEl) matchCountEl.textContent = 'Showing ' + list.length + ' of ' + allProblems.length + ' problems';
+    if (matchCountEl) {
+      matchCountEl.textContent = (top5Active && totalBeforeTop5Cap > list.length)
+        ? `Showing Top ${list.length} of ${totalBeforeTop5Cap} due (Focus mode)`
+        : 'Showing ' + list.length + ' of ' + allProblems.length + ' problems';
+    }
 
     let htmlOutput = '';
     const shouldGroup = !currentRevisionSearch && (currentRevisionFilter === 'due' || currentRevisionFilter === 'all');
@@ -6796,34 +6808,75 @@
         : '<span style="color:var(--text-dim); font-size:12px;">General DSA</span>';
     }
 
-    // Similar-Problem Progression
+    // Similar-Problem Progression + up to 3 unseen same-pattern unsolved chips
     const progContainer = document.getElementById('detail-modal-progression-container');
     const progList = document.getElementById('detail-modal-progression-list');
-    if (progContainer && progList && window.RecommendationEngine) {
-      const progression = RecommendationEngine.getSimilarProblemProgression(p, allProblems, userStates);
-      if (progression && progression.steps && progression.steps.length > 0) {
-        progContainer.style.display = 'block';
-        progList.innerHTML = progression.steps.map(step => {
-          const sProb = step.problem;
-          const sState = userStates[sProb.id];
-          const sSolved = sState && sState.lastReviewed;
-          const sConf = SRSEngine.getConfidence(sState);
-          return `
-            <div class="progression-step-card ${step.isReattempt ? 'reattempt' : ''}">
-              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                <span class="badge ${step.isReattempt ? 'badge-hard' : 'badge-srs-upcoming'}" style="font-size:10px;">${step.label}</span>
-                <a href="${sProb.url || '#'}" target="_blank" style="color:var(--text-main); font-weight:600; text-decoration:none; font-size:12.5px;">${sProb.title}</a>
-                <span class="badge badge-${sProb.difficulty.toLowerCase()}" style="font-size:10px;">${sProb.difficulty}</span>
+    const relatedWrap = document.getElementById('detail-modal-related-unsolved');
+    const relatedList = document.getElementById('detail-modal-related-unsolved-list');
+    if (progContainer && progList) {
+      const shownIds = new Set([p.id]);
+      let hasProgression = false;
+      if (window.RecommendationEngine) {
+        const progression = RecommendationEngine.getSimilarProblemProgression(p, allProblems, userStates);
+        if (progression && progression.steps && progression.steps.length > 0) {
+          hasProgression = true;
+          progression.steps.forEach(s => { if (s?.problem?.id) shownIds.add(s.problem.id); });
+          progList.innerHTML = progression.steps.map(step => {
+            const sProb = step.problem;
+            const sState = userStates[sProb.id];
+            const sSolved = sState && sState.lastReviewed;
+            const sConf = SRSEngine.getConfidence(sState);
+            return `
+              <div class="progression-step-card ${step.isReattempt ? 'reattempt' : ''}">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="badge ${step.isReattempt ? 'badge-hard' : 'badge-srs-upcoming'}" style="font-size:10px;">${step.label}</span>
+                  <a href="${sProb.url || '#'}" target="_blank" style="color:var(--text-main); font-weight:600; text-decoration:none; font-size:12.5px;">${sProb.title}</a>
+                  <span class="badge badge-${sProb.difficulty.toLowerCase()}" style="font-size:10px;">${sProb.difficulty}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  ${sConf ? `<span class="conf-badge conf-${sConf}" style="font-size:10px;">⭐ ${sConf}/5</span>` : (sSolved ? `<span class="badge badge-easy" style="font-size:10px;">Solved</span>` : `<span class="badge badge-srs-unsolved" style="font-size:10px;">Next</span>`)}
+                </div>
               </div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                ${sConf ? `<span class="conf-badge conf-${sConf}" style="font-size:10px;">⭐ ${sConf}/5</span>` : (sSolved ? `<span class="badge badge-easy" style="font-size:10px;">Solved</span>` : `<span class="badge badge-srs-unsolved" style="font-size:10px;">Next</span>`)}
-              </div>
-            </div>
-          `;
-        }).join('');
-      } else {
-        progContainer.style.display = 'none';
+            `;
+          }).join('');
+        } else {
+          progList.innerHTML = '';
+        }
       }
+
+      const normPat = String(p.pattern || '').trim().toLowerCase();
+      const normTopic = String(p.topic || '').trim().toLowerCase();
+      const isUnsolved = (item) => {
+        const st = userStates[item.id];
+        return !st || (!st.lastReviewed && !st.solved);
+      };
+      const patternMatches = normPat
+        ? allProblems.filter(item => item && !shownIds.has(item.id) && isUnsolved(item) && String(item.pattern || '').trim().toLowerCase() === normPat)
+        : [];
+      const topicFallback = (patternMatches.length < 3 && normTopic)
+        ? allProblems.filter(item => item && !shownIds.has(item.id) && isUnsolved(item) && !patternMatches.includes(item) && String(item.topic || '').trim().toLowerCase() === normTopic)
+        : [];
+      const relatedUnsolved = [...patternMatches, ...topicFallback].slice(0, 3);
+
+      if (relatedWrap && relatedList) {
+        if (relatedUnsolved.length > 0) {
+          relatedWrap.style.display = 'block';
+          relatedList.innerHTML = relatedUnsolved.map(item => `
+            <a href="${item.url || '#'}" target="_blank" rel="noopener noreferrer"
+              class="btn btn-secondary btn-xs"
+              style="display:inline-flex; align-items:center; gap:6px; text-decoration:none;"
+              title="${escapeHtml(item.pattern || item.topic || 'Related')} — open unsolved problem">
+              <span>${escapeHtml(item.title)}</span>
+              <span class="badge badge-${String(item.difficulty || 'medium').toLowerCase()}" style="font-size:9.5px; padding:1px 5px;">${escapeHtml(item.difficulty || '')}</span>
+            </a>
+          `).join('');
+        } else {
+          relatedWrap.style.display = 'none';
+          relatedList.innerHTML = '';
+        }
+      }
+
+      progContainer.style.display = (hasProgression || relatedUnsolved.length > 0) ? 'block' : 'none';
     }
 
     // Review History List
@@ -9122,6 +9175,11 @@
         if (sortSel) sortSel.value = 'urgency';
         const chkDue = document.getElementById('chk-revision-due-today-only');
         if (chkDue) chkDue.checked = false;
+        const chkTop5Reset = document.getElementById('chk-revision-top5');
+        if (chkTop5Reset) {
+          chkTop5Reset.checked = false;
+          try { localStorage.removeItem('algorecall_rev_focus_top5_v1'); } catch (_) {}
+        }
         renderRevisionQueue();
         return;
       }
@@ -9246,6 +9304,18 @@
     const chkRevDueToday = document.getElementById('chk-revision-due-today-only');
     if (chkRevDueToday) {
       chkRevDueToday.addEventListener('change', () => {
+        renderRevisionQueue();
+      });
+    }
+
+    const chkRevTop5 = document.getElementById('chk-revision-top5');
+    if (chkRevTop5) {
+      try { chkRevTop5.checked = localStorage.getItem('algorecall_rev_focus_top5_v1') === '1'; } catch (_) {}
+      chkRevTop5.addEventListener('change', () => {
+        try {
+          if (chkRevTop5.checked) localStorage.setItem('algorecall_rev_focus_top5_v1', '1');
+          else localStorage.removeItem('algorecall_rev_focus_top5_v1');
+        } catch (_) {}
         renderRevisionQueue();
       });
     }
