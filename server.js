@@ -993,10 +993,11 @@ server.SECURITY_HEADERS = SECURITY_HEADERS;
 server.sendResponse = sendResponse;
 
 if (require.main === module) {
-  server.listen(PORT, '0.0.0.0', () => {
+  const BIND_HOST = process.env.HOST || '127.0.0.1';
+  server.listen(PORT, BIND_HOST, () => {
     console.log(`\n=================================================`);
     console.log(`🚀 AlgoRecall 2.0 is running!`);
-    console.log(`👉 Bound to 0.0.0.0:${PORT} (Access at http://localhost:${PORT})`);
+    console.log(`👉 Bound to ${BIND_HOST}:${PORT} (Access at http://localhost:${PORT})`);
     console.log(`=================================================\n`);
   });
 }

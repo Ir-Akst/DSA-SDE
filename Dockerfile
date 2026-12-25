@@ -7,6 +7,7 @@ WORKDIR /app
 
 # Enforce production environment
 ENV NODE_ENV=production
+ENV HOST=0.0.0.0
 ENV PORT=3000
 ENV MAX_USERS=5
 ENV DATA_DIR=/app/data

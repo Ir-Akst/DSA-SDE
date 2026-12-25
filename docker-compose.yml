@@ -15,6 +15,7 @@ services:
       - "3000:3000"
     environment:
       - NODE_ENV=production
+      - HOST=0.0.0.0
       - APP_ENV=${APP_ENV:-production}
       - PORT=3000
       - MAX_USERS=5

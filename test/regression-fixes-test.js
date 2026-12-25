@@ -416,6 +416,47 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     assert.ok(catalog.some(c => c.id === 'dual_stream_120'), 'dual_stream_120 must remain preserved');
   });
 
+  test('12. StorageEngine merge preserves newer same-count revision timestamp and history', () => {
+    memStore.clear();
+    StorageEngine.saveUserStates({
+      'two-sum': {
+        solved: true,
+        stage: 1,
+        lastReviewed: '2026-12-20T10:00:00Z',
+        nextReviewDate: '2026-12-25',
+        lastRating: 'medium',
+        history: [{ date: '2026-12-20T10:00:00Z', rating: 'medium' }]
+      }
+    });
+    const mergeRes = StorageEngine.applyImportBundle({
+      app: 'AlgoRecall',
+      version: StorageEngine.SCHEMA_VERSION,
+      compactCatalog: true,
+      data: {
+        problems: [],
+        userStates: {
+          'two-sum': {
+            solved: true,
+            stage: 2,
+            lastReviewed: '2026-12-24T15:00:00Z',
+            nextReviewDate: '2027-01-05',
+            lastRating: 'simple',
+            history: [
+              { date: '2026-12-20T10:00:00Z', rating: 'medium' },
+              { date: '2026-12-24T15:00:00Z', rating: 'simple' }
+            ]
+          }
+        }
+      }
+    }, 'merge');
+    assert.strictEqual(mergeRes.success, true);
+    const merged = StorageEngine.getUserStates()['two-sum'];
+    assert.strictEqual(merged.stage, 2);
+    assert.strictEqual(merged.lastReviewed, '2026-12-24T15:00:00Z');
+    assert.strictEqual(merged.nextReviewDate, '2027-01-05');
+    assert.strictEqual(merged.history.length, 2);
+  });
+
   try {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   } catch (_) {}
