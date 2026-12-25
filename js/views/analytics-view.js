@@ -89,7 +89,7 @@
       if (roadmapPctEl) roadmapPctEl.textContent = `${ov.roadmapCompletionPercent !== undefined ? ov.roadmapCompletionPercent : 0}%`;
       if (roadmapCompletedEl) roadmapCompletedEl.textContent = ov.completedRoadmapAssignments !== undefined ? ov.completedRoadmapAssignments : 0;
       if (roadmapTotalEl) roadmapTotalEl.textContent = ov.totalRoadmapAssignments !== undefined ? ov.totalRoadmapAssignments : 0;
-      if (roadmapNameEl) roadmapNameEl.textContent = ov.activeRoadmapTitle || '120-Day Dual-Stream Roadmap';
+      if (roadmapNameEl) roadmapNameEl.textContent = ov.activeRoadmapTitle || 'Active Roadmap';
 
       if (currentStreakEl) currentStreakEl.textContent = ov.currentStreak !== undefined ? ov.currentStreak : (adh.currentStreak || 0);
 

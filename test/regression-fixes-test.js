@@ -624,6 +624,38 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     assert.strictEqual(rm.customRoadmaps.custom_2.days[0].notes, 'Incoming only');
   });
 
+  test('16. refreshTodayDualStreams removes solved problem and pulls next unsolved from active roadmap without duplicates', () => {
+    memStore.clear();
+    const RoadmapEngine = require('../js/roadmap-engine');
+    const DEFAULT_DSA_SHEETS = require('../js/data/default-sheets');
+    global.DEFAULT_DSA_SHEETS = DEFAULT_DSA_SHEETS;
+    RoadmapEngine.initProgress();
+
+    // Activate 90-Day Core Roadmap (NeetCode 150)
+    RoadmapEngine.setActiveRoadmap('core_90_neetcode', {});
+    const dsBefore = JSON.stringify(RoadmapEngine.get120DayRoadmap({}).days[0].streams.current_learning.problemIds);
+    const beforePlan = RoadmapEngine.getTodayAuthoritativePlan(DEFAULT_DSA_SHEETS, {});
+    const day1Ids = [...beforePlan.streamA.problemIds];
+    const solvedId = day1Ids[0];
+    const c90Before = RoadmapEngine.getCore90Roadmap(DEFAULT_DSA_SHEETS, {});
+    const nextDayFirstId = c90Before.days[1].streams.current_learning.problemIds[0];
+    const states = { [solvedId]: { solved: true, lastReviewed: '2026-12-25T12:00:00Z', lastRating: 'simple' } };
+
+    const res = RoadmapEngine.refreshTodayDualStreams(DEFAULT_DSA_SHEETS, states);
+    assert.strictEqual(res.success, true);
+    assert.strictEqual(res.removedStreamA, 1);
+    assert.strictEqual(res.addedStreamA, 1);
+
+    const afterPlan = RoadmapEngine.getTodayAuthoritativePlan(DEFAULT_DSA_SHEETS, states);
+    assert.strictEqual(afterPlan.streamA.problemIds.includes(solvedId), false, 'Solved problem must be removed from active roadmap Day 1');
+    assert.strictEqual(afterPlan.streamA.problemIds.includes(nextDayFirstId), true, 'Next unsolved problem from Day 2 of active roadmap must move forward');
+
+    const c90After = RoadmapEngine.getCore90Roadmap(DEFAULT_DSA_SHEETS, states);
+    assert.strictEqual(c90After.days[1].streams.current_learning.problemIds.includes(nextDayFirstId), false, 'Pulled problem must not remain duplicated on Day 2');
+    assert.ok((c90After.problemListCompletedIds || []).includes(solvedId), 'Removed solved problem must be recorded in Completed list');
+    assert.strictEqual(JSON.stringify(RoadmapEngine.get120DayRoadmap({}).days[0].streams.current_learning.problemIds), dsBefore, 'Must not modify inactive dual_stream_120');
+  });
+
   try {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   } catch (_) {}

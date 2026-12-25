@@ -3420,13 +3420,18 @@
       if (!this.progress) this.initProgress();
       userStates = userStates || {};
       const todayPlan = this.getTodayAuthoritativePlan(allProblems, userStates, options);
-      const roadmap = this.get120DayRoadmap(userStates);
+      const activeId = this.getActiveRoadmapId ? this.getActiveRoadmapId() : (this.progress?.activeTrack || 'dual_stream_120');
+      const r120 = getRoadmap120();
+      const roadmap = (r120 && typeof r120.getActiveRoadmapObj === 'function')
+        ? r120.getActiveRoadmapObj(this.progress, userStates, { trackId: activeId })
+        : (this.getRoadmap ? this.getRoadmap(activeId, userStates) : this.get120DayRoadmap(userStates));
       if (!todayPlan || !roadmap || !Array.isArray(roadmap.days) || roadmap.days.length === 0) {
         return { success: false, message: 'Active daily roadmap plan not found.' };
       }
 
       const dayNum = todayPlan.dayNumber || 1;
-      const activeDay = roadmap.days.find(d => (d.sequenceIndex || d.dayNumber) === dayNum) || roadmap.days[0];
+      const activeDayIdx = roadmap.days.findIndex(d => (d.sequenceIndex || d.dayNumber) === dayNum);
+      const activeDay = activeDayIdx !== -1 ? roadmap.days[activeDayIdx] : roadmap.days[0];
       if (!activeDay) {
         return { success: false, message: 'Active roadmap day not found.' };
       }
@@ -3463,19 +3468,62 @@
         };
       }
 
+      const laterSet = new Set(Array.isArray(roadmap.laterProblemIds) ? roadmap.laterProblemIds : []);
       const usedIds = new Set([
         ...streamAIds,
         ...streamBIds,
         ...((todayPlan.streamC?.dueProblems || []).map(p => p && p.id).filter(Boolean))
       ]);
 
+      // Pull replacements FIRST from upcoming pending days of the active roadmap (no duplicates left behind)
+      const pullFromActiveRoadmap = (streamName, neededCount) => {
+        if (neededCount <= 0) return [];
+        const pulled = [];
+        const startIdx = activeDayIdx !== -1 ? activeDayIdx + 1 : 1;
+        for (let i = startIdx; i < roadmap.days.length && pulled.length < neededCount; i++) {
+          const futDay = roadmap.days[i];
+          if (!futDay || futDay.dayType === 'buffer' || futDay.isBufferDay || futDay.isCompleted || futDay._isCompleted) continue;
+          const futTask = (futDay.tasks || []).find(t => t.stream === streamName);
+          if (!futTask || futTask.status === 'skipped' || !Array.isArray(futTask.problemIds) || futTask.problemIds.length === 0) continue;
+          const remaining = [];
+          for (const pid of futTask.problemIds) {
+            if (pulled.length < neededCount && pid && !usedIds.has(pid) && !isSolved(pid) && !laterSet.has(pid)) {
+              pulled.push(pid);
+              usedIds.add(pid);
+            } else {
+              remaining.push(pid);
+            }
+          }
+          if (remaining.length !== futTask.problemIds.length) {
+            futTask.problemIds = remaining;
+            futTask.targetCount = remaining.length;
+            if (remaining.length === 0) {
+              futTask.status = 'completed';
+              futTask._repackedEmpty = true;
+              if (streamName === 'current_learning') {
+                const otherPending = (futDay.tasks || []).some(t => t.stream !== 'current_learning' && (t.problemIds || []).length > 0 && t.status !== 'completed' && t.status !== 'skipped');
+                if (!otherPending) {
+                  futDay._repackedEmpty = true;
+                  futDay._isCompleted = true;
+                }
+              }
+            }
+          }
+        }
+        return pulled;
+      };
+
       const diffRank = { Easy: 1, Medium: 2, Hard: 3 };
-      const pickReplacements = (topicName, subtopicName, neededCount) => {
-        if (neededCount <= 0 || !Array.isArray(allProblems) || allProblems.length === 0) return [];
+      const pickReplacements = (streamName, topicName, subtopicName, neededCount) => {
+        if (neededCount <= 0) return [];
+        const fromRoadmap = pullFromActiveRoadmap(streamName, neededCount);
+        const stillNeeded = neededCount - fromRoadmap.length;
+        if (stillNeeded <= 0 || !Array.isArray(allProblems) || allProblems.length === 0) return fromRoadmap;
+
         const targetCanon = canonTopic(topicName);
         const subNorm = String(subtopicName || '').trim().toLowerCase();
 
-        const eligiblePool = allProblems.filter(p => p && p.id && !usedIds.has(p.id) && !isSolved(p.id));
+        const eligiblePool = allProblems.filter(p => p && p.id && !usedIds.has(p.id) && !isSolved(p.id) && !laterSet.has(p.id));
         const sameTopic = eligiblePool.filter(p => {
           const pc = canonTopic(p.topic);
           return pc === targetCanon || (targetCanon && (pc.includes(targetCanon) || targetCanon.includes(pc)));
@@ -3501,22 +3549,22 @@
 
         const ordered = scoreAndSort(sameTopic);
         // Only fall back beyond the stream topic if all same-topic problems are already solved
-        if (ordered.length < neededCount) {
+        if (ordered.length < stillNeeded) {
           const sameIds = new Set(ordered.map(p => p.id));
           const otherTopics = scoreAndSort(eligiblePool.filter(p => !sameIds.has(p.id)));
           ordered.push(...otherTopics);
         }
 
-        const picked = ordered.slice(0, neededCount).map(p => p.id);
+        const picked = ordered.slice(0, stillNeeded).map(p => p.id);
         picked.forEach(id => usedIds.add(id));
-        return picked;
+        return [...fromRoadmap, ...picked];
       };
 
       const streamATopic = todayPlan.streamA?.topic || 'Binary Trees & BST';
       const streamBTopic = todayPlan.streamB?.topic || 'Arrays & Hashing';
 
-      const replA = pickReplacements(streamATopic, todayPlan.streamA?.subtopic, solvedA.length);
-      const replB = pickReplacements(streamBTopic, todayPlan.streamB?.subtopic, solvedB.length);
+      const replA = pickReplacements('current_learning', streamATopic, todayPlan.streamA?.subtopic, solvedA.length);
+      const replB = pickReplacements('foundation_revision', streamBTopic, todayPlan.streamB?.subtopic, solvedB.length);
 
       if (replA.length === 0 && replB.length === 0) {
         return {
@@ -3596,6 +3644,12 @@
 
       delete activeDay._isCompleted;
       const removedAll = [...(removedStreamA ? solvedA : []), ...(removedStreamB ? solvedB : [])];
+      if (removedAll.length > 0) {
+        roadmap.problemListCompletedIds = Array.isArray(roadmap.problemListCompletedIds) ? roadmap.problemListCompletedIds : [];
+        removedAll.forEach(id => {
+          if (id && !roadmap.problemListCompletedIds.includes(id)) roadmap.problemListCompletedIds.push(id);
+        });
+      }
       if (activeDay.carriedOverMap) {
         removedAll.forEach(id => { delete activeDay.carriedOverMap[id]; });
       }
@@ -3604,7 +3658,10 @@
           delete this.progress.skippedTasks[id];
         });
       }
-
+      roadmap.updatedAt = new Date().toISOString();
+      if (r120 && typeof r120.compactCompletedDaysForward === 'function') {
+        r120.compactCompletedDaysForward(roadmap, userStates);
+      }
       this.saveProgress();
 
       return {

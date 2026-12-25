@@ -649,10 +649,10 @@
     if (isPedagogicalTrack) {
       if (kpiTitleA) kpiTitleA.innerHTML = '<i class="fa-solid fa-compass"></i> Today\'s Topic';
       if (kpiTitleB) kpiTitleB.innerHTML = '<i class="fa-solid fa-layer-group"></i> Active Phase';
-      if (statActiveFocusEl) statActiveFocusEl.textContent = (isCore90 ? todayPlan?.streamA?.topic : (curProg && curProg.activeMilestoneTopic)) || todayPlan?.streamA?.topic || 'Arrays & Hashing';
-      if (kpiSubtopicLearnEl) kpiSubtopicLearnEl.textContent = (isCore90 ? todayPlan?.streamA?.subtopic : (curProg && curProg.activeMilestoneSubtopic)) || todayPlan?.streamA?.subtopic || 'Core Pattern Practice';
-      if (kpiReviseTopicEl) kpiReviseTopicEl.textContent = isCore90 ? 'NeetCode 150 Core' : ((curProg && curProg.activePhase) || 'Phase 1: Foundations');
-      if (kpiSubtopicReviseEl) kpiSubtopicReviseEl.textContent = `Day ${isCore90 ? (todayPlan?.dayNumber || 1) : (curProg ? curProg.currentCurriculumDay : 1)} of ${totalDays}`;
+      if (statActiveFocusEl) statActiveFocusEl.textContent = todayPlan?.streamA?.topic || (curProg && curProg.activeMilestoneTopic) || 'Arrays & Hashing';
+      if (kpiSubtopicLearnEl) kpiSubtopicLearnEl.textContent = todayPlan?.streamA?.subtopic || (curProg && curProg.activeMilestoneSubtopic) || 'Core Pattern Practice';
+      if (kpiReviseTopicEl) kpiReviseTopicEl.textContent = plan120?.title || (curProg && curProg.activePhase) || 'Core Study Track';
+      if (kpiSubtopicReviseEl) kpiSubtopicReviseEl.textContent = `Day ${todayPlan?.dayNumber || (curProg ? curProg.currentCurriculumDay : 1)} of ${totalDays}`;
     } else {
       if (kpiTitleA) kpiTitleA.innerHTML = '<i class="fa-solid fa-book-open"></i> Stream A: Learn';
       if (kpiTitleB) kpiTitleB.innerHTML = '<i class="fa-solid fa-rotate-left"></i> Stream B: Revision';
@@ -2575,7 +2575,7 @@
       if (!day) return;
 
       const nextDone = !day.isCompleted;
-      if (selectedId === 'dual_stream_120' || selectedId === 'pedagogical_120' || !selectedId) {
+      if (selectedId === activeId && (selectedId === 'dual_stream_120' || selectedId === 'pedagogical_120')) {
         RoadmapEngine.editDay(dayNum, { isCompleted: nextDone }, getStates());
       } else {
         day.isCompleted = nextDone;
@@ -3374,17 +3374,22 @@
       if (toggleCompleteBtn) {
         const dayNum = parseInt(toggleCompleteBtn.dataset.day, 10);
         if (window.RoadmapEngine) {
-          const activeId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : (RoadmapEngine.getActiveRoadmapId ? RoadmapEngine.getActiveRoadmapId() : 'dual_stream_120');
-          const plan = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(activeId, getStates()) : RoadmapEngine.get120DayRoadmap(getStates());
-          const day = plan.days.find(d => d.dayNumber === dayNum);
+          const targetId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : (RoadmapEngine.getActiveRoadmapId ? RoadmapEngine.getActiveRoadmapId() : 'dual_stream_120');
+          const activeId = RoadmapEngine.getActiveRoadmapId ? RoadmapEngine.getActiveRoadmapId() : 'dual_stream_120';
+          const plan = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(targetId, getStates()) : RoadmapEngine.get120DayRoadmap(getStates());
+          const day = plan && Array.isArray(plan.days) ? plan.days.find(d => (d.dayNumber || d.sequenceIndex) === dayNum) : null;
           if (day) {
-            if (activeId === 'core_90_neetcode') {
-              day.isCompleted = !day.isCompleted;
-              if (day.tasks?.[0]) day.tasks[0].status = day.isCompleted ? 'completed' : 'pending';
-              if (day.streams?.current_learning) day.streams.current_learning.status = day.isCompleted ? 'completed' : 'pending';
-              RoadmapEngine.saveRoadmap('core_90_neetcode', plan);
+            const nextDone = !day.isCompleted;
+            if (targetId === activeId && (targetId === 'dual_stream_120' || targetId === 'pedagogical_120')) {
+              RoadmapEngine.editDay(dayNum, { isCompleted: nextDone }, getStates());
             } else {
-              RoadmapEngine.editDay(dayNum, { isCompleted: !day.isCompleted }, getStates());
+              day.isCompleted = nextDone;
+              day._manualCompleted = nextDone;
+              if (Array.isArray(day.tasks)) {
+                day.tasks.forEach(t => { t.status = nextDone ? 'completed' : 'pending'; });
+              }
+              if (day.streams?.current_learning) day.streams.current_learning.status = nextDone ? 'completed' : 'pending';
+              RoadmapEngine.saveRoadmap(targetId, plan);
             }
             renderRoadmapView();
             renderDashboard();

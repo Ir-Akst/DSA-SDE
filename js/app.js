@@ -1405,12 +1405,11 @@
     if (widgetPct) widgetPct.textContent = `${completionPct}%`;
     if (widgetFill) widgetFill.style.width = `${completionPct}%`;
 
-    const isCore90 = activeTrack === 'core_90_neetcode';
     if (widgetMilestoneTitle) {
-      widgetMilestoneTitle.textContent = (isCore90 ? todayPlan?.streamA?.topic : (curProg && curProg.activeMilestoneTopic)) || todayPlan?.streamA?.topic || 'Arrays & Hashing';
+      widgetMilestoneTitle.textContent = todayPlan?.streamA?.topic || curProg?.activeMilestoneTopic || 'Arrays & Hashing';
     }
     if (widgetMilestoneSub) {
-      widgetMilestoneSub.textContent = (isCore90 ? todayPlan?.streamA?.subtopic : (curProg && curProg.activeMilestoneSubtopic)) || todayPlan?.streamA?.subtopic || 'Core pattern practice';
+      widgetMilestoneSub.textContent = todayPlan?.streamA?.subtopic || curProg?.activeMilestoneSubtopic || 'Core pattern practice';
     }
 
     // 2. Topic Mastery Widget (Top 4 topics by activity / importance)
@@ -3403,8 +3402,13 @@
     if (curProg) {
       const dayTag = document.getElementById('dsa-plan-curriculum-day-tag');
       const topicTag = document.getElementById('dsa-plan-curriculum-topic-tag');
-      if (dayTag) dayTag.textContent = `120-Day Roadmap • Day ${curProg.currentCurriculumDay}`;
-      if (topicTag) topicTag.textContent = `${curProg.activeMilestoneTopic}: ${curProg.activeMilestoneSubtopic}`;
+      const activeTrackLabel = getActiveRoadmapLabel(RoadmapEngine.getActiveRoadmapId ? RoadmapEngine.getActiveRoadmapId() : RoadmapEngine.progress?.activeTrack);
+      const todayPlan = (typeof RoadmapEngine.getTodayAuthoritativePlan === 'function')
+        ? RoadmapEngine.getTodayAuthoritativePlan(allProblems, userStates)
+        : null;
+      const activeDayNum = todayPlan?.dayNumber || curProg.currentCurriculumDay || 1;
+      if (dayTag) dayTag.textContent = `${activeTrackLabel} • Day ${activeDayNum}`;
+      if (topicTag) topicTag.textContent = `${todayPlan?.streamA?.topic || curProg.activeMilestoneTopic}: ${todayPlan?.streamA?.subtopic || curProg.activeMilestoneSubtopic}`;
     }
 
     // Populate and sync Independent Topic Preferences (Section 2)
@@ -4031,7 +4035,7 @@
             showPlanConfirmation(`✓ Resumed task.`);
           } else {
             RoadmapEngine.skipPlanTask(id);
-            showPlanConfirmation(`Task skipped for now (stays in session queue). To move it to a future day, use Reschedule in your 120-Day Roadmap.`);
+            showPlanConfirmation(`Task skipped for now (stays in session queue). To move it to a future day, use Reschedule in your active Roadmap.`);
           }
           renderDashboard();
           return;
@@ -7545,8 +7549,8 @@
     // Update document title for accessibility & context
     const titles = {
       dashboard: 'Dashboard | AlgoRecall 2.0',
-      roadmaps: '120-Day DSA Roadmap & Study Planner | AlgoRecall 2.0',
-      roadmap: '120-Day DSA Roadmap & Study Planner | AlgoRecall 2.0',
+      roadmaps: 'DSA Roadmaps & Study Planner | AlgoRecall 2.0',
+      roadmap: 'DSA Roadmaps & Study Planner | AlgoRecall 2.0',
       problems: 'Problems & Algorithmic Patterns | AlgoRecall 2.0',
       practice: 'Problems & Algorithmic Patterns | AlgoRecall 2.0',
       revision: 'Spaced Revision & Retention | AlgoRecall 2.0',
