@@ -25,7 +25,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=2.1.3">
+  <link rel="stylesheet" href="css/styles.css?v=2.2.3">
 </head>
 
 <body>
@@ -54,7 +54,7 @@
           tabindex="0" title="120-Day Dual-Stream DSA Roadmap">
           <i class="fa-solid fa-route"></i>
           <span>Roadmaps</span>
-          <span class="nav-badge nav-badge-primary">120D</span>
+          <span class="nav-badge nav-badge-primary" id="sidebar-roadmap-badge">120D</span>
         </div>
 
         <div class="nav-item" data-view="practice" id="nav-item-problems" data-route="/problems" role="tab"
@@ -98,7 +98,8 @@
           <button class="icon-utility-btn" id="btn-open-settings-modal" title="Settings, AI, & Data Management">
             <i class="fa-solid fa-gear"></i> Settings
           </button>
-          <button class="icon-utility-btn" id="btn-open-bulk-modal" title="Import Sheet / Presets">
+          <button class="icon-utility-btn" id="btn-open-bulk-modal" title="Import Sheet / Presets"
+            style="display:none;">
             <i class="fa-solid fa-cloud-arrow-down"></i> Import
           </button>
           <button class="icon-utility-btn" id="btn-export-data" title="Export Backup JSON">
@@ -2050,6 +2051,12 @@
                   <i class="fa-solid fa-play" style="font-size:10px;"></i>
                   <span>Start session</span>
                 </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-rev-remove-all"
+                  style="padding:6px 10px; font-size:12px; color:#f87171; border-color:rgba(248,113,113,0.3);"
+                  title="Remove all problems from Revision Queue and mark them Unsolved">
+                  <i class="fa-solid fa-trash-can" style="font-size:10px;"></i>
+                  <span>Remove all</span>
+                </button>
               </div>
             </div>
 
@@ -2379,7 +2386,7 @@
             <i class="fa-solid fa-calendar-days"></i> Study Roadmap
           </button>
           <button type="button" class="view-subtab-btn" data-parent-view="progress" data-subtab="leaderboard"
-            id="subtab-btn-leaderboard" role="tab" aria-selected="false">
+            id="subtab-btn-leaderboard" role="tab" aria-selected="false" style="display:none !important;">
             <i class="fa-solid fa-trophy" style="color:#f59e0b;"></i> Study Group & Team
           </button>
         </div>
@@ -4290,7 +4297,8 @@
                 <i class="fa-solid fa-upload"></i> Restore Backup JSON
               </button>
               <input type="file" id="settings-restore-file-input" accept=".json" style="display:none;">
-              <button type="button" class="btn btn-secondary btn-sm" id="btn-settings-export-pilot">
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-settings-export-pilot"
+                style="display:none !important;">
                 <i class="fa-solid fa-file-waveform"></i> Download Pilot Telemetry JSON
               </button>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-settings-copy-sync">
@@ -4426,7 +4434,7 @@
           </div>
 
           <!-- Card 5: System Verification & Diagnostics -->
-          <div class="settings-card">
+          <div class="settings-card" style="display:none !important;">
             <div class="settings-card-header">
               <i class="fa-solid fa-circle-check" style="color:#10b981;"></i>
               <div>
@@ -4445,7 +4453,7 @@
           </div>
 
           <!-- Card 6: Adaptive Decision Audit & Diagnostic Hub -->
-          <div class="settings-card" id="settings-adaptive-audit-card">
+          <div class="settings-card" id="settings-adaptive-audit-card" style="display:none !important;">
             <div class="settings-card-header">
               <i class="fa-solid fa-microscope" style="color:var(--accent-purple, #a855f7);"></i>
               <div>
@@ -6383,7 +6391,7 @@
   <script src="js/revision-eligibility-engine.js?v=2.1.2" defer></script>
   <script src="js/revision-session-controller.js?v=2.1.3" defer></script>
   <script src="js/roadmap-120-engine.js?v=2.1.2" defer></script>
-  <script src="js/roadmap-engine.js?v=2.1.7" defer></script>
+  <script src="js/roadmap-engine.js?v=2.2.4" defer></script>
   <script src="js/monthly-test.js?v=2.1.2" defer></script>
   <script src="js/adaptive-learning-engine.js?v=2.1.2" defer></script>
   <script src="js/charts.js?v=2.1.2" defer></script>
@@ -6397,10 +6405,10 @@
   <script src="js/pilot-validation-engine.js?v=2.1.2" defer></script>
   <script src="js/learning-orchestrator.js?v=2.1.2" defer></script>
   <script src="js/views/mock-interview-view.js?v=2.1.2" defer></script>
-  <script src="js/views/roadmap-view.js?v=2.1.7" defer></script>
+  <script src="js/views/roadmap-view.js?v=2.2.1" defer></script>
   <script src="js/views/analytics-view.js?v=2.1.2" defer></script>
-  <script src="js/views/patterns-view.js?v=2.1.2" defer></script>
-  <script src="js/app.js?v=2.1.8" defer></script>
+  <script src="js/views/patterns-view.js?v=2.2.4" defer></script>
+  <script src="js/app.js?v=2.2.4" defer></script>
 
   <!-- CREATE NEW ROADMAP MODAL -->
   <div class="modal-backdrop" id="modal-create-roadmap" role="dialog" aria-modal="true"

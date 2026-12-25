@@ -414,6 +414,28 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     const catalog = RoadmapEngine.getRoadmapCatalog(DEFAULT_DSA_SHEETS, {});
     assert.ok(catalog.some(c => c.id === 'core_90_neetcode'), 'core_90_neetcode must appear in Roadmap Library');
     assert.ok(catalog.some(c => c.id === 'dual_stream_120'), 'dual_stream_120 must remain preserved');
+
+    // Verify solved -> completed AND unsolve -> back to pending + reset preserves active track
+    const day1Ids = core.days[0].streams.current_learning.problemIds;
+    const solvedStates = {};
+    day1Ids.forEach(id => { solvedStates[id] = { solved: true, lastReviewed: '2026-12-25T10:00:00Z' }; });
+    const afterSolve = RoadmapEngine.getCore90Roadmap(DEFAULT_DSA_SHEETS, solvedStates);
+    assert.strictEqual(afterSolve.days[0].isCompleted, true, 'Day 1 should mark completed when all problems solved');
+    const afterUnsolve = RoadmapEngine.getCore90Roadmap(DEFAULT_DSA_SHEETS, {});
+    assert.strictEqual(afterUnsolve.days[0].isCompleted, false, 'Day 1 must return to pending when unsolved');
+    assert.strictEqual(afterUnsolve.days[0].tasks[0].status, 'pending');
+    const resetRes = RoadmapEngine.restoreDefaultRoadmap({}, 'core_90_neetcode');
+    assert.strictEqual(resetRes.success, true);
+    assert.strictEqual(RoadmapEngine.getActiveRoadmapId(), 'core_90_neetcode', 'Reset must keep core_90_neetcode active');
+
+    // Verify sequential Day 1 -> Day 2 progression (never skips incomplete Day 1 even if Day 5 is solved)
+    const day5Ids = afterUnsolve.days[4].streams.current_learning.problemIds;
+    const onlyDay5States = {};
+    day5Ids.forEach(id => { onlyDay5States[id] = { solved: true, lastReviewed: '2026-12-25T10:00:00Z' }; });
+    const planWithOnlyDay5 = RoadmapEngine.getTodayAuthoritativePlan(DEFAULT_DSA_SHEETS, onlyDay5States);
+    assert.strictEqual(planWithOnlyDay5.dayNumber, 1, 'Dashboard must start on Day 1 while Day 1 is incomplete');
+    const planAfterDay1 = RoadmapEngine.getTodayAuthoritativePlan(DEFAULT_DSA_SHEETS, solvedStates);
+    assert.strictEqual(planAfterDay1.dayNumber, 2, 'Dashboard must advance to Day 2 once Day 1 is done');
   });
 
   test('12. StorageEngine merge preserves newer same-count revision timestamp and history', () => {

@@ -9467,6 +9467,12 @@ kbd {
 #view-problems .problem-table-wrap {
   overflow-x: auto !important;
   overflow-y: visible;
+  contain: layout style;
+}
+
+#view-problems .problem-catalog-table tbody tr {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
 }
 
 #view-problems .problem-catalog-table {

@@ -86,7 +86,10 @@
                 <i class="fa-solid fa-copy"></i> Copy
               </button>
             </div>
-            <pre class="pattern-code-content"><code>${escapeHtml(p.templateCode)}</code></pre>
+            <details class="pattern-code-details">
+              <summary style="cursor:pointer; font-size:12px; color:var(--primary-light); padding:8px 12px; user-select:none;">Show code template</summary>
+              <pre class="pattern-code-content"><code>${escapeHtml(p.templateCode)}</code></pre>
+            </details>
           </div>
 
           ${p.edgeCases && p.edgeCases.length ? `

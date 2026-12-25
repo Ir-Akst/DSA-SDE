@@ -1182,10 +1182,26 @@
     window.renderAll = renderAll;
   }
 
+  function getActiveRoadmapPlan() {
+    if (!window.RoadmapEngine) return null;
+    const activeId = RoadmapEngine.getActiveRoadmapId ? RoadmapEngine.getActiveRoadmapId() : 'dual_stream_120';
+    return RoadmapEngine.getRoadmap
+      ? RoadmapEngine.getRoadmap(activeId, userStates)
+      : (RoadmapEngine.get120DayRoadmap ? RoadmapEngine.get120DayRoadmap(userStates) : null);
+  }
+
+  function getActiveRoadmapLabel(trackId) {
+    if (trackId === 'core_90_neetcode') return '90-Day Core Roadmap (NeetCode 150)';
+    if (trackId === 'pedagogical_120') return '120-Day Pedagogical Roadmap';
+    if (trackId === 'dual_stream_120' || !trackId) return '120-Day Dual-Stream Roadmap';
+    const custom = window.RoadmapEngine?.progress?.customRoadmaps?.[trackId];
+    return custom?.title || 'DSA Roadmap';
+  }
+
   function getActiveRoadmapPace(todayPlan) {
     if (todayPlan && todayPlan.schedulePace) return todayPlan.schedulePace;
     if (window.Roadmap120Engine && window.RoadmapEngine && typeof Roadmap120Engine.computeSchedulePace === 'function') {
-      const rm = RoadmapEngine.get120DayRoadmap ? RoadmapEngine.get120DayRoadmap(userStates) : null;
+      const rm = getActiveRoadmapPlan();
       return Roadmap120Engine.computeSchedulePace(rm, userStates);
     }
     return { currentDay: 1, totalDays: 120, expectedDay: 1, completedDays: 0, daysBehind: 0, daysAhead: 0, status: 'on_track', label: 'On track', shortLabel: 'On track' };
@@ -1222,6 +1238,10 @@
     const pace = getActiveRoadmapPace();
     const headerRoadmapLabelEl = document.getElementById('header-roadmap-label');
     const headerRoadmapBehindEl = document.getElementById('header-roadmap-behind-pill');
+    const sidebarRoadmapBadgeEl = document.getElementById('sidebar-roadmap-badge');
+    if (sidebarRoadmapBadgeEl) {
+      sidebarRoadmapBadgeEl.textContent = `${pace.totalDays}D`;
+    }
     if (headerRoadmapLabelEl) {
       headerRoadmapLabelEl.textContent = `Day ${pace.currentDay} / ${pace.totalDays}`;
     }
@@ -1467,9 +1487,7 @@
     const todayPlan = (typeof RoadmapEngine.getTodayAuthoritativePlan === 'function')
       ? RoadmapEngine.getTodayAuthoritativePlan(allProblems, userStates)
       : null;
-    const plan120 = (typeof RoadmapEngine.get120DayRoadmap === 'function')
-      ? RoadmapEngine.get120DayRoadmap(userStates)
-      : null;
+    const plan120 = getActiveRoadmapPlan();
 
     // 1. Today's Tasks
     let scheduledTasksCount = 0;
@@ -1583,9 +1601,7 @@
   function renderDashboardRightWidgets() {
     if (!window.RoadmapEngine) return;
     const activeTrack = RoadmapEngine.progress?.activeTrack || 'dual_stream_120';
-    const plan120 = (typeof RoadmapEngine.get120DayRoadmap === 'function')
-      ? RoadmapEngine.get120DayRoadmap(userStates)
-      : null;
+    const plan120 = getActiveRoadmapPlan();
     const todayPlan = (typeof RoadmapEngine.getTodayAuthoritativePlan === 'function')
       ? RoadmapEngine.getTodayAuthoritativePlan(allProblems, userStates)
       : null;
@@ -1608,18 +1624,17 @@
 
     if (widgetBadge) widgetBadge.textContent = `Day ${dayNum}`;
     if (widgetTrackName) {
-      widgetTrackName.textContent = activeTrack === 'dual_stream_120'
-        ? '120-Day Dual-Stream Roadmap'
-        : (activeTrack === 'pedagogical_120' ? '120-Day Pedagogical Roadmap' : 'DSA Roadmap');
+      widgetTrackName.textContent = getActiveRoadmapLabel(activeTrack);
     }
     if (widgetPct) widgetPct.textContent = `${completionPct}%`;
     if (widgetFill) widgetFill.style.width = `${completionPct}%`;
 
+    const isCore90 = activeTrack === 'core_90_neetcode';
     if (widgetMilestoneTitle) {
-      widgetMilestoneTitle.textContent = (curProg && curProg.activeMilestoneTopic) || todayPlan?.streamA?.topic || 'Trees & BST';
+      widgetMilestoneTitle.textContent = (isCore90 ? todayPlan?.streamA?.topic : (curProg && curProg.activeMilestoneTopic)) || todayPlan?.streamA?.topic || 'Arrays & Hashing';
     }
     if (widgetMilestoneSub) {
-      widgetMilestoneSub.textContent = (curProg && curProg.activeMilestoneSubtopic) || todayPlan?.streamA?.subtopic || 'Binary tree node structure & DFS traversals';
+      widgetMilestoneSub.textContent = (isCore90 ? todayPlan?.streamA?.subtopic : (curProg && curProg.activeMilestoneSubtopic)) || todayPlan?.streamA?.subtopic || 'Core pattern practice';
     }
 
     // 2. Topic Mastery Widget (Top 4 topics by activity / importance)
@@ -2016,9 +2031,7 @@
     const activeTrackId = (typeof RoadmapEngine.getActiveRoadmapId === 'function')
       ? RoadmapEngine.getActiveRoadmapId()
       : 'dual_stream_120';
-    const plan120 = (typeof RoadmapEngine.get120DayRoadmap === 'function')
-      ? RoadmapEngine.get120DayRoadmap(userStates)
-      : null;
+    const plan120 = getActiveRoadmapPlan();
     const todayPlan = (typeof RoadmapEngine.getTodayAuthoritativePlan === 'function')
       ? RoadmapEngine.getTodayAuthoritativePlan(allProblems, userStates)
       : null;
@@ -2030,7 +2043,7 @@
       : null;
 
     // Track Name
-    const trackName = activeTrackId === 'pedagogical_120' ? '120-Day Pedagogical Roadmap' : '120-Day Dual-Stream Roadmap';
+    const trackName = getActiveRoadmapLabel(activeTrackId);
     const ctxRoadmapEl = document.getElementById('dash-context-roadmap-name');
     if (ctxRoadmapEl) ctxRoadmapEl.textContent = trackName;
     const badgeRoadmapEl = document.getElementById('dash-roadmap-title');
@@ -2454,7 +2467,7 @@
 
   function getLaterProblemsGroupedByTopic(explicitPlan = null, matchesQueryFn = null) {
     if (!window.RoadmapEngine) return [];
-    const roadmap = explicitPlan || (RoadmapEngine.get120DayRoadmap ? RoadmapEngine.get120DayRoadmap(userStates) : null);
+    const roadmap = explicitPlan || getActiveRoadmapPlan();
     if (!roadmap || !Array.isArray(roadmap.laterProblemIds) || roadmap.laterProblemIds.length === 0) return [];
 
     const probLookup = new Map(allProblems.map(p => [p.id, p]));
@@ -5225,7 +5238,7 @@
 
     const startIndex = (problemsCurrentPage - 1) * pageSize;
     const endIndex = Math.min(startIndex + pageSize, totalProblems);
-    const pageItems = isGroupedBySubtopic ? filtered : filtered.slice(startIndex, endIndex);
+    const pageItems = filtered.slice(startIndex, endIndex);
 
     // Update pagination controls
     const pagBar = document.getElementById('problem-pagination-bar');
@@ -5235,7 +5248,7 @@
     const btnNext = document.getElementById('pagination-btn-next');
 
     if (pagBar) {
-      pagBar.style.display = (totalProblems > 0 && !isGroupedBySubtopic) ? 'flex' : (isGroupedBySubtopic ? 'none' : 'none');
+      pagBar.style.display = totalProblems > 0 ? 'flex' : 'none';
     }
     if (pagInfo) {
       pagInfo.textContent = totalProblems === 0
@@ -5701,25 +5714,8 @@
     });
 
     if (reviewed.length === 0) {
-      banner.style.display = 'block';
-      banner.innerHTML = `
-        <div class="revision-recommend-banner">
-          <div class="revision-recommend-left">
-            <div class="revision-recommend-icon">
-              <i class="fa-solid fa-graduation-cap"></i>
-            </div>
-            <div class="revision-recommend-info">
-              <h3><span>Revision Queue Clean</span></h3>
-              <p>You haven't logged any problem reviews yet. Start solving problems in the <strong>Practice</strong> tab to automatically build your scientifically scheduled spaced repetition queue.</p>
-            </div>
-          </div>
-          <div class="revision-recommend-actions">
-            <button class="btn btn-primary btn-sm" onclick="switchView('practice')">
-              <i class="fa-solid fa-arrow-right"></i> Start Practice
-            </button>
-          </div>
-        </div>
-      `;
+      banner.style.display = 'none';
+      banner.innerHTML = '';
       return;
     }
 
@@ -9269,6 +9265,37 @@
       const secStartRev = e.target.closest('#btn-start-revision-secondary');
       if (secStartRev) {
         launchActiveRecallSession();
+        return;
+      }
+
+      const removeAllRevBtn = e.target.closest('#btn-rev-remove-all');
+      if (removeAllRevBtn) {
+        const targetIds = Object.keys(userStates || {}).filter(id => {
+          const s = userStates[id];
+          return s && (s.lastReviewed || s.solved || s.nextReviewDate || s.nextReview || (Array.isArray(s.history) && s.history.length > 0));
+        });
+        if (targetIds.length === 0) {
+          showPlanConfirmation('Revision queue is already empty.');
+          return;
+        }
+        const ok = confirm(`Remove all ${targetIds.length} problems from Revision Queue and mark them Unsolved?\n\nYour bookmarks and personal notes will be kept.`);
+        if (!ok) return;
+        targetIds.forEach(id => {
+          const prev = userStates[id] || {};
+          const keep = {};
+          if (prev.isBookmarked) keep.isBookmarked = true;
+          if (prev.bookmarked) keep.bookmarked = true;
+          if (prev.personalNotes) keep.personalNotes = prev.personalNotes;
+          if (Object.keys(keep).length > 0) userStates[id] = keep;
+          else delete userStates[id];
+        });
+        if (window.RevisionSessionController && typeof window.RevisionSessionController.discardActiveSession === 'function') {
+          window.RevisionSessionController.discardActiveSession();
+        }
+        activeRecallSessionState = null;
+        saveUserStates();
+        renderAll();
+        showPlanConfirmation(`Removed ${targetIds.length} problems from Revision Queue and marked them Unsolved.`);
         return;
       }
 

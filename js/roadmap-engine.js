@@ -85,7 +85,7 @@
             !this.progress.dsa120Roadmap ||
             hasV7LegacyDays ||
             (this.progress.dsa120Roadmap.schemaVersion || 0) < targetSchemaVersion ||
-            this.progress.activeTrack === 'pedagogical_120' ||
+            (this.progress.activeTrack === 'pedagogical_120' && !this.progress.explicitlyChosePedagogicalTrack) ||
             this.progress.dsa120Roadmap.track === 'pedagogical_120';
 
           if (needsDualStreamMigration) {
@@ -399,6 +399,14 @@
 
     restoreDefaultRoadmap(userStates = {}, targetTrackId = null) {
       if (!this.progress) this.initProgress();
+      const chosenId = targetTrackId || this.progress.activeTrack;
+      if (chosenId === 'core_90_neetcode') {
+        delete this.progress.core90Roadmap;
+        this.progress.activeTrack = 'core_90_neetcode';
+        const core = this.getCore90Roadmap([], userStates);
+        this.saveProgress();
+        return { success: true, roadmap: core };
+      }
       const r120 = getRoadmap120();
       if (!r120) return { success: false };
       const track = (targetTrackId === 'pedagogical_120' || (!targetTrackId && this.progress.activeTrack === 'pedagogical_120'))
@@ -434,6 +442,68 @@
 
     getTodayAuthoritativePlan(allProblems = [], userStates = {}, options = {}) {
       if (!this.progress) this.initProgress();
+      const trackId = this.progress?.activeTrack || 'dual_stream_120';
+      const customRm = this.progress?.customRoadmaps?.[trackId];
+      if (trackId === 'core_90_neetcode' || trackId === 'pedagogical_120' || customRm) {
+        const rm = trackId === 'core_90_neetcode'
+          ? this.getCore90Roadmap(allProblems, userStates)
+          : (trackId === 'pedagogical_120' ? this.getPedagogicalRoadmap(userStates) : customRm);
+        const days = (rm && Array.isArray(rm.days)) ? rm.days : [];
+        const isDone = (d) => Boolean(d && (d.isCompleted || d._isCompleted));
+        const activeDay = options.dayIndex
+          ? (days[options.dayIndex - 1] || days[0] || {})
+          : (days.find(d => d && d.dayType !== 'buffer' && !d.isBufferDay && !isDone(d)) || days[0] || {});
+        const aTask = activeDay.streams?.current_learning || (activeDay.tasks || []).find(t => t.stream === 'current_learning') || activeDay.tasks?.[0] || {};
+        const bTask = activeDay.streams?.foundation_revision || (activeDay.tasks || []).find(t => t.stream === 'foundation_revision') || null;
+        const r120 = getRoadmap120();
+        const dueProbs = (typeof window !== 'undefined' && window.SRSEngine)
+          ? (allProblems || []).filter(p => window.SRSEngine.isDue(userStates[p.id]))
+          : [];
+        const dayNum = activeDay.sequenceIndex || activeDay.dayNumber || 1;
+        const pace = (r120 && typeof r120.computeSchedulePace === 'function')
+          ? r120.computeSchedulePace(rm, userStates, activeDay, options.asOfDate)
+          : { currentDay: dayNum, totalDays: days.length || 90, expectedDay: 1, completedDays: days.filter(isDone).length, daysBehind: 0, daysAhead: 0, status: 'on_track', label: 'On track', shortLabel: 'On track' };
+        return {
+          schedulingMode: trackId,
+          dayNumber: dayNum,
+          activeDayNumber: dayNum,
+          planDayId: activeDay.planDayId,
+          dayType: activeDay.dayType || 'study',
+          notes: activeDay.notes || '',
+          scheduledDate: activeDay.scheduledDate,
+          carriedOverMap: {},
+          carriedOverCount: 0,
+          schedulePace: { ...pace, currentDay: dayNum, totalDays: days.length || pace.totalDays },
+          streamA: {
+            topic: aTask.topicId || aTask.topic || '',
+            subtopic: aTask.subtopicId || aTask.subtopic || '',
+            objectives: aTask.objectives || '',
+            problemIds: aTask.problemIds || [],
+            targetCount: (aTask.problemIds || []).length,
+            estimatedMinutes: aTask.estimatedMinutes || 60,
+            status: aTask.status || 'pending',
+            taskId: aTask.taskId
+          },
+          streamB: bTask ? {
+            topic: bTask.topicId || bTask.topic || '',
+            subtopic: bTask.subtopicId || bTask.subtopic || '',
+            objectives: bTask.objectives || '',
+            problemIds: bTask.problemIds || [],
+            targetCount: (bTask.problemIds || []).length,
+            estimatedMinutes: bTask.estimatedMinutes || 30,
+            status: bTask.status || 'pending',
+            taskId: bTask.taskId
+          } : { topic: '', subtopic: '', problemIds: [], targetCount: 0, estimatedMinutes: 0 },
+          streamC: {
+            dueCount: dueProbs.length,
+            dueTotal: dueProbs.length,
+            overdueTotal: 0,
+            dueProblems: dueProbs,
+            allDueCount: dueProbs.length
+          },
+          totalEstimatedMinutes: (aTask.estimatedMinutes || 60) + (bTask?.estimatedMinutes || 0) + Math.min(30, dueProbs.length * 10)
+        };
+      }
       const r120 = getRoadmap120();
       if (!r120) return null;
       return r120.getTodayAuthoritativePlan(this.progress, allProblems, userStates, options);
@@ -556,13 +626,21 @@
           days
         };
       } else {
-        // Keep completion checkboxes synced live with solved userStates
+        // Keep completion synced both ways on problem solves/unsolves without clobbering manual buffer toggles
         this.progress.core90Roadmap.days.forEach(d => {
+          if (d.dayType === 'buffer' || d.isBufferDay) return;
           const pIds = d.streams?.current_learning?.problemIds || d.tasks?.[0]?.problemIds || [];
-          if (pIds.length > 0 && pIds.every(isSolved)) {
+          const allDone = pIds.length > 0 && pIds.every(isSolved);
+          if (allDone) {
             d.isCompleted = true;
+            d._allSolvedDone = true;
             if (d.tasks?.[0]) d.tasks[0].status = 'completed';
             if (d.streams?.current_learning) d.streams.current_learning.status = 'completed';
+          } else if (d._allSolvedDone || !d._manualCompleted) {
+            d.isCompleted = false;
+            d._allSolvedDone = false;
+            if (d.tasks?.[0]) d.tasks[0].status = 'pending';
+            if (d.streams?.current_learning) d.streams.current_learning.status = 'pending';
           }
         });
       }
@@ -674,7 +752,7 @@
         progressPct: striverPct,
         status: (activeId === 'striver_hero') ? 'Active' : (striverDone > 0 ? 'In Progress' : 'Not Started'),
         isActive: (activeId === 'striver_hero'),
-        isArchived: !!archived['striver_hero'],
+        isArchived: archived['striver_hero'] !== undefined ? !!archived['striver_hero'] : (activeId !== 'striver_hero'),
         lastActivity: null,
         tags: ['Striver A2Z', 'SDE Sheet', 'Classic']
       });
@@ -696,7 +774,7 @@
         progressPct: faangPct,
         status: (activeId === 'faang_60') ? 'Active' : (faangDone > 0 ? 'In Progress' : 'Not Started'),
         isActive: (activeId === 'faang_60'),
-        isArchived: !!archived['faang_60'],
+        isArchived: archived['faang_60'] !== undefined ? !!archived['faang_60'] : (activeId !== 'faang_60'),
         lastActivity: null,
         tags: ['FAANG', 'High Frequency', 'Sprint']
       });
@@ -718,7 +796,7 @@
         progressPct: blindPct,
         status: (activeId === 'blind_30') ? 'Active' : (blindDone > 0 ? 'In Progress' : 'Not Started'),
         isActive: (activeId === 'blind_30'),
-        isArchived: !!archived['blind_30'],
+        isArchived: archived['blind_30'] !== undefined ? !!archived['blind_30'] : (activeId !== 'blind_30'),
         lastActivity: null,
         tags: ['Blind 75', 'Essentials', 'Fast-Track']
       });

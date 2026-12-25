@@ -210,17 +210,24 @@
     }
 
     if (actionsContainer) {
+      const canReset = targetId === 'core_90_neetcode' || targetId === 'dual_stream_120' || targetId === 'pedagogical_120';
+      const resetBtnHtml = canReset ? `
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-detail-restore-original" data-id="${escapeHtml(targetId)}"
+            title="Reset this roadmap back to its original plan (keeps solved history)"
+            style="display:inline-flex; align-items:center; gap:6px;">
+            <i class="fa-solid fa-arrow-rotate-left"></i> Reset to Original
+          </button>` : '';
       if (isActive) {
         actionsContainer.innerHTML = `
           <span class="badge badge-success" style="padding:6px 12px; font-size:12px; display:inline-flex; align-items:center; gap:6px;">
             <i class="fa-solid fa-check-circle"></i> Active Learning Roadmap
-          </span>
+          </span>${resetBtnHtml}
         `;
       } else {
         actionsContainer.innerHTML = `
           <button type="button" class="btn btn-primary btn-sm btn-roadmap-set-active" data-id="${escapeHtml(targetId)}" id="btn-detail-set-active" style="display:inline-flex; align-items:center; gap:6px;">
             <i class="fa-solid fa-check-circle"></i> Set as Active Learning Roadmap
-          </button>
+          </button>${resetBtnHtml}
         `;
       }
     }
@@ -582,9 +589,10 @@
 
   function renderRoadmapPlanPanel(explicitPlan = null) {
     const activeTrack = RoadmapEngine.progress.activeTrack || 'dual_stream_120';
-    const plan120 = explicitPlan || RoadmapEngine.get120DayRoadmap(getStates());
+    const plan120 = explicitPlan || (RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(activeTrack, getStates()) : RoadmapEngine.get120DayRoadmap(getStates()));
     const todayPlan = RoadmapEngine.getTodayAuthoritativePlan(getProblems(), getStates());
-    const isPedagogicalTrack = activeTrack === 'pedagogical_120';
+    const isCore90 = activeTrack === 'core_90_neetcode';
+    const isPedagogicalTrack = activeTrack === 'pedagogical_120' || isCore90;
 
     const trackSelect = document.getElementById('roadmap-track-select');
     if (trackSelect && activeTrack) {
@@ -641,10 +649,10 @@
     if (isPedagogicalTrack) {
       if (kpiTitleA) kpiTitleA.innerHTML = '<i class="fa-solid fa-compass"></i> Today\'s Topic';
       if (kpiTitleB) kpiTitleB.innerHTML = '<i class="fa-solid fa-layer-group"></i> Active Phase';
-      if (statActiveFocusEl) statActiveFocusEl.textContent = (curProg && curProg.activeMilestoneTopic) || todayPlan.streamA?.topic || 'Basics & Math';
-      if (kpiSubtopicLearnEl) kpiSubtopicLearnEl.textContent = (curProg && curProg.activeMilestoneSubtopic) || todayPlan.streamA?.subtopic || 'Language Basics & Syntax';
-      if (kpiReviseTopicEl) kpiReviseTopicEl.textContent = (curProg && curProg.activePhase) || 'Phase 1: Foundations';
-      if (kpiSubtopicReviseEl) kpiSubtopicReviseEl.textContent = `Day ${curProg ? curProg.currentCurriculumDay : 1} of 120`;
+      if (statActiveFocusEl) statActiveFocusEl.textContent = (isCore90 ? todayPlan?.streamA?.topic : (curProg && curProg.activeMilestoneTopic)) || todayPlan?.streamA?.topic || 'Arrays & Hashing';
+      if (kpiSubtopicLearnEl) kpiSubtopicLearnEl.textContent = (isCore90 ? todayPlan?.streamA?.subtopic : (curProg && curProg.activeMilestoneSubtopic)) || todayPlan?.streamA?.subtopic || 'Core Pattern Practice';
+      if (kpiReviseTopicEl) kpiReviseTopicEl.textContent = isCore90 ? 'NeetCode 150 Core' : ((curProg && curProg.activePhase) || 'Phase 1: Foundations');
+      if (kpiSubtopicReviseEl) kpiSubtopicReviseEl.textContent = `Day ${isCore90 ? (todayPlan?.dayNumber || 1) : (curProg ? curProg.currentCurriculumDay : 1)} of ${totalDays}`;
     } else {
       if (kpiTitleA) kpiTitleA.innerHTML = '<i class="fa-solid fa-book-open"></i> Stream A: Learn';
       if (kpiTitleB) kpiTitleB.innerHTML = '<i class="fa-solid fa-rotate-left"></i> Stream B: Revision';
@@ -1713,7 +1721,8 @@
     const modal = document.getElementById('roadmap-edit-day-modal');
     if (!modal || !window.RoadmapEngine) return;
 
-    const plan = RoadmapEngine.get120DayRoadmap(getStates());
+    const activeId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : (RoadmapEngine.getActiveRoadmapId ? RoadmapEngine.getActiveRoadmapId() : 'dual_stream_120');
+    const plan = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(activeId, getStates()) : RoadmapEngine.get120DayRoadmap(getStates());
     const day = plan.days.find(d => d.dayNumber === dayNum);
     if (!day) return;
 
@@ -2451,9 +2460,12 @@
           const res = RoadmapEngine.setActiveRoadmap(trackId, getStates());
           if (res && res.success) {
             renderRoadmapsLibrary();
-            renderRoadmapView();
             if (typeof renderDashboardView === 'function') renderDashboardView();
+            if (typeof updateSidebarBadges === 'function') updateSidebarBadges();
             if (typeof updateGamificationHeader === 'function') updateGamificationHeader();
+            showPlanConfirmation(`Active roadmap switched to "${setActiveBtn.closest('.roadmap-card')?.querySelector('.roadmap-card-title')?.textContent?.trim() || trackId}".`);
+          } else {
+            showPlanConfirmation('Failed to set active roadmap: ' + (res?.error || 'Unknown error'), true);
           }
         }
         return;
@@ -2493,13 +2505,35 @@
       renderRoadmapsLibrary();
     });
 
-    document.getElementById('btn-detail-set-active')?.addEventListener('click', () => {
-      const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : 'dual_stream_120';
+    document.getElementById('detail-roadmap-actions-container')?.addEventListener('click', (e) => {
+      const resetBtn = e.target.closest('#btn-detail-restore-original');
+      if (resetBtn) {
+        const selectedId = resetBtn.dataset.id || (RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : null);
+        const label = selectedId === 'core_90_neetcode' ? 'original 90-day Core plan' : 'original 120-day plan';
+        if (window.RoadmapEngine && confirm(`Reset this roadmap back to the ${label}? Custom edits will reset cleanly while keeping your solved history.`)) {
+          RoadmapEngine.restoreDefaultRoadmap(getStates(), selectedId);
+          editorWorkingRoadmap = null;
+          editorIsDirty = false;
+          renderRoadmapDetail(selectedId, C().activeRoadmapDetailTab);
+          if (typeof renderDashboardView === 'function') renderDashboardView();
+          if (typeof updateSidebarBadges === 'function') updateSidebarBadges();
+          showPlanConfirmation(`Roadmap reset to ${label} (solved history preserved).`);
+        }
+        return;
+      }
+      const btn = e.target.closest('#btn-detail-set-active, .btn-roadmap-set-active');
+      if (!btn) return;
+      const selectedId = btn.dataset.id || (RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : 'dual_stream_120');
       if (window.RoadmapEngine && selectedId) {
         const res = RoadmapEngine.setActiveRoadmap(selectedId, getStates());
         if (res && res.success) {
           renderRoadmapDetail(selectedId, C().activeRoadmapDetailTab);
           if (typeof renderDashboardView === 'function') renderDashboardView();
+          if (typeof updateSidebarBadges === 'function') updateSidebarBadges();
+          if (typeof updateGamificationHeader === 'function') updateGamificationHeader();
+          showPlanConfirmation('Active learning roadmap updated!');
+        } else {
+          showPlanConfirmation('Failed to set active roadmap: ' + (res?.error || 'Unknown error'), true);
         }
       }
     });
@@ -2539,10 +2573,11 @@
       if (!day) return;
 
       const nextDone = !day.isCompleted;
-      if (selectedId === activeId || !selectedId || selectedId === 'dual_stream_120') {
+      if (selectedId === 'dual_stream_120' || selectedId === 'pedagogical_120' || !selectedId) {
         RoadmapEngine.editDay(dayNum, { isCompleted: nextDone }, getStates());
       } else {
         day.isCompleted = nextDone;
+        day._manualCompleted = nextDone;
         if (Array.isArray(day.tasks)) {
           day.tasks.forEach(t => { t.status = nextDone ? 'completed' : 'pending'; });
         }
@@ -3148,15 +3183,16 @@
 
     const onRestoreDefault = () => {
       if (!window.RoadmapEngine) return;
-      if (confirm('Reset this roadmap back to the original 120-day plan? Custom edits and auto-shifted layout will reset cleanly while preserving all solved problems.')) {
-        const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : null;
+      const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : null;
+      const label = selectedId === 'core_90_neetcode' ? 'original 90-day Core plan' : 'original 120-day plan';
+      if (confirm(`Reset this roadmap back to the ${label}? Custom edits and auto-shifted layout will reset cleanly while preserving all solved problems.`)) {
         RoadmapEngine.restoreDefaultRoadmap(getStates(), selectedId);
         editorWorkingRoadmap = null;
         editorIsDirty = false;
         renderRoadmapView();
         renderDashboard();
         updateSidebarBadges();
-        showPlanConfirmation('Roadmap reset to original 120-day plan (solved history preserved).');
+        showPlanConfirmation(`Roadmap reset to ${label} (solved history preserved).`);
       }
     };
     document.getElementById('btn-roadmap-restore')?.addEventListener('click', onRestoreDefault);
@@ -3334,10 +3370,18 @@
       if (toggleCompleteBtn) {
         const dayNum = parseInt(toggleCompleteBtn.dataset.day, 10);
         if (window.RoadmapEngine) {
-          const plan = RoadmapEngine.get120DayRoadmap(getStates());
+          const activeId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : (RoadmapEngine.getActiveRoadmapId ? RoadmapEngine.getActiveRoadmapId() : 'dual_stream_120');
+          const plan = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(activeId, getStates()) : RoadmapEngine.get120DayRoadmap(getStates());
           const day = plan.days.find(d => d.dayNumber === dayNum);
           if (day) {
-            RoadmapEngine.editDay(dayNum, { isCompleted: !day.isCompleted }, getStates());
+            if (activeId === 'core_90_neetcode') {
+              day.isCompleted = !day.isCompleted;
+              if (day.tasks?.[0]) day.tasks[0].status = day.isCompleted ? 'completed' : 'pending';
+              if (day.streams?.current_learning) day.streams.current_learning.status = day.isCompleted ? 'completed' : 'pending';
+              RoadmapEngine.saveRoadmap('core_90_neetcode', plan);
+            } else {
+              RoadmapEngine.editDay(dayNum, { isCompleted: !day.isCompleted }, getStates());
+            }
             renderRoadmapView();
             renderDashboard();
             updateSidebarBadges();
