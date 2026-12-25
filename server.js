@@ -27,7 +27,7 @@ try {
       }
     });
   }
-} catch (_) {}
+} catch (_) { }
 
 const PORT = process.env.PORT || 3000;
 const ROOT = path.resolve(__dirname);
@@ -119,7 +119,7 @@ function injectRuntimeConfigHtml(htmlContent, configOverride) {
 
   // Duplicate injection guard
   if (htmlContent.includes(`id="${RUNTIME_CONFIG_SCRIPT_ID}"`) ||
-      htmlContent.includes(`id='${RUNTIME_CONFIG_SCRIPT_ID}'`)) {
+    htmlContent.includes(`id='${RUNTIME_CONFIG_SCRIPT_ID}'`)) {
     return htmlContent;
   }
 
@@ -170,7 +170,7 @@ function sendResponse(res, statusCode, headers = {}, body = null) {
 let CANONICAL_ROOT = ROOT;
 try {
   CANONICAL_ROOT = fs.realpathSync(ROOT);
-} catch (_) {}
+} catch (_) { }
 const CANONICAL_ROOT_SEP = CANONICAL_ROOT.endsWith(path.sep) ? CANONICAL_ROOT : CANONICAL_ROOT + path.sep;
 
 const DENIED_DIR_NAMES = new Set([
@@ -550,82 +550,6 @@ const server = http.createServer((req, res) => {
     }, str);
   }
 
-  if (pathname === '/api/local-backup') {
-    const remoteIp = String((req.socket && req.socket.remoteAddress) || '');
-    const isLoopback = remoteIp === '127.0.0.1' || remoteIp === '::1' || remoteIp === '::ffff:127.0.0.1' || remoteIp === '';
-    if (!isLoopback) {
-      return sendJson(403, { success: false, error: 'Forbidden: local disk backup is restricted to localhost' });
-    }
-    const dataDir = process.env.DATA_DIR || path.join(__dirname, 'data');
-    const backupFile = path.join(dataDir, 'local-workspace.json');
-    const prevFile = path.join(dataDir, 'local-workspace.prev.json');
-    const tmpFile = path.join(dataDir, 'local-workspace.json.tmp');
-    const countStates = (bundle) => {
-      const data = (bundle && bundle.data) || bundle || {};
-      const st = data.userStates || {};
-      return Object.values(st).filter(s => s && (s.lastReviewed || s.solved)).length;
-    };
-
-    if (req.method === 'GET') {
-      try {
-        if (!fs.existsSync(backupFile)) {
-          return sendJson(200, { success: true, exists: false, file: 'data/local-workspace.json' });
-        }
-        const parsed = JSON.parse(fs.readFileSync(backupFile, 'utf8'));
-        return sendJson(200, {
-          success: true,
-          exists: true,
-          updatedAt: parsed.updatedAt || null,
-          solvedCount: countStates(parsed.bundle || parsed),
-          bundle: parsed.bundle || parsed
-        });
-      } catch (e) {
-        return sendJson(500, { success: false, error: 'Failed to read local backup: ' + e.message });
-      }
-    }
-
-    if (req.method === 'POST') {
-      readJsonBody(req, (err, payload) => {
-        if (err) {
-          const code = err.statusCode === 413 ? 413 : 400;
-          return sendJson(code, { success: false, error: code === 413 ? 'Payload Too Large' : 'Invalid JSON payload' });
-        }
-        const bundle = (payload && payload.bundle) || payload;
-        if (!bundle || typeof bundle !== 'object') {
-          return sendJson(400, { success: false, error: 'Invalid backup bundle' });
-        }
-        try {
-          if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-          const force = Boolean(payload && payload.force) || parsedUrl.searchParams.get('force') === '1';
-          if (!force && fs.existsSync(backupFile)) {
-            try {
-              const existing = JSON.parse(fs.readFileSync(backupFile, 'utf8'));
-              const oldCount = countStates(existing.bundle || existing);
-              const newCount = countStates(bundle);
-              if (oldCount > 0 && newCount === 0) {
-                return sendJson(200, { success: true, skippedEmptyOverwrite: true, existingSolvedCount: oldCount });
-              }
-            } catch (_) { /* proceed with overwriting unreadable file */ }
-          }
-          const updatedAt = new Date().toISOString();
-          fs.writeFileSync(tmpFile, JSON.stringify({ updatedAt, bundle }, null, 2), 'utf8');
-          if (fs.existsSync(backupFile)) {
-            try { fs.copyFileSync(backupFile, prevFile); } catch (_) {}
-          }
-          fs.renameSync(tmpFile, backupFile);
-          return sendJson(200, { success: true, updatedAt, solvedCount: countStates(bundle), file: 'data/local-workspace.json' });
-        } catch (e) {
-          try { if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile); } catch (_) {}
-          return sendJson(500, { success: false, error: 'Failed to save local backup: ' + e.message });
-        }
-      }, 5 * 1024 * 1024);
-      return;
-    }
-
-    sendResponse(res, 405, { 'Content-Type': 'application/json', 'Allow': 'GET, POST', 'Cache-Control': 'no-store' }, JSON.stringify({ success: false, error: 'Method Not Allowed' }));
-    return;
-  }
-
   if (pathname === '/api/ai-hint') {
     if (req.method !== 'POST') {
       sendResponse(res, 405, { 'Content-Type': 'application/json', 'Allow': 'POST', 'Cache-Control': 'no-store' }, JSON.stringify({ success: false, error: 'Method Not Allowed' }));
@@ -814,20 +738,20 @@ const server = http.createServer((req, res) => {
   try {
     openStat = fs.fstatSync(fd);
   } catch (_) {
-    try { fs.closeSync(fd); } catch (_) {}
+    try { fs.closeSync(fd); } catch (_) { }
     sendResponse(res, 500, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }, 'Internal Server Error');
     return;
   }
 
   if (!openStat.isFile()) {
-    try { fs.closeSync(fd); } catch (_) {}
+    try { fs.closeSync(fd); } catch (_) { }
     sendResponse(res, 403, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }, 'Access Denied: Not a Regular File');
     return;
   }
 
   // Detect file replacement between validation and open
   if (stats && stats.ino && openStat.ino && (stats.ino !== openStat.ino || stats.dev !== openStat.dev)) {
-    try { fs.closeSync(fd); } catch (_) {}
+    try { fs.closeSync(fd); } catch (_) { }
     sendResponse(res, 403, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }, 'Access Denied: File Modified Concurrently');
     return;
   }
@@ -836,7 +760,7 @@ const server = http.createServer((req, res) => {
   if (ext === '.html') {
     try {
       fs.readFile(fd, 'utf8', (readErr, rawHtml) => {
-        try { fs.closeSync(fd); } catch (_) {}
+        try { fs.closeSync(fd); } catch (_) { }
         if (readErr) {
           sendResponse(res, 500, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }, 'Internal Server Error');
           return;
@@ -899,7 +823,7 @@ const server = http.createServer((req, res) => {
         }
       });
     } catch (readSyncErr) {
-      try { fs.closeSync(fd); } catch (_) {}
+      try { fs.closeSync(fd); } catch (_) { }
       sendResponse(res, 500, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }, 'Internal Server Error');
       return;
     }
@@ -912,7 +836,7 @@ const server = http.createServer((req, res) => {
   // Conditional GET handling (304 Not Modified)
   const ifNoneMatch = req.headers['if-none-match'];
   if (ifNoneMatch && ifNoneMatch === etag) {
-    try { fs.closeSync(fd); } catch (_) {}
+    try { fs.closeSync(fd); } catch (_) { }
     sendResponse(res, 304, {
       'ETag': etag,
       'Cache-Control': getCacheControl(ext),
@@ -929,7 +853,7 @@ const server = http.createServer((req, res) => {
   };
 
   if (req.method === 'HEAD') {
-    try { fs.closeSync(fd); } catch (_) {}
+    try { fs.closeSync(fd); } catch (_) { }
     headers['Content-Length'] = openStat.size;
     sendResponse(res, 200, headers);
     return;
@@ -943,7 +867,7 @@ const server = http.createServer((req, res) => {
   try {
     rawStream = fs.createReadStream(null, { fd, autoClose: true });
   } catch (streamErr) {
-    try { fs.closeSync(fd); } catch (_) {}
+    try { fs.closeSync(fd); } catch (_) { }
     sendResponse(res, 500, { 'Content-Type': 'text/plain' }, 'Internal Server Error');
     return;
   }
@@ -993,7 +917,7 @@ server.SECURITY_HEADERS = SECURITY_HEADERS;
 server.sendResponse = sendResponse;
 
 if (require.main === module) {
-  const BIND_HOST = process.env.HOST || '127.0.0.1';
+  const BIND_HOST = process.env.HOST || '0.0.0.0';
   server.listen(PORT, BIND_HOST, () => {
     console.log(`\n=================================================`);
     console.log(`🚀 AlgoRecall 2.0 is running!`);

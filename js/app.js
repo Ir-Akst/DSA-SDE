@@ -298,15 +298,14 @@
     loadData();
     if (window.RoadmapEngine) {
       RoadmapEngine.initProgress();
-      if (typeof RoadmapEngine.saveProgress === 'function' && !RoadmapEngine._localDiskSaveHooked) {
+      if (typeof RoadmapEngine.saveProgress === 'function' && !RoadmapEngine._gistSaveHooked) {
         const origSaveProgress = RoadmapEngine.saveProgress.bind(RoadmapEngine);
         RoadmapEngine.saveProgress = function (...args) {
           const out = origSaveProgress(...args);
-          scheduleLocalDiskSave();
           scheduleGistAutoSync();
           return out;
         };
-        RoadmapEngine._localDiskSaveHooked = true;
+        RoadmapEngine._gistSaveHooked = true;
       }
       if (typeof RoadmapEngine.rolloverMissedDays === 'function') {
         RoadmapEngine.rolloverMissedDays(allProblems, userStates);
@@ -337,12 +336,10 @@
     }
     checkUrlHashSync();
     updateBackupReminderUI();
-    syncLocalDiskBackupOnBoot().then(() => {
-      const gCfg = getGistConfig();
-      if (gCfg.token && gCfg.gistId && gCfg.autoSync && getSolvedStatesCount(userStates) === 0) {
-        restoreFromGitHubGist({ silent: true });
-      }
-    });
+    const gCfg = getGistConfig();
+    if (gCfg.token && gCfg.gistId && gCfg.autoSync && getSolvedStatesCount(userStates) === 0) {
+      restoreFromGitHubGist({ silent: true });
+    }
     initAuth();
   }
 
@@ -469,169 +466,10 @@
     } else {
       localStorage.setItem(STORAGE_KEYS.PROBLEMS, JSON.stringify(allProblems));
     }
-    scheduleLocalDiskSave();
   }
-
-  // --- AUTOMATIC LOCAL PC DISK PERSISTENCE (localhost Desktop mode) ---
-  let _localDiskSaveTimer = null;
-  let _localDiskRestoreChecked = false;
-  const isLocalDesktopHost = () => {
-    try {
-      const h = (typeof window !== 'undefined' && window.location && window.location.hostname) || '';
-      return h === 'localhost' || h === '127.0.0.1';
-    } catch (_) { return false; }
-  };
 
   function getSolvedStatesCount(statesObj) {
     return Object.values(statesObj || {}).filter(s => s && (s.lastReviewed || s.solved)).length;
-  }
-
-  function updateLocalDiskStatusUI(status, meta = {}) {
-    if (typeof document === 'undefined') return;
-    const pill = document.getElementById('local-disk-status-pill');
-    const textEl = document.getElementById('local-disk-status-text');
-    if (!pill || !textEl) return;
-    if (!isLocalDesktopHost()) {
-      pill.style.display = 'none';
-      return;
-    }
-    pill.style.display = 'inline-flex';
-    pill.classList.remove('is-saved', 'is-offline');
-    if (status === 'saved') {
-      pill.classList.add('is-saved');
-      const count = typeof meta.solvedCount === 'number' ? meta.solvedCount : getSolvedStatesCount(userStates);
-      const timeStr = meta.updatedAt
-        ? new Date(meta.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        : '';
-      textEl.textContent = `Saved to PC · ${count}`;
-      pill.title = `Auto-saved to data/local-workspace.json (${count} solved${timeStr ? ` at ${timeStr}` : ''}). Click to save now.`;
-    } else if (status === 'saving') {
-      textEl.textContent = 'Saving to PC...';
-      pill.title = 'Writing workspace snapshot to data/local-workspace.json...';
-    } else {
-      pill.classList.add('is-offline');
-      const reason = meta.reason ? String(meta.reason) : 'Local disk backup endpoint (/api/local-backup) not reachable.';
-      textEl.textContent = meta.code ? `PC save error (${meta.code})` : 'PC save offline';
-      pill.title = `${reason} Click to retry.`;
-    }
-  }
-
-  function createCompactDiskBundle() {
-    const bundle = StorageEngine.createExportBundle();
-    if (!bundle || !bundle.data || !Array.isArray(bundle.data.problems)) return bundle;
-    const defaults = (typeof window !== 'undefined' && Array.isArray(window.DEFAULT_DSA_SHEETS))
-      ? window.DEFAULT_DSA_SHEETS
-      : [];
-    if (defaults.length === 0) return bundle;
-    const defaultMap = new Map();
-    defaults.forEach(p => { if (p && p.id) defaultMap.set(p.id, JSON.stringify(p)); });
-    const changedOrCustom = bundle.data.problems.filter(p => {
-      if (!p || !p.id) return false;
-      const baseJson = defaultMap.get(p.id);
-      if (!baseJson) return true;
-      return JSON.stringify(p) !== baseJson;
-    });
-    return {
-      ...bundle,
-      compactCatalog: true,
-      data: {
-        ...bundle.data,
-        problems: changedOrCustom
-      }
-    };
-  }
-
-  function getStateTimestampMs(st) {
-    if (!st || typeof st !== 'object') return 0;
-    const raw = st.lastReviewed || st.updatedAt || st.solvedDate || '';
-    const ms = raw ? new Date(raw).getTime() : 0;
-    return isNaN(ms) ? 0 : ms;
-  }
-
-  function hasNewerDiskData(localBundle, diskBundle) {
-    const localData = (localBundle && localBundle.data) || localBundle || {};
-    const diskData = (diskBundle && diskBundle.data) || diskBundle || {};
-    const localStates = localData.userStates || {};
-    const diskStates = diskData.userStates || {};
-
-    for (const [id, dSt] of Object.entries(diskStates)) {
-      if (!dSt || typeof dSt !== 'object') continue;
-      const lSt = localStates[id];
-      const dHistLen = Array.isArray(dSt.history) ? dSt.history.length : 0;
-      const dHasData = Boolean(dSt.lastReviewed || dSt.solved || dSt.isBookmarked || dSt.isWeakFlagged || dSt.personalNotes || dHistLen > 0);
-      if (!lSt && dHasData) return true;
-      if (!lSt) continue;
-      if (getStateTimestampMs(dSt) > getStateTimestampMs(lSt)) return true;
-      if (dHistLen > (Array.isArray(lSt.history) ? lSt.history.length : 0)) return true;
-      if (dSt.personalNotes && dSt.personalNotes !== lSt.personalNotes && !lSt.personalNotes) return true;
-      if ((dSt.stage || 0) > (lSt.stage || 0)) return true;
-      if (Boolean(dSt.isBookmarked && !lSt.isBookmarked)) return true;
-    }
-
-    const lRm = localData.roadmapProgress || {};
-    const dRm = diskData.roadmapProgress || {};
-    for (const [dateKey, secs] of Object.entries(dRm.dailyStudySeconds || {})) {
-      if ((Number(secs) || 0) > (Number((lRm.dailyStudySeconds || {})[dateKey]) || 0)) return true;
-    }
-    for (const trackKey of ['dsa120Roadmap', 'pedagogical120Roadmap', 'core90Roadmap']) {
-      const lTs = lRm[trackKey]?.updatedAt ? new Date(lRm[trackKey].updatedAt).getTime() : 0;
-      const dTs = dRm[trackKey]?.updatedAt ? new Date(dRm[trackKey].updatedAt).getTime() : 0;
-      if (dTs > lTs) return true;
-    }
-    if ((Array.isArray(diskData.examHistory) ? diskData.examHistory.length : 0) > (Array.isArray(localData.examHistory) ? localData.examHistory.length : 0)) return true;
-    if ((Array.isArray(diskData.mockHistory) ? diskData.mockHistory.length : 0) > (Array.isArray(localData.mockHistory) ? localData.mockHistory.length : 0)) return true;
-    if ((Array.isArray(diskData.problems) ? diskData.problems : []).some(p => p && p.id && !(Array.isArray(localData.problems) ? localData.problems : []).some(lp => lp && lp.id === p.id))) return true;
-    return false;
-  }
-
-  function flushLocalDiskSave(useBeacon = false) {
-    if (!isLocalDesktopHost() || !window.StorageEngine) return;
-    if (_localDiskSaveTimer) {
-      clearTimeout(_localDiskSaveTimer);
-      _localDiskSaveTimer = null;
-    }
-    try {
-      const bodyStr = JSON.stringify({ bundle: createCompactDiskBundle() });
-      if (useBeacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-        navigator.sendBeacon('/api/local-backup', new Blob([bodyStr], { type: 'application/json' }));
-        return;
-      }
-      updateLocalDiskStatusUI('saving');
-      fetch('/api/local-backup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: bodyStr,
-        keepalive: true
-      }).then(async r => {
-        const res = await r.json().catch(() => null);
-        if (!r.ok) {
-          const msg = (res && res.error) ? res.error : `HTTP ${r.status}`;
-          updateLocalDiskStatusUI('offline', { code: r.status, reason: `Disk save failed (${r.status}): ${msg}` });
-          return;
-        }
-        if (res && res.success) {
-          if (!res.skippedEmptyOverwrite && res.updatedAt) {
-            try { localStorage.setItem(BACKUP_REMINDER_KEY, res.updatedAt); } catch (_) {}
-            updateBackupReminderUI();
-            updateLocalDiskStatusUI('saved', { solvedCount: res.solvedCount, updatedAt: res.updatedAt });
-          } else {
-            updateLocalDiskStatusUI('saved', { solvedCount: res.existingSolvedCount });
-          }
-        } else {
-          updateLocalDiskStatusUI('offline', { reason: (res && res.error) || 'Invalid server response while saving backup.' });
-        }
-      }).catch(err => {
-        updateLocalDiskStatusUI('offline', { reason: `Disk save failed: ${(err && err.message) || 'network unreachable'}` });
-      });
-    } catch (err) {
-      updateLocalDiskStatusUI('offline', { reason: `Could not serialize backup: ${(err && err.message) || 'unknown error'}` });
-    }
-  }
-
-  function scheduleLocalDiskSave() {
-    if (!isLocalDesktopHost()) return;
-    if (_localDiskSaveTimer) clearTimeout(_localDiskSaveTimer);
-    _localDiskSaveTimer = setTimeout(() => flushLocalDiskSave(false), 1200);
   }
 
   // --- GITHUB SECRET GIST BACKUP (token strictly local, never exported) ---
@@ -809,7 +647,6 @@
       updateGamificationHeader();
       renderAll();
       saveGistConfig({ lastSyncedAt: new Date().toISOString() });
-      if (isLocalDesktopHost()) flushLocalDiskSave(false);
       showPlanConfirmation('Restored & merged workspace from GitHub Secret Gist.');
     } catch (err) {
       updateGistStatusUI(`Restore failed: ${err.message}`, true);
@@ -854,61 +691,6 @@
       if (token && gistId) saveGistConfig({ token, gistId });
       restoreFromGitHubGist({ silent: false });
     });
-  }
-
-  async function syncLocalDiskBackupOnBoot() {
-    if (_localDiskRestoreChecked || !isLocalDesktopHost() || !window.StorageEngine) return;
-    _localDiskRestoreChecked = true;
-    const pill = document.getElementById('local-disk-status-pill');
-    if (pill && !pill._diskSaveBound) {
-      pill.addEventListener('click', () => flushLocalDiskSave(false));
-      pill._diskSaveBound = true;
-    }
-    try {
-      const res = await fetch('/api/local-backup', { cache: 'no-store' });
-      if (!res.ok) {
-        const errBody = await res.json().catch(() => null);
-        updateLocalDiskStatusUI('offline', { code: res.status, reason: `Disk read failed (${res.status}): ${(errBody && errBody.error) || 'endpoint error'}` });
-        return;
-      }
-      const info = await res.json();
-      const localBundle = StorageEngine.createExportBundle();
-      const localSolved = getSolvedStatesCount(userStates);
-      const diskSolved = (info && info.exists) ? (info.solvedCount || 0) : 0;
-      const diskHasNewer = Boolean(info && info.exists && info.bundle && hasNewerDiskData(localBundle, info.bundle));
-      if (diskHasNewer) {
-        const applied = StorageEngine.applyImportBundle(info.bundle, 'merge');
-        if (applied && applied.success) {
-          loadData();
-          if (window.RoadmapEngine) RoadmapEngine.initProgress();
-          populateTopicDropdown();
-          updateGamificationHeader();
-          renderAll();
-          updateBackupReminderUI();
-          const mergedSolved = getSolvedStatesCount(userStates);
-          updateLocalDiskStatusUI('saved', { solvedCount: mergedSolved, updatedAt: info.updatedAt });
-          showPlanConfirmation(
-            localSolved === 0
-              ? 'Restored your saved progress from local PC disk (data/local-workspace.json).'
-              : `Merged newer progress from local PC disk (${mergedSolved} solved).`
-          );
-          flushLocalDiskSave(false);
-          return;
-        } else {
-          updateLocalDiskStatusUI('offline', { reason: `Merge from disk failed: ${(applied && applied.error) || 'unknown error'}` });
-          return;
-        }
-      }
-      if (localSolved > 0) {
-        flushLocalDiskSave(false);
-      } else if (info && info.exists) {
-        updateLocalDiskStatusUI('saved', { solvedCount: diskSolved, updatedAt: info.updatedAt });
-      } else {
-        updateLocalDiskStatusUI('saved', { solvedCount: 0 });
-      }
-    } catch (err) {
-      updateLocalDiskStatusUI('offline', { reason: `Disk read failed: ${(err && err.message) || 'network unreachable'}` });
-    }
   }
 
   let _cloudSyncDebounceTimer = null;
@@ -958,13 +740,11 @@
   if (typeof window !== 'undefined') {
     window.addEventListener('pagehide', () => {
       if (_cloudSyncDebounceTimer) flushBackgroundSync();
-      if (_localDiskSaveTimer) flushLocalDiskSave(true);
     });
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'hidden') {
-          if (_cloudSyncDebounceTimer) flushBackgroundSync();
-          if (_localDiskSaveTimer) flushLocalDiskSave(true);
+        if (document.visibilityState === 'hidden' && _cloudSyncDebounceTimer) {
+          flushBackgroundSync();
         }
       });
     }
@@ -977,7 +757,6 @@
       localStorage.setItem(STORAGE_KEYS.USER_STATES, JSON.stringify(userStates));
     }
     scheduleBackgroundSync();
-    scheduleLocalDiskSave();
     scheduleGistAutoSync();
   }
 
@@ -987,7 +766,6 @@
     } else {
       localStorage.setItem(STORAGE_KEYS.TEST_HISTORY, JSON.stringify(monthlyTestHistory));
     }
-    scheduleLocalDiskSave();
     scheduleGistAutoSync();
   }
 

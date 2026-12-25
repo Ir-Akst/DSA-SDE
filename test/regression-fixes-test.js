@@ -303,63 +303,6 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     assert.strictEqual(delRes.status, 200);
   });
 
-  await asyncTest('8. Server /api/local-backup persists atomically, rotates .prev.json, guards empty overwrites, and blocks non-loopback (403)', async () => {
-    const initial = await invokeServer('GET', '/api/local-backup');
-    assert.strictEqual(initial.status, 200);
-    assert.strictEqual(JSON.parse(initial.body).exists, false);
-
-    const bundle1 = {
-      app: 'AlgoRecall',
-      data: { userStates: { p1: { solved: true, lastReviewed: '2026-12-20T10:00:00Z' } } }
-    };
-    const save1 = await invokeServer('POST', '/api/local-backup', { 'content-type': 'application/json' }, JSON.stringify({ bundle: bundle1 }));
-    assert.strictEqual(save1.status, 200);
-    const save1Json = JSON.parse(save1.body);
-    assert.strictEqual(save1Json.success, true);
-    assert.strictEqual(save1Json.solvedCount, 1);
-
-    const backupPath = path.join(tmpDataDir, 'local-workspace.json');
-    const prevPath = path.join(tmpDataDir, 'local-workspace.prev.json');
-    assert.ok(fs.existsSync(backupPath), 'local-workspace.json should exist on disk');
-
-    const get1 = await invokeServer('GET', '/api/local-backup');
-    const get1Json = JSON.parse(get1.body);
-    assert.strictEqual(get1.status, 200);
-    assert.strictEqual(get1Json.exists, true);
-    assert.strictEqual(get1Json.solvedCount, 1);
-    assert.strictEqual(get1Json.bundle.data.userStates.p1.solved, true);
-
-    const emptySave = await invokeServer('POST', '/api/local-backup', { 'content-type': 'application/json' }, JSON.stringify({ bundle: { app: 'AlgoRecall', data: { userStates: {} } } }));
-    const emptyJson = JSON.parse(emptySave.body);
-    assert.strictEqual(emptySave.status, 200);
-    assert.strictEqual(emptyJson.skippedEmptyOverwrite, true);
-    assert.strictEqual(emptyJson.existingSolvedCount, 1);
-    const stillPopulated = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
-    assert.strictEqual(stillPopulated.bundle.data.userStates.p1.solved, true);
-
-    const bundle2 = {
-      app: 'AlgoRecall',
-      data: {
-        userStates: {
-          p1: { solved: true, lastReviewed: '2026-12-20T10:00:00Z' },
-          p2: { solved: true, lastReviewed: '2026-12-21T10:00:00Z' }
-        }
-      }
-    };
-    const save2 = await invokeServer('POST', '/api/local-backup', { 'content-type': 'application/json' }, JSON.stringify({ bundle: bundle2 }));
-    assert.strictEqual(save2.status, 200);
-    assert.strictEqual(JSON.parse(save2.body).solvedCount, 2);
-    assert.ok(fs.existsSync(prevPath), 'local-workspace.prev.json should be created on rotation');
-    const prevContent = JSON.parse(fs.readFileSync(prevPath, 'utf8'));
-    assert.strictEqual(Object.keys(prevContent.bundle.data.userStates).length, 1);
-
-    const forbidden = await invokeServer('GET', '/api/local-backup', {}, null, '192.168.1.50');
-    assert.strictEqual(forbidden.status, 403);
-
-    const methodNotAllowed = await invokeServer('DELETE', '/api/local-backup');
-    assert.strictEqual(methodNotAllowed.status, 405);
-  });
-
   test('9. SRSEngine and RevisionSessionController agree on due counts for YYYY-MM-DD, ISO timestamps, and legacy nextReview', () => {
     const SRSEngine = require('../js/srs-engine');
     const RSC = require('../js/revision-session-controller');
