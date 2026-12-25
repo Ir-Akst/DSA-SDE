@@ -1237,7 +1237,7 @@
      * Shifts subsequent positions, preserves topic order & task identity
      */
     insertDay(progressRef, positionIndex = 1, options = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       const targetSeq = Math.max(1, parseInt(positionIndex, 10) || 1);
       const bufferReason = options.bufferReason || options.reason || 'Study buffer & rest day';
 
@@ -1290,7 +1290,7 @@
      * - Preserves completed tasks and their historical completion dates
      */
     shiftRoadmap(progressRef, fromDayIndex = 1, shiftCount = 1, options = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       const startDay = Math.max(1, parseInt(fromDayIndex, 10) || 1);
       const count = Math.max(1, parseInt(shiftCount, 10) || 1);
       const stream = options.stream || 'both'; // 'both' | 'current_learning' | 'foundation_revision'
@@ -1377,7 +1377,7 @@
      * checks for unrealistic deadlines, and provides before/after preview
      */
     condenseRoadmap(progressRef, options = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       const fromDayIndex = Math.max(1, parseInt(options.fromDay ?? options.fromDayIndex, 10) || 1);
       const dailyMinutes = Math.max(30, parseInt(options.dailyMinutes, 10) || roadmap.settings.dailyMinutes || 120);
       const weeklyStudyDays = Math.max(1, Math.min(7, parseInt(options.weeklyDays ?? options.weeklyStudyDays, 10) || roadmap.settings.weeklyStudyDays || 5));
@@ -1527,7 +1527,7 @@
      * Move Day to a new position, checking for prerequisite conflicts
      */
     moveDay(progressRef, fromDayIndex, toDayIndex) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       const fromIdx = Math.max(0, Math.min(roadmap.days.length - 1, fromDayIndex - 1));
       const toIdx = Math.max(0, Math.min(roadmap.days.length - 1, toDayIndex - 1));
 
@@ -1570,7 +1570,7 @@
      * Move Task to another day
      */
     moveTask(progressRef, arg1, arg2, arg3) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       let targetDayIndex;
       let foundTask = null;
       let sourceDay = null;
@@ -1625,7 +1625,7 @@
      * Reorder tasks within a day
      */
     reorderTasksWithinDay(progressRef, dayIndex, taskIdsOrder = []) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       const day = roadmap.days[dayIndex - 1];
       if (!day || !Array.isArray(day.tasks)) return { success: false };
 
@@ -1657,7 +1657,7 @@
      * Get unique ordered topic list and statistics for a given stream
      */
     getTopicsList(progressRef, streamType = 'current_learning', explicitRoadmap = null) {
-      const roadmap = explicitRoadmap || this.get120DayRoadmap(progressRef);
+      const roadmap = explicitRoadmap || this.getActiveRoadmapObj(progressRef);
       if (!roadmap || !Array.isArray(roadmap.days)) return [];
 
       const topicMap = new Map();
@@ -1714,7 +1714,7 @@
      * Re-allocates contiguous daily task assignments while strictly preserving completed task history & problem identity
      */
     moveTopic(progressRef, streamType = 'current_learning', topicName, directionOrNewIndex) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       if (!roadmap || !Array.isArray(roadmap.days)) {
         return { success: false, message: 'Invalid roadmap' };
       }
@@ -1755,7 +1755,7 @@
      * Reorder topics in a stream according to a custom topic array
      */
     reorderTopics(progressRef, streamType = 'current_learning', newTopicOrder = [], options = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       if (!roadmap || !Array.isArray(roadmap.days)) {
         return { success: false, message: 'Invalid roadmap' };
       }
@@ -1964,7 +1964,7 @@
      * Split Day workload across 2 days
      */
     splitDay(progressRef, dayIndex, options = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       const day = roadmap.days[dayIndex - 1];
       if (!day) return { success: false, message: 'Day not found.' };
 
@@ -2028,7 +2028,7 @@
      * Merge compatible days
      */
     mergeDays(progressRef, firstDayIndex, secondDayIndex) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       const d1 = roadmap.days[firstDayIndex - 1];
       const d2 = roadmap.days[secondDayIndex - 1];
       if (!d1 || !d2) return { success: false, message: 'Days to merge not found.' };
@@ -2075,7 +2075,7 @@
      * Skip Task with audit reason (Never marks problem as mastered in SRS)
      */
     skipTask(progressRef, arg1, arg2, arg3, arg4) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       let foundTask = null;
       let reason = '';
 
@@ -2116,7 +2116,7 @@
      * Replace Task while preserving audit trail
      */
     replaceTask(progressRef, taskId, newTaskData = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       let foundTask = null;
 
       for (const d of roadmap.days) {
@@ -2145,7 +2145,7 @@
      * Defer Task
      */
     deferTask(progressRef, arg1, arg2, arg3) {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       let foundTask = null;
       let reason = '';
 
@@ -2187,7 +2187,7 @@
      * Does NOT destroy or overwrite existing roadmap!
      */
     extendRoadmap(progressRef, numDays = 7, blockType = 'revision_cycle') {
-      const roadmap = this.get120DayRoadmap(progressRef);
+      const roadmap = this.getActiveRoadmapObj(progressRef);
       const count = Math.max(1, parseInt(numDays, 10) || 7);
       const currentTotal = roadmap.days.length;
 

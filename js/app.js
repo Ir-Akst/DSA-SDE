@@ -2571,9 +2571,7 @@
         const todayPlan = (typeof RoadmapEngine.getTodayAuthoritativePlan === 'function')
           ? RoadmapEngine.getTodayAuthoritativePlan(allProblems, userStates)
           : null;
-        const plan120 = (typeof RoadmapEngine.get120DayRoadmap === 'function')
-          ? RoadmapEngine.get120DayRoadmap(userStates)
-          : null;
+        const plan120 = getActiveRoadmapPlan();
         const dayNumber = todayPlan?.dayNumber || 1;
         const activeDay = (plan120?.days && plan120.days.length > 0)
           ? (plan120.days.find(d => (d.sequenceIndex || d.dayNumber) === dayNumber) || plan120.days[0])
@@ -2681,9 +2679,7 @@
         const todayPlan = (typeof RoadmapEngine.getTodayAuthoritativePlan === 'function')
           ? RoadmapEngine.getTodayAuthoritativePlan(allProblems, userStates)
           : null;
-        const plan120 = (typeof RoadmapEngine.get120DayRoadmap === 'function')
-          ? RoadmapEngine.get120DayRoadmap(userStates)
-          : null;
+        const plan120 = getActiveRoadmapPlan();
         const dayNumber = todayPlan?.dayNumber || 1;
         const activeDay = (plan120?.days && plan120.days.length > 0)
           ? (plan120.days.find(d => (d.sequenceIndex || d.dayNumber) === dayNumber) || plan120.days[0])
@@ -3178,9 +3174,7 @@
       nextProbId = todayPlan.streamB.problems.find(p => !userStates[p.id]?.lastReviewed && !userStates[p.id]?.solved)?.id;
     }
     if (!nextProbId) {
-      const plan120 = (typeof RoadmapEngine.get120DayRoadmap === 'function')
-        ? RoadmapEngine.get120DayRoadmap(userStates)
-        : null;
+      const plan120 = getActiveRoadmapPlan();
       const dayNumber = todayPlan?.dayNumber || 1;
       const activeDay = (plan120?.days && plan120.days.length > 0)
         ? (plan120.days.find(d => (d.sequenceIndex || d.dayNumber) === dayNumber) || plan120.days[0])
@@ -9054,7 +9048,7 @@
           showPlanConfirmation('Revision queue is already empty.');
           return;
         }
-        const ok = confirm(`Remove all ${targetIds.length} problems from Revision Queue and mark them Unsolved?\n\nYour active roadmap progress will reset to Day 1 (On track). Bookmarks and personal notes will be kept.`);
+        const ok = confirm(`Remove all ${targetIds.length} problems from Revision Queue and mark them Unsolved?\n\nYour active roadmap progress will reset to Day 1 (On track). Bookmarks, personal notes, and XP/streak will be kept (use Settings → Reset to clear XP too).`);
         if (!ok) return;
         targetIds.forEach(id => {
           const prev = userStates[id] || {};

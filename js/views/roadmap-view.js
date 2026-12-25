@@ -1357,7 +1357,7 @@
       <div style="margin-top:16px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <h3 style="font-size:15px; font-weight:700; color:#f8fafc; margin:0;">
-            <i class="fa-solid fa-calendar-days" style="color:var(--primary); margin-right:6px;"></i> 120-Day Interactive Calendar Overview
+            <i class="fa-solid fa-calendar-days" style="color:var(--primary); margin-right:6px;"></i> ${plan120.days.length}-Day Interactive Calendar Overview
           </h3>
           <span style="font-size:12px; color:var(--text-dim);">${totalWeeks} Total Weeks (${plan120.days.length} Days)</span>
         </div>
@@ -2509,7 +2509,9 @@
       const resetBtn = e.target.closest('#btn-detail-restore-original');
       if (resetBtn) {
         const selectedId = resetBtn.dataset.id || (RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : null);
-        const label = selectedId === 'core_90_neetcode' ? 'original 90-day Core plan' : 'original 120-day plan';
+        const targetPlan = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(selectedId, getStates()) : null;
+        const totalDays = targetPlan?.days?.length || (selectedId === 'core_90_neetcode' ? 90 : 120);
+        const label = `original ${totalDays}-day plan`;
         if (window.RoadmapEngine && confirm(`Reset this roadmap back to the ${label}? Custom edits will reset cleanly while keeping your solved history.`)) {
           RoadmapEngine.restoreDefaultRoadmap(getStates(), selectedId);
           editorWorkingRoadmap = null;
@@ -3184,7 +3186,9 @@
     const onRestoreDefault = () => {
       if (!window.RoadmapEngine) return;
       const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : null;
-      const label = selectedId === 'core_90_neetcode' ? 'original 90-day Core plan' : 'original 120-day plan';
+      const targetPlan = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(selectedId, getStates()) : null;
+      const totalDays = targetPlan?.days?.length || (selectedId === 'core_90_neetcode' ? 90 : 120);
+      const label = `original ${totalDays}-day plan`;
       if (confirm(`Reset this roadmap back to the ${label}? Custom edits and auto-shifted layout will reset cleanly while preserving all solved problems.`)) {
         RoadmapEngine.restoreDefaultRoadmap(getStates(), selectedId);
         editorWorkingRoadmap = null;

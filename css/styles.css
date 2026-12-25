@@ -11073,6 +11073,7 @@ body.font-dyslexic,
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+  gap: 16px;
   margin-top: auto;
 }
 
@@ -11080,6 +11081,7 @@ body.font-dyslexic,
   font-size: 11.5px;
   color: #64748b;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .split-col-val {
