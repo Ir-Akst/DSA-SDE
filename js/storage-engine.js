@@ -134,6 +134,9 @@
       });
     }
 
+    if (existingRm.completedDays || incomingRm.completedDays) {
+      merged.completedDays = { ...(existingRm.completedDays || {}), ...(incomingRm.completedDays || {}) };
+    }
     if (existingRm.deferredRollovers || incomingRm.deferredRollovers) {
       merged.deferredRollovers = { ...(existingRm.deferredRollovers || {}), ...(incomingRm.deferredRollovers || {}) };
     }
@@ -147,18 +150,37 @@
     if (existingRm.dsa120Roadmap || incomingRm.dsa120Roadmap) {
       merged.dsa120Roadmap = mergeRoadmapTrack(existingRm.dsa120Roadmap, incomingRm.dsa120Roadmap, mergedStates);
     }
+    if (existingRm.core90Roadmap || incomingRm.core90Roadmap) {
+      merged.core90Roadmap = mergeRoadmapTrack(existingRm.core90Roadmap, incomingRm.core90Roadmap, mergedStates);
+    }
     if (existingRm.pedagogical120Roadmap || incomingRm.pedagogical120Roadmap) {
       merged.pedagogical120Roadmap = mergeRoadmapTrack(existingRm.pedagogical120Roadmap, incomingRm.pedagogical120Roadmap, mergedStates);
     }
 
-    if (Array.isArray(existingRm.customRoadmaps) || Array.isArray(incomingRm.customRoadmaps)) {
-      const customMap = new Map();
-      (existingRm.customRoadmaps || []).forEach(c => { if (c && c.id) customMap.set(c.id, c); });
-      (incomingRm.customRoadmaps || []).forEach(c => {
-        if (!c || !c.id) return;
-        customMap.set(c.id, customMap.has(c.id) ? mergeRoadmapTrack(customMap.get(c.id), c, mergedStates) : c);
-      });
-      merged.customRoadmaps = Array.from(customMap.values());
+    const hasExistingCustom = existingRm.customRoadmaps && typeof existingRm.customRoadmaps === 'object';
+    const hasIncomingCustom = incomingRm.customRoadmaps && typeof incomingRm.customRoadmaps === 'object';
+    if (hasExistingCustom || hasIncomingCustom) {
+      if (Array.isArray(existingRm.customRoadmaps) || Array.isArray(incomingRm.customRoadmaps)) {
+        const customMap = new Map();
+        (Array.isArray(existingRm.customRoadmaps) ? existingRm.customRoadmaps : Object.values(existingRm.customRoadmaps || {})).forEach(c => { if (c && c.id) customMap.set(c.id, c); });
+        (Array.isArray(incomingRm.customRoadmaps) ? incomingRm.customRoadmaps : Object.values(incomingRm.customRoadmaps || {})).forEach(c => {
+          if (!c || !c.id) return;
+          customMap.set(c.id, customMap.has(c.id) ? mergeRoadmapTrack(customMap.get(c.id), c, mergedStates) : c);
+        });
+        merged.customRoadmaps = Array.from(customMap.values());
+      } else {
+        const customMerged = {};
+        const keys = new Set([
+          ...Object.keys(existingRm.customRoadmaps || {}),
+          ...Object.keys(incomingRm.customRoadmaps || {})
+        ]);
+        keys.forEach(k => {
+          const cur = existingRm.customRoadmaps && existingRm.customRoadmaps[k];
+          const inc = incomingRm.customRoadmaps && incomingRm.customRoadmaps[k];
+          customMerged[k] = (cur && inc) ? mergeRoadmapTrack(cur, inc, mergedStates) : (inc || cur);
+        });
+        merged.customRoadmaps = customMerged;
+      }
     }
     return merged;
   };

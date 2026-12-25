@@ -540,6 +540,90 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     }
   });
 
+  test('15. StorageEngine smart-merge preserves core90Roadmap, object-map customRoadmaps, and completedDays', () => {
+    memStore.clear();
+    memStore.set('algorecall_roadmap_progress_v1', JSON.stringify({
+      activeTrack: 'core_90_neetcode',
+      completedDays: { d1: true },
+      core90Roadmap: {
+        id: 'core_90_neetcode',
+        updatedAt: '2026-12-25T10:00:00Z',
+        laterProblemIds: ['p-c90-local'],
+        problemListCompletedIds: ['p-c90-done-local'],
+        days: [
+          { dayNumber: 1, isCompleted: true, notes: 'Local c90 note' },
+          { dayNumber: 2, isCompleted: false, notes: '' }
+        ]
+      },
+      customRoadmaps: {
+        custom_1: {
+          id: 'custom_1',
+          updatedAt: '2026-12-25T10:00:00Z',
+          laterProblemIds: ['p-cust-local'],
+          days: [
+            { dayNumber: 1, isCompleted: true, notes: 'Local custom note' },
+            { dayNumber: 2, isCompleted: false, notes: '' }
+          ]
+        }
+      }
+    }));
+
+    const mergeRes = StorageEngine.applyImportBundle({
+      app: 'AlgoRecall',
+      version: StorageEngine.SCHEMA_VERSION,
+      data: {
+        problems: [],
+        userStates: {
+          'p-c90-done-local': { solved: true, lastReviewed: '2026-12-24T10:00:00Z' },
+          'p-c90-done-remote': { solved: true, lastReviewed: '2026-12-25T10:00:00Z' }
+        },
+        roadmapProgress: {
+          completedDays: { d2: true },
+          core90Roadmap: {
+            id: 'core_90_neetcode',
+            updatedAt: '2026-12-24T10:00:00Z',
+            laterProblemIds: ['p-c90-remote'],
+            problemListCompletedIds: ['p-c90-done-remote'],
+            days: [
+              { dayNumber: 1, isCompleted: false, notes: 'Remote c90 note' },
+              { dayNumber: 2, isCompleted: true, notes: 'Remote d2 note' }
+            ]
+          },
+          customRoadmaps: {
+            custom_1: {
+              id: 'custom_1',
+              updatedAt: '2026-12-24T10:00:00Z',
+              laterProblemIds: ['p-cust-remote'],
+              days: [
+                { dayNumber: 1, isCompleted: false, notes: '' },
+                { dayNumber: 2, isCompleted: true, notes: 'Remote custom d2' }
+              ]
+            },
+            custom_2: {
+              id: 'custom_2',
+              days: [{ dayNumber: 1, isCompleted: true, notes: 'Incoming only' }]
+            }
+          }
+        }
+      }
+    }, 'merge');
+
+    assert.strictEqual(mergeRes.success, true);
+    const rm = JSON.parse(memStore.get('algorecall_roadmap_progress_v1'));
+    assert.deepStrictEqual(rm.completedDays, { d1: true, d2: true });
+    assert.strictEqual(rm.core90Roadmap.days[0].isCompleted, true);
+    assert.strictEqual(rm.core90Roadmap.days[0].notes, 'Local c90 note');
+    assert.strictEqual(rm.core90Roadmap.days[1].isCompleted, true);
+    assert.deepStrictEqual(rm.core90Roadmap.problemListCompletedIds, ['p-c90-done-local', 'p-c90-done-remote']);
+    assert.deepStrictEqual(rm.core90Roadmap.laterProblemIds, ['p-c90-local', 'p-c90-remote']);
+    assert.strictEqual(Array.isArray(rm.customRoadmaps), false, 'Object-map customRoadmaps must stay an object map');
+    assert.strictEqual(rm.customRoadmaps.custom_1.days[0].isCompleted, true);
+    assert.strictEqual(rm.customRoadmaps.custom_1.days[1].isCompleted, true);
+    assert.strictEqual(rm.customRoadmaps.custom_1.days[0].notes, 'Local custom note');
+    assert.deepStrictEqual(rm.customRoadmaps.custom_1.laterProblemIds, ['p-cust-local', 'p-cust-remote']);
+    assert.strictEqual(rm.customRoadmaps.custom_2.days[0].notes, 'Incoming only');
+  });
+
   try {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   } catch (_) {}
