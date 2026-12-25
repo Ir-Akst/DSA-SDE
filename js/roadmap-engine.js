@@ -81,9 +81,18 @@
               t.revisionReason === 'Migrated from v7 fixed schedule' ||
               (Array.isArray(t.problemIds) && t.problemIds.includes('prob-363-user-input-output-data-types'))
             ));
+          const repoUserStates = (repo && typeof repo.getUserStates === 'function') ? (repo.getUserStates(ctx) || {}) : (this.progress.userStates || {});
+          const hasSolved = Object.values(repoUserStates).some(s => s && (s.lastReviewed || s.solved) && s.lastRating !== 'failed');
+          const hasZombieCompletedState = !hasSolved && Boolean(
+            this.progress.dsa120Roadmap && (
+              (Array.isArray(this.progress.dsa120Roadmap.problemListCompletedIds) && this.progress.dsa120Roadmap.problemListCompletedIds.length > 0) ||
+              (Array.isArray(this.progress.dsa120Roadmap.days) && this.progress.dsa120Roadmap.days.some(d => d && (d._repackedEmpty || (Array.isArray(d._compactedSolvedIds) && d._compactedSolvedIds.length > 0))))
+            )
+          );
           const needsDualStreamMigration = !this.progress.migratedToDualStream_v11 ||
             !this.progress.dsa120Roadmap ||
             hasV7LegacyDays ||
+            hasZombieCompletedState ||
             (this.progress.dsa120Roadmap.schemaVersion || 0) < targetSchemaVersion ||
             (this.progress.activeTrack === 'pedagogical_120' && !this.progress.explicitlyChosePedagogicalTrack) ||
             this.progress.dsa120Roadmap.track === 'pedagogical_120';
@@ -95,22 +104,31 @@
               if (this.progress.dsa120Roadmap?.days) {
                 this.progress.dsa120Roadmap.days.forEach(d => {
                   if (d.notes) oldNotes[d.dayNumber] = d.notes;
-                  if (d.isCompleted) oldCompleted[d.dayNumber] = true;
+                  if (hasSolved && d.isCompleted) oldCompleted[d.dayNumber] = true;
                 });
               }
-              this.progress.dsa120Roadmap = r120.generateBaselineTemplate(this.progress.userStates || {}, { track: 'dual_stream_120' });
+              this.progress.dsa120Roadmap = r120.generateBaselineTemplate(repoUserStates, { track: 'dual_stream_120', disableAdaptiveOffset: !hasSolved });
               if (this.progress.dsa120Roadmap?.days) {
                 this.progress.dsa120Roadmap.days.forEach(d => {
                   if (oldNotes[d.dayNumber]) d.notes = oldNotes[d.dayNumber];
                   if (oldCompleted[d.dayNumber]) d.isCompleted = true;
                 });
               }
-              this.progress.activeTrack = 'dual_stream_120';
+              if (hasZombieCompletedState) {
+                this.progress.completedDays = {};
+                this.progress.deferredRollovers = {};
+              }
+              const keepActiveTrack = this.progress.activeTrack === 'core_90_neetcode' ||
+                (this.progress.activeTrack === 'striver_hero' && this.progress.explicitlyChoseLegacyTrack) ||
+                Boolean(this.progress.activeTrack && this.progress.customRoadmaps && this.progress.customRoadmaps[this.progress.activeTrack]);
+              if (!keepActiveTrack) {
+                this.progress.activeTrack = 'dual_stream_120';
+                this.progress.explicitlyChosePedagogicalTrack = false;
+                this.progress.explicitlyChoseLegacyTrack = false;
+              }
               this.progress.migratedToDualStream_v11 = true;
               this.progress.migratedToDualStream_v10 = true;
               this.progress.migratedToDualStream_v9 = true;
-              this.progress.explicitlyChosePedagogicalTrack = false;
-              this.progress.explicitlyChoseLegacyTrack = false;
               this.progress.migratedToPedagogical_v7 = true;
               this.saveProgress();
             }
@@ -399,6 +417,8 @@
 
     restoreDefaultRoadmap(userStates = {}, targetTrackId = null) {
       if (!this.progress) this.initProgress();
+      this.progress.completedDays = {};
+      this.progress.deferredRollovers = {};
       const chosenId = targetTrackId || this.progress.activeTrack;
       if (chosenId === 'core_90_neetcode') {
         delete this.progress.core90Roadmap;
@@ -455,6 +475,9 @@
           : (days.find(d => d && d.dayType !== 'buffer' && !d.isBufferDay && !isDone(d)) || days[0] || {});
         const aTask = activeDay.streams?.current_learning || (activeDay.tasks || []).find(t => t.stream === 'current_learning') || activeDay.tasks?.[0] || {};
         const bTask = activeDay.streams?.foundation_revision || (activeDay.tasks || []).find(t => t.stream === 'foundation_revision') || null;
+        const laterSet = new Set(Array.isArray(rm?.laterProblemIds) ? rm.laterProblemIds : []);
+        const filteredAIds = (aTask.problemIds || []).filter(id => !laterSet.has(id));
+        const filteredBIds = bTask ? (bTask.problemIds || []).filter(id => !laterSet.has(id)) : [];
         const r120 = getRoadmap120();
         const dueProbs = (typeof window !== 'undefined' && window.SRSEngine)
           ? (allProblems || []).filter(p => window.SRSEngine.isDue(userStates[p.id]))
@@ -478,8 +501,8 @@
             topic: aTask.topicId || aTask.topic || '',
             subtopic: aTask.subtopicId || aTask.subtopic || '',
             objectives: aTask.objectives || '',
-            problemIds: aTask.problemIds || [],
-            targetCount: (aTask.problemIds || []).length,
+            problemIds: filteredAIds,
+            targetCount: filteredAIds.length,
             estimatedMinutes: aTask.estimatedMinutes || 60,
             status: aTask.status || 'pending',
             taskId: aTask.taskId
@@ -488,8 +511,8 @@
             topic: bTask.topicId || bTask.topic || '',
             subtopic: bTask.subtopicId || bTask.subtopic || '',
             objectives: bTask.objectives || '',
-            problemIds: bTask.problemIds || [],
-            targetCount: (bTask.problemIds || []).length,
+            problemIds: filteredBIds,
+            targetCount: filteredBIds.length,
             estimatedMinutes: bTask.estimatedMinutes || 30,
             status: bTask.status || 'pending',
             taskId: bTask.taskId
@@ -622,13 +645,20 @@
           description: 'Tight pattern-first roadmap covering all NeetCode 150 problems in dependency order (Easy → Medium → Hard). Zero A2Z fluff.',
           track: 'pedagogical_120',
           schemaVersion: 7,
+          settings: {
+            startDate: days[0]?.scheduledDate || new Date().toISOString().slice(0, 10)
+          },
           updatedAt: new Date().toISOString(),
           days
         };
       } else {
-        // Keep completion synced both ways on problem solves/unsolves without clobbering manual buffer toggles
+        const r120Norm = getRoadmap120();
+        if (r120Norm && typeof r120Norm.normalizeRoadmap === 'function') {
+          r120Norm.normalizeRoadmap(this.progress.core90Roadmap);
+        }
+        // Keep completion synced both ways on problem solves/unsolves without clobbering manual/compacted/rolled-over slots
         this.progress.core90Roadmap.days.forEach(d => {
-          if (d.dayType === 'buffer' || d.isBufferDay) return;
+          if (d.dayType === 'buffer' || d.isBufferDay || d._repackedEmpty || d._laterEmpty || d._rolledOverTo) return;
           const pIds = d.streams?.current_learning?.problemIds || d.tasks?.[0]?.problemIds || [];
           const allDone = pIds.length > 0 && pIds.every(isSolved);
           if (allDone) {
@@ -850,7 +880,7 @@
     saveRoadmap(trackId, roadmap) {
       if (!this.progress) this.initProgress();
       if (!roadmap) return { success: false, error: 'No roadmap provided' };
-      if (!trackId || trackId === 'dual_stream_120' || trackId === this.progress.activeTrack) {
+      if (!trackId || trackId === 'dual_stream_120') {
         this.save120DayRoadmap(roadmap);
         return { success: true, trackId: 'dual_stream_120' };
       }

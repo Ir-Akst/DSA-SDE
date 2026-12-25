@@ -1366,9 +1366,7 @@
     if (statProgressBarEl) statProgressBarEl.style.width = `${completionPct}%`;
     if (statProgressSubEl) {
       const pace = getActiveRoadmapPace(todayPlan);
-      const trackName = (RoadmapEngine.progress?.activeTrack === 'dual_stream_120')
-        ? '120-Day Dual-Stream'
-        : (RoadmapEngine.progress?.activeTrack === 'pedagogical_120' ? '120-Day Pedagogical' : 'Active Track');
+      const trackName = getActiveRoadmapLabel(RoadmapEngine.progress?.activeTrack);
       const paceNote = pace.daysBehind > 0
         ? `${pace.label} (Calendar Day ${pace.expectedDay})`
         : pace.label;
@@ -4847,7 +4845,7 @@
       clearSearchBtn.style.display = searchVal ? 'block' : 'none';
     }
 
-    const activeLaterSet = new Set((window.RoadmapEngine && RoadmapEngine.get120DayRoadmap ? RoadmapEngine.get120DayRoadmap(userStates)?.laterProblemIds : []) || []);
+    const activeLaterSet = new Set(getActiveRoadmapPlan()?.laterProblemIds || []);
 
     // Filter problems
     const filtered = allProblems.filter(p => {
@@ -9056,7 +9054,7 @@
           showPlanConfirmation('Revision queue is already empty.');
           return;
         }
-        const ok = confirm(`Remove all ${targetIds.length} problems from Revision Queue and mark them Unsolved?\n\nYour bookmarks and personal notes will be kept.`);
+        const ok = confirm(`Remove all ${targetIds.length} problems from Revision Queue and mark them Unsolved?\n\nYour active roadmap progress will reset to Day 1 (On track). Bookmarks and personal notes will be kept.`);
         if (!ok) return;
         targetIds.forEach(id => {
           const prev = userStates[id] || {};
@@ -9072,8 +9070,12 @@
         }
         activeRecallSessionState = null;
         saveUserStates();
+        if (window.RoadmapEngine && typeof window.RoadmapEngine.restoreDefaultRoadmap === 'function') {
+          const activeTrack = RoadmapEngine.getActiveRoadmapId ? RoadmapEngine.getActiveRoadmapId() : 'dual_stream_120';
+          RoadmapEngine.restoreDefaultRoadmap(userStates, activeTrack);
+        }
         renderAll();
-        showPlanConfirmation(`Removed ${targetIds.length} problems from Revision Queue and marked them Unsolved.`);
+        showPlanConfirmation(`Removed ${targetIds.length} problems from Revision Queue and reset roadmap to Day 1.`);
         return;
       }
 

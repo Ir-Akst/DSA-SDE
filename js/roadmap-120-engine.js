@@ -777,24 +777,31 @@
           progressRef.pedagogical120Roadmap = this.generatePedagogicalBaseline(userStates, options);
         }
         return this.normalizeRoadmap(progressRef.pedagogical120Roadmap);
-      } else if (!progressRef.dsa120Roadmap || progressRef.dsa120Roadmap.track === 'pedagogical_120' || isLegacyDay1 || progressRef.activeTrack !== 'dual_stream_120') {
+      } else if (!progressRef.dsa120Roadmap || progressRef.dsa120Roadmap.track === 'pedagogical_120' || isLegacyDay1) {
+        const hasSolved = Boolean(userStates && Object.values(userStates).some(s => s && (s.lastReviewed || s.solved) && s.lastRating !== 'failed'));
         const oldNotes = {};
         const oldCompleted = {};
         if (progressRef.dsa120Roadmap?.days) {
           progressRef.dsa120Roadmap.days.forEach(d => {
             if (d.notes) oldNotes[d.dayNumber] = d.notes;
-            if (d.isCompleted) oldCompleted[d.dayNumber] = true;
+            if (hasSolved && d.isCompleted) oldCompleted[d.dayNumber] = true;
           });
         }
-        progressRef.dsa120Roadmap = this.generateBaselineTemplate(userStates, { ...options, track: 'dual_stream_120' });
+        progressRef.dsa120Roadmap = this.generateBaselineTemplate(userStates, { ...options, track: 'dual_stream_120', disableAdaptiveOffset: !hasSolved });
         if (progressRef.dsa120Roadmap?.days) {
           progressRef.dsa120Roadmap.days.forEach(d => {
             if (oldNotes[d.dayNumber]) d.notes = oldNotes[d.dayNumber];
             if (oldCompleted[d.dayNumber]) d.isCompleted = true;
           });
         }
-        progressRef.activeTrack = 'dual_stream_120';
-        progressRef.explicitlyChosePedagogicalTrack = false;
+        const keepActiveTrack = progressRef.activeTrack === 'core_90_neetcode' ||
+          progressRef.activeTrack === 'pedagogical_120' ||
+          (progressRef.activeTrack === 'striver_hero' && progressRef.explicitlyChoseLegacyTrack) ||
+          Boolean(progressRef.activeTrack && progressRef.customRoadmaps && progressRef.customRoadmaps[progressRef.activeTrack]);
+        if (!keepActiveTrack) {
+          progressRef.activeTrack = 'dual_stream_120';
+          progressRef.explicitlyChosePedagogicalTrack = false;
+        }
       } else if (!progressRef.dsa120Roadmap.unmixed) {
         progressRef.dsa120Roadmap = this.generateBaselineTemplate(userStates, options);
       }
@@ -959,6 +966,28 @@
       return this.get120DayRoadmap(progressRef, userStates, { ...options, track: 'pedagogical_120' });
     },
 
+    /**
+     * Resolve the currently active roadmap object generically (dual_stream_120,
+     * core_90_neetcode, pedagogical_120, or any custom roadmap) so shared
+     * operations work on whichever track the learner chooses.
+     */
+    getActiveRoadmapObj(progressRef, userStates = {}, options = {}) {
+      const trackId = options.trackId || progressRef?.activeTrack || 'dual_stream_120';
+      if (trackId === 'core_90_neetcode' && progressRef?.core90Roadmap) {
+        return this.normalizeRoadmap(progressRef.core90Roadmap);
+      }
+      if (trackId === 'pedagogical_120') {
+        if (progressRef?.activeTrack === 'pedagogical_120' && progressRef?.dsa120Roadmap?.track === 'pedagogical_120') {
+          return this.normalizeRoadmap(progressRef.dsa120Roadmap);
+        }
+        return this.getPedagogical120Roadmap(progressRef, userStates, options);
+      }
+      if (progressRef?.customRoadmaps && progressRef.customRoadmaps[trackId]) {
+        return this.normalizeRoadmap(progressRef.customRoadmaps[trackId]);
+      }
+      return this.get120DayRoadmap(progressRef, userStates, options);
+    },
+
     computeSchedulePace(roadmap, userStates = {}, activeDay = null, asOfDate = null) {
       const days = (roadmap && Array.isArray(roadmap.days)) ? roadmap.days : [];
       const totalDays = days.length || 120;
@@ -1033,7 +1062,7 @@
         ? (progressRef?.dsa120Roadmap && progressRef.dsa120Roadmap.track === 'pedagogical_120'
           ? this.normalizeRoadmap(progressRef.dsa120Roadmap)
           : this.generatePedagogicalBaseline(userStates))
-        : this.get120DayRoadmap(progressRef, userStates);
+        : this.getActiveRoadmapObj(progressRef, userStates);
 
       let currentCurriculumDay = 1;
       let foundIncomplete = false;
@@ -1818,7 +1847,7 @@
      * Edit Day: Topic, Subtopic, Stream, Objectives, Problem Target, Notes, Priority, Status
      */
     editDay(progressRef, dayIndex, updates = {}, userStates = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef, userStates);
+      const roadmap = this.getActiveRoadmapObj(progressRef, userStates);
       const day = roadmap.days[dayIndex - 1];
       if (!day) return { success: false, message: 'Day not found.' };
 
@@ -2268,6 +2297,10 @@
       roadmap.problemListCompletedIds = [];
       roadmap.laterProblemIds = [];
       roadmap.laterProblemTopics = {};
+      if (progressRef) {
+        progressRef.completedDays = {};
+        progressRef.deferredRollovers = {};
+      }
       delete roadmap.streamAOffset;
       roadmap._skipAutoRepack = true;
       roadmap.updatedAt = new Date().toISOString();
@@ -2286,7 +2319,7 @@
      * Stream A & Stream B tasks/revisions so the next day displays both days' combined workload.
      */
     advanceDayWithRollover(progressRef, dayNumber, allProblems = [], userStates = {}, options = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef, userStates);
+      const roadmap = this.getActiveRoadmapObj(progressRef, userStates);
       if (!roadmap || !Array.isArray(roadmap.days) || roadmap.days.length === 0) {
         return { success: false, rolledOver: false, message: 'Active roadmap not found.' };
       }
@@ -2441,7 +2474,7 @@
      * and carries its unsolved tasks/revisions forward into the next day so both days' tasks combine.
      */
     rolloverMissedDays(progressRef, allProblems = [], userStates = {}, options = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef, userStates);
+      const roadmap = this.getActiveRoadmapObj(progressRef, userStates);
       if (!roadmap || !Array.isArray(roadmap.days) || roadmap.days.length === 0) {
         return { rolledOver: false };
       }
@@ -2505,10 +2538,13 @@
           taskB.status === 'skipped' || bIds.length === 0 || bIds.every(isProbSolved);
       };
 
-      const maxLearningDay = roadmap.track === 'pedagogical_120' ? roadmap.days.length : 90;
+      const isDualStream120 = roadmap.track === 'dual_stream_120' && roadmap.roadmapId === 'roadmap_120_master' && roadmap.days.length >= 110;
+      const maxLearningDay = isDualStream120 ? 90 : roadmap.days.length;
       const zones = [
         roadmap.days.filter((d, i) => d && (d.sequenceIndex || d.dayNumber || (i + 1)) <= maxLearningDay && !d.isBufferDay && d.dayType !== 'buffer'),
-        roadmap.days.filter((d, i) => d && (d.sequenceIndex || d.dayNumber || (i + 1)) > maxLearningDay && !d.isBufferDay && d.dayType !== 'buffer')
+        isDualStream120
+          ? roadmap.days.filter((d, i) => d && (d.sequenceIndex || d.dayNumber || (i + 1)) > maxLearningDay && !d.isBufferDay && d.dayType !== 'buffer')
+          : []
       ];
 
       let totalMoved = 0;
@@ -2584,7 +2620,7 @@
      * unsolved problems forward across pending days within each topic block.
      */
     repackSolvedFromPlan(progressRef, userStates = {}, options = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef, userStates);
+      const roadmap = this.getActiveRoadmapObj(progressRef, userStates);
       if (!roadmap || !Array.isArray(roadmap.days) || roadmap.days.length === 0) {
         return { changed: false, movedIds: [] };
       }
@@ -2636,7 +2672,8 @@
         (d.tasks || []).some(t => t.status !== 'completed' && t.status !== 'skipped')
       );
       const todayNum = activeDayObj ? (activeDayObj.sequenceIndex || activeDayObj.dayNumber || 1) : 1;
-      const maxLearningDay = roadmap.track === 'pedagogical_120' ? roadmap.days.length : 90;
+      const isDualStream120 = roadmap.track === 'dual_stream_120' && roadmap.roadmapId === 'roadmap_120_master' && roadmap.days.length >= 110;
+      const maxLearningDay = isDualStream120 ? 90 : roadmap.days.length;
 
       // Protect today's active Dashboard problems from being yanked out by Phase 6 revision repeats
       const todayActiveIds = new Set();
@@ -2912,7 +2949,7 @@
      * Restore a problem back into its topic's first pending day if it is marked unsolved later.
      */
     restoreUnsolvedToPlan(progressRef, probId, userStates = {}, topicHint = null) {
-      const roadmap = this.get120DayRoadmap(progressRef, userStates);
+      const roadmap = this.getActiveRoadmapObj(progressRef, userStates);
       if (!roadmap || !probId || !Array.isArray(roadmap.problemListCompletedIds)) {
         return { restored: false };
       }
@@ -2930,7 +2967,7 @@
      * and store it in `roadmap.laterProblemIds` + `laterProblemTopics` for topic-wise listing.
      */
     markProblemForLater(progressRef, probId, userStates = {}, options = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef, userStates);
+      const roadmap = this.getActiveRoadmapObj(progressRef, userStates);
       if (!roadmap || !probId) return { marked: false };
       delete roadmap._skipAutoRepack;
 
@@ -2969,7 +3006,7 @@
      * Move a problem back from "Saved for Later" into its topic's active Day-wise pending plan.
      */
     restoreLaterProblemToPlan(progressRef, probId, userStates = {}, options = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef, userStates);
+      const roadmap = this.getActiveRoadmapObj(progressRef, userStates);
       if (!roadmap || !probId || !Array.isArray(roadmap.laterProblemIds)) {
         return { restored: false };
       }
@@ -2994,7 +3031,7 @@
      * Bulk-restore all "Saved for Later" problems for a topic in a single atomic repack.
      */
     restoreLaterTopicToPlan(progressRef, topicName, userStates = {}, options = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef, userStates);
+      const roadmap = this.getActiveRoadmapObj(progressRef, userStates);
       if (!roadmap || !topicName || !Array.isArray(roadmap.laterProblemIds) || roadmap.laterProblemIds.length === 0) {
         return { restored: false, restoredIds: [] };
       }
@@ -3035,7 +3072,7 @@
     },
 
     getTodayAuthoritativePlan(progressRef, allProblems = [], userStates = {}, options = {}) {
-      const roadmap = this.get120DayRoadmap(progressRef, userStates);
+      const roadmap = this.getActiveRoadmapObj(progressRef, userStates);
       const SRSEngineRef = getSRSEngine();
       const RecommendationEngineRef = getRecommendationEngine();
       const mode = options.schedulingPreference || roadmap.settings.schedulingMode || 'roadmap_aligned';

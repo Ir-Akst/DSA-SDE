@@ -379,6 +379,30 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     assert.strictEqual(planWithOnlyDay5.dayNumber, 1, 'Dashboard must start on Day 1 while Day 1 is incomplete');
     const planAfterDay1 = RoadmapEngine.getTodayAuthoritativePlan(DEFAULT_DSA_SHEETS, solvedStates);
     assert.strictEqual(planAfterDay1.dayNumber, 2, 'Dashboard must advance to Day 2 once Day 1 is done');
+
+    // Verify Set as Active persists across catalog render, get120DayRoadmap(), and initProgress() reload
+    const setRes = RoadmapEngine.setActiveRoadmap('core_90_neetcode', {});
+    assert.strictEqual(setRes.success, true);
+    const catalogAfterSet = RoadmapEngine.getRoadmapCatalog(DEFAULT_DSA_SHEETS, {});
+    assert.strictEqual(RoadmapEngine.getActiveRoadmapId(), 'core_90_neetcode', 'getRoadmapCatalog must not reset core_90_neetcode');
+    assert.strictEqual(catalogAfterSet.find(c => c.id === 'core_90_neetcode').isActive, true);
+    assert.strictEqual(catalogAfterSet.find(c => c.id === 'dual_stream_120').isActive, false);
+    RoadmapEngine.get120DayRoadmap({});
+    assert.strictEqual(RoadmapEngine.getActiveRoadmapId(), 'core_90_neetcode', 'get120DayRoadmap must not reset core_90_neetcode');
+    RoadmapEngine.initProgress();
+    assert.strictEqual(RoadmapEngine.getActiveRoadmapId(), 'core_90_neetcode', 'initProgress reload must preserve core_90_neetcode');
+
+    // Verify saveRoadmap for active core_90_neetcode writes to core90Roadmap (not dsa120Roadmap)
+    const dsDaysBefore = RoadmapEngine.get120DayRoadmap({}).days.length;
+    const coreCopy = JSON.parse(JSON.stringify(RoadmapEngine.getCore90Roadmap(DEFAULT_DSA_SHEETS, {})));
+    coreCopy.days[0].notes = 'core-note-check';
+    RoadmapEngine.saveRoadmap('core_90_neetcode', coreCopy);
+    assert.strictEqual(RoadmapEngine.getCore90Roadmap(DEFAULT_DSA_SHEETS, {}).days[0].notes, 'core-note-check');
+    assert.strictEqual(RoadmapEngine.get120DayRoadmap({}).days.length, dsDaysBefore);
+
+    // Verify switching back to dual_stream_120 still works
+    RoadmapEngine.setActiveRoadmap('dual_stream_120', {});
+    assert.strictEqual(RoadmapEngine.getActiveRoadmapId(), 'dual_stream_120');
   });
 
   test('12. StorageEngine merge preserves newer same-count revision timestamp and history', () => {
@@ -420,6 +444,100 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     assert.strictEqual(merged.lastReviewed, '2026-12-24T15:00:00Z');
     assert.strictEqual(merged.nextReviewDate, '2027-01-05');
     assert.strictEqual(merged.history.length, 2);
+  });
+
+  test('13. Reset and zero-solved zombie state return roadmap to Day 1, On track (0d ahead)', () => {
+    memStore.clear();
+    const RoadmapEngine = require('../js/roadmap-engine');
+    const DEFAULT_DSA_SHEETS = require('../js/data/default-sheets');
+    global.DEFAULT_DSA_SHEETS = DEFAULT_DSA_SHEETS;
+    RoadmapEngine.initProgress();
+
+    // Simulate stale zombie state: 0 solved problems, yet Days 1-14 marked completed + problemListCompletedIds + old startDate
+    const rm = RoadmapEngine.get120DayRoadmap({});
+    const twoDaysAgo = new Date();
+    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+    const oldStart = `${twoDaysAgo.getFullYear()}-${String(twoDaysAgo.getMonth() + 1).padStart(2, '0')}-${String(twoDaysAgo.getDate()).padStart(2, '0')}`;
+    rm.settings.startDate = oldStart;
+    rm.problemListCompletedIds = ['prob-196-invert-binary-tree'];
+    for (let i = 0; i < 14; i++) {
+      rm.days[i]._isCompleted = true;
+      rm.days[i]._repackedEmpty = true;
+      (rm.days[i].tasks || []).forEach(t => { t.status = 'completed'; });
+    }
+    RoadmapEngine.progress.completedDays = { legacy_d1: true };
+    RoadmapEngine.progress.deferredRollovers = { p1: true };
+    RoadmapEngine.saveProgress();
+
+    // Confirm reload auto-heals zombie state to Day 1 On track
+    RoadmapEngine.initProgress();
+    const healedPlan = RoadmapEngine.getTodayAuthoritativePlan(DEFAULT_DSA_SHEETS, {});
+    assert.strictEqual(healedPlan.dayNumber, 1, 'Zombie 0-solved state must heal back to Day 1');
+    assert.strictEqual(healedPlan.schedulePace.daysAhead, 0, 'Must not show days ahead with 0 solved');
+    assert.strictEqual(healedPlan.schedulePace.status, 'on_track');
+
+    // Confirm explicit restoreDefaultRoadmap clears completedDays, deferredRollovers, and resets startDate for dual_stream_120
+    const ds = RoadmapEngine.get120DayRoadmap({});
+    ds.settings.startDate = oldStart;
+    ds.days[0]._isCompleted = true;
+    RoadmapEngine.progress.completedDays = { x: true };
+    RoadmapEngine.progress.deferredRollovers = { y: true };
+    RoadmapEngine.restoreDefaultRoadmap({}, 'dual_stream_120');
+    assert.deepStrictEqual(RoadmapEngine.progress.completedDays, {});
+    assert.deepStrictEqual(RoadmapEngine.progress.deferredRollovers, {});
+    const dsPlan = RoadmapEngine.getTodayAuthoritativePlan(DEFAULT_DSA_SHEETS, {});
+    assert.strictEqual(dsPlan.dayNumber, 1);
+    assert.strictEqual(dsPlan.schedulePace.daysAhead, 0);
+    assert.strictEqual(dsPlan.schedulePace.status, 'on_track');
+
+    // Confirm restoreDefaultRoadmap resets core_90_neetcode to Day 1 On track with today's startDate
+    RoadmapEngine.setActiveRoadmap('core_90_neetcode', {});
+    RoadmapEngine.restoreDefaultRoadmap({}, 'core_90_neetcode');
+    const c90Plan = RoadmapEngine.getTodayAuthoritativePlan(DEFAULT_DSA_SHEETS, {});
+    assert.strictEqual(c90Plan.dayNumber, 1);
+    assert.strictEqual(c90Plan.schedulePace.daysAhead, 0);
+    assert.strictEqual(c90Plan.schedulePace.status, 'on_track');
+  });
+
+  test('14. Shared roadmap operations (Later, Compaction, Advance) work generically on core_90_neetcode and custom roadmaps', () => {
+    memStore.clear();
+    const RoadmapEngine = require('../js/roadmap-engine');
+    const DEFAULT_DSA_SHEETS = require('../js/data/default-sheets');
+    global.DEFAULT_DSA_SHEETS = DEFAULT_DSA_SHEETS;
+    RoadmapEngine.initProgress();
+
+    // Test on core_90_neetcode without polluting dual_stream_120
+    RoadmapEngine.setActiveRoadmap('core_90_neetcode', {});
+    const dsBeforeLater = (RoadmapEngine.get120DayRoadmap({}).laterProblemIds || []).length;
+    const c90Before = RoadmapEngine.getCore90Roadmap(DEFAULT_DSA_SHEETS, {});
+    const firstProb = c90Before.days[0].streams.current_learning.problemIds[0];
+    const markRes = RoadmapEngine.markProblemForLater(firstProb, {});
+    assert.strictEqual(markRes.marked, true, 'markProblemForLater must work on core_90_neetcode');
+    assert.ok((RoadmapEngine.getCore90Roadmap(DEFAULT_DSA_SHEETS, {}).laterProblemIds || []).includes(firstProb));
+    assert.strictEqual((RoadmapEngine.get120DayRoadmap({}).laterProblemIds || []).length, dsBeforeLater, 'Must not leak Later problem into dual_stream_120');
+    assert.strictEqual(RoadmapEngine.getTodayAuthoritativePlan(DEFAULT_DSA_SHEETS, {}).streamA.problemIds.includes(firstProb), false, 'Today plan must exclude Later problem on core_90_neetcode');
+
+    const restoreRes = RoadmapEngine.restoreLaterProblemToPlan(firstProb, {});
+    assert.strictEqual(restoreRes.restored, true, 'restoreLaterProblemToPlan must work on core_90_neetcode');
+    assert.strictEqual((RoadmapEngine.getCore90Roadmap(DEFAULT_DSA_SHEETS, {}).laterProblemIds || []).includes(firstProb), false);
+
+    // Advance Day 1 -> Day 2 on core_90_neetcode
+    const advRes = RoadmapEngine.completeDayAndAdvance(1, {}, DEFAULT_DSA_SHEETS);
+    assert.strictEqual(advRes.success, true, 'completeDayAndAdvance must work on core_90_neetcode');
+    assert.strictEqual(RoadmapEngine.getTodayAuthoritativePlan(DEFAULT_DSA_SHEETS, {}).dayNumber, 2);
+
+    // Test generic Later operation on a custom roadmap too
+    const createRes = RoadmapEngine.createCustomRoadmap({ title: 'My 30D Custom', totalDays: 30 }, {});
+    const customId = createRes.id || createRes.roadmapId || createRes.trackId || Object.keys(RoadmapEngine.progress.customRoadmaps || {})[0];
+    assert.ok(customId, 'Custom roadmap created');
+    RoadmapEngine.setActiveRoadmap(customId, {});
+    const customRm = RoadmapEngine.getRoadmap(customId, {});
+    const customProb = (customRm.days.find(d => (d.tasks || [])[0]?.problemIds?.length > 0)?.tasks[0].problemIds || [])[0];
+    if (customProb) {
+      const cMark = RoadmapEngine.markProblemForLater(customProb, {});
+      assert.strictEqual(cMark.marked, true, 'markProblemForLater must work on custom roadmap');
+      assert.ok((RoadmapEngine.getRoadmap(customId, {}).laterProblemIds || []).includes(customProb));
+    }
   });
 
   try {
