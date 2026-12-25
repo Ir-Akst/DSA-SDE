@@ -10623,7 +10623,7 @@
         coreTotal,
         coreCovered,
         coreCoveragePct: coreTotal > 0 ? Math.round((coreCovered / coreTotal) * 100) : 100,
-        catalogSize: 479
+        catalogSize: 491
       };
     }
   };

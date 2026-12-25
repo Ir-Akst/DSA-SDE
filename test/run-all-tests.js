@@ -678,11 +678,11 @@ async function runAll() {
   });
 
   // =========================================================================
-  // SUITE 11: Master Dataset Integrity (479 Problems)
+  // SUITE 11: Master Dataset Integrity (491 Problems)
   // =========================================================================
   suite('11. Master Dataset Integrity & Deduplication', () => {
-    test('Dataset contains exactly 479 curated problems', () => {
-      assert.strictEqual(DEFAULT_DSA_SHEETS.length, 479);
+    test('Dataset contains exactly 491 curated problems', () => {
+      assert.strictEqual(DEFAULT_DSA_SHEETS.length, 491);
     });
 
     test('All problem IDs are unique non-empty strings', () => {
@@ -833,7 +833,7 @@ async function runAll() {
     });
 
     test('Accessibility aria-label attributes exist on interactive controls', () => {
-      const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf-8');
+      const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf-8').replace(/\s+/g, ' ');
       assert.ok(html.includes('id="btn-theme-toggle" title="Toggle Dark / Light Theme" aria-label="Toggle dark or light theme"'));
       assert.ok(html.includes('id="btn-flashcard-prev" aria-label="Previous flashcard"'));
       assert.ok(html.includes('id="btn-flashcard-next" aria-label="Next flashcard"'));
@@ -1302,8 +1302,8 @@ async function runAll() {
       assert.ok(plan.timeAllocation.totalMinutes === 120, 'Time allocation must be valid');
     });
 
-    test('14.10: Existing tests and features remaining functional with 479 curated problems', () => {
-      assert.strictEqual(DEFAULT_DSA_SHEETS.length, 479, 'Dataset must remain exactly 479 curated problems');
+    test('14.10: Existing tests and features remaining functional with 491 curated problems', () => {
+      assert.strictEqual(DEFAULT_DSA_SHEETS.length, 491, 'Dataset must remain exactly 491 curated problems');
       assert.ok(RoadmapEngine.DEFAULT_12_WEEK_ROADMAP.length === 12, '12-week roadmap must have 12 defined weeks');
     });
   });
@@ -1352,7 +1352,7 @@ async function runAll() {
     });
 
     test('15.3: Section B (Learn), Section C (Topic Revision), and Section D (Spaced Revision) contain exact plain language headings and descriptions', () => {
-      const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf-8');
+      const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf-8').replace(/\s+/g, ' ');
 
       assert.ok(html.includes('New questions · Selected topic · Adaptive difficulty'), 'Missing plain language Learn heading');
       assert.ok(html.includes('Topic-focused practice · Selected revision topic · Adaptive difficulty'), 'Missing plain language Topic Revision heading');
@@ -9054,11 +9054,11 @@ async function runAll() {
       assert.strictEqual(text, '0 of 3 tasks completed');
       assert.ok(!text.includes('undefined'), 'Must never render undefined tasks completed');
 
-      // Catalog invariant: 479 total problems
-      assert.strictEqual(DEFAULT_DSA_SHEETS.length, 479);
+      // Catalog invariant: 491 total problems
+      assert.strictEqual(DEFAULT_DSA_SHEETS.length, 491);
       const solvedCount = 13;
       const unsolvedCount = DEFAULT_DSA_SHEETS.length - solvedCount;
-      assert.strictEqual(unsolvedCount, 466);
+      assert.strictEqual(unsolvedCount, 478);
     });
 
     await asyncTest('41.7: Account switching cannot leak progress', async () => {
@@ -11459,7 +11459,7 @@ async function runAll() {
       const summary = RoadmapCurriculumData.getTaxonomyCoverageSummary();
       assert.ok(summary.totalPatterns >= 90, 'Must audit at least 90 patterns across the 14 areas');
       assert.ok(summary.coreCoveragePct >= 80, 'Core pattern coverage must be at least 80%');
-      assert.strictEqual(summary.catalogSize, 479, 'Must match full catalog size of 479 master problems');
+      assert.strictEqual(summary.catalogSize, 491, 'Must match full catalog size of 491 master problems');
     });
 
     test('46.16: Topic Customization & Up/Down Adjustment Invariant', () => {

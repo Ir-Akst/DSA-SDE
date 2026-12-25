@@ -469,15 +469,118 @@
       return this.progress?.activeTrack || 'dual_stream_120';
     },
 
+    getCore90Roadmap(allProblems = [], userStates = {}) {
+      if (!this.progress) this.initProgress();
+      const source = (Array.isArray(allProblems) && allProblems.length > 0)
+        ? allProblems
+        : ((typeof window !== 'undefined' && Array.isArray(window.DEFAULT_DSA_SHEETS))
+          ? window.DEFAULT_DSA_SHEETS
+          : (typeof DEFAULT_DSA_SHEETS !== 'undefined' && Array.isArray(DEFAULT_DSA_SHEETS) ? DEFAULT_DSA_SHEETS : []));
+      const isSolved = (id) => {
+        const st = userStates && userStates[id];
+        return Boolean(st && (st.lastReviewed || st.solved) && st.lastRating !== 'failed');
+      };
+
+      if (!this.progress.core90Roadmap || !Array.isArray(this.progress.core90Roadmap.days) || this.progress.core90Roadmap.days.length === 0) {
+        const topicOrder = [
+          'Basics & Math', 'Sorting', 'Arrays & Hashing', 'Sliding Window & Two Pointers',
+          'Strings', 'Binary Search', 'Stack & Queue', 'Linked List',
+          'Recursion & Backtracking', 'Binary Trees & BST', 'Heap / Priority Queue',
+          'Greedy & Intervals', 'Graphs', 'Dynamic Programming', 'Tries', 'Bit Manipulation'
+        ];
+        const topicRank = (t) => {
+          const idx = topicOrder.indexOf(t);
+          return idx === -1 ? 999 : idx;
+        };
+        const diffRank = (d) => ({ Easy: 1, Medium: 2, Hard: 3 }[d] || 2);
+        const coreProblems = source
+          .filter(p => p && Array.isArray(p.sheets) && p.sheets.includes('NeetCode 150'))
+          .slice()
+          .sort((a, b) => (topicRank(a.topic) - topicRank(b.topic)) || (diffRank(a.difficulty) - diffRank(b.difficulty)) || ((a.orderIndex || 0) - (b.orderIndex || 0)));
+
+        const totalDays = 90;
+        const basePerDay = Math.floor(coreProblems.length / totalDays);
+        const extra = coreProblems.length % totalDays;
+        const days = [];
+        const baseDate = new Date();
+        let cursor = 0;
+
+        for (let i = 0; i < totalDays; i++) {
+          const dayNum = i + 1;
+          const count = basePerDay + (i < extra ? 1 : 0);
+          const slice = coreProblems.slice(cursor, cursor + count);
+          cursor += count;
+          const primaryTopic = slice[0]?.topic || 'Review & Unseen Mock';
+          const pIds = slice.map(p => p.id);
+          const dDate = new Date(baseDate);
+          dDate.setDate(baseDate.getDate() + i);
+          const scheduledDate = `${dDate.getFullYear()}-${String(dDate.getMonth() + 1).padStart(2, '0')}-${String(dDate.getDate()).padStart(2, '0')}`;
+          const isSundayCheck = (dayNum % 7 === 0);
+          const estMins = slice.reduce((acc, p) => acc + (p.difficulty === 'Hard' ? 45 : (p.difficulty === 'Medium' ? 30 : 20)), 0) || 45;
+          const taskObj = {
+            taskId: `core90_d${dayNum}`,
+            stream: 'current_learning',
+            topicId: primaryTopic,
+            subtopicId: slice[0]?.subtopic || primaryTopic,
+            objectives: isSundayCheck
+              ? 'Complete daily core problems + 1 unseen mixed Medium (35m timer).'
+              : 'Solve with real AC (no editorial peek). Log pattern + 1 edge case.',
+            problemIds: pIds,
+            targetCount: pIds.length,
+            estimatedMinutes: estMins,
+            priority: 'high',
+            required: true,
+            prerequisites: [],
+            status: 'pending'
+          };
+          days.push({
+            dayNumber: dayNum,
+            sequenceIndex: dayNum,
+            planDayId: `core90_day_${dayNum}`,
+            dayType: 'study',
+            scheduledDate,
+            notes: isSundayCheck ? 'Sunday reality check: after today\'s core set, try 1 unseen Medium without peeking at topic.' : '',
+            isCompleted: pIds.length > 0 && pIds.every(isSolved),
+            tasks: [taskObj],
+            streams: { current_learning: { ...taskObj } }
+          });
+        }
+
+        this.progress.core90Roadmap = {
+          id: 'core_90_neetcode',
+          title: '⭐ 90-Day Core Roadmap (NeetCode 150)',
+          description: 'Tight pattern-first roadmap covering all NeetCode 150 problems in dependency order (Easy → Medium → Hard). Zero A2Z fluff.',
+          track: 'pedagogical_120',
+          schemaVersion: 7,
+          updatedAt: new Date().toISOString(),
+          days
+        };
+      } else {
+        // Keep completion checkboxes synced live with solved userStates
+        this.progress.core90Roadmap.days.forEach(d => {
+          const pIds = d.streams?.current_learning?.problemIds || d.tasks?.[0]?.problemIds || [];
+          if (pIds.length > 0 && pIds.every(isSolved)) {
+            d.isCompleted = true;
+            if (d.tasks?.[0]) d.tasks[0].status = 'completed';
+            if (d.streams?.current_learning) d.streams.current_learning.status = 'completed';
+          }
+        });
+      }
+
+      return this.progress.core90Roadmap;
+    },
+
     setActiveRoadmap(trackId, userStates = {}) {
       if (!this.progress) this.initProgress();
-      const validTracks = ['dual_stream_120', 'pedagogical_120', 'striver_hero', 'faang_60', 'blind_30'];
+      const validTracks = ['core_90_neetcode', 'dual_stream_120', 'pedagogical_120', 'striver_hero', 'faang_60', 'blind_30'];
       const isCustom = this.progress.customRoadmaps && this.progress.customRoadmaps[trackId];
       if (!validTracks.includes(trackId) && !isCustom) {
         return { success: false, error: 'Unknown roadmap track: ' + trackId };
       }
       this.progress.activeTrack = trackId;
-      if (trackId === 'pedagogical_120') {
+      if (trackId === 'core_90_neetcode') {
+        this.getCore90Roadmap([], userStates);
+      } else if (trackId === 'pedagogical_120') {
         this.progress.explicitlyChosePedagogicalTrack = true;
       } else if (trackId === 'dual_stream_120') {
         this.progress.explicitlyChosePedagogicalTrack = false;
@@ -493,6 +596,26 @@
       const activeId = this.getActiveRoadmapId();
       const archived = this.progress.archivedRoadmaps || {};
       const catalog = [];
+
+      // 0. Recommended Core 90-Day Roadmap (NeetCode 150)
+      const core90 = this.getCore90Roadmap(allProblems, userStates);
+      const coreTotal = core90?.days?.length || 90;
+      const coreCompleted = (core90?.days || []).filter(d => d.isCompleted).length;
+      const corePct = coreTotal > 0 ? Math.round((coreCompleted / coreTotal) * 100) : 0;
+      catalog.push({
+        id: 'core_90_neetcode',
+        title: '⭐ 90-Day Core Roadmap (NeetCode 150)',
+        description: 'Recommended lean track: all NeetCode 150 problems in exact dependency order (Arrays → 2-Ptr → BS → Stack → LL → Recursion → Trees → Heap → Greedy → Graphs → DP → Tries → Bits). Zero A2Z fluff.',
+        duration: '90 Days (~13 Weeks)',
+        totalDays: coreTotal,
+        completedDays: coreCompleted,
+        progressPct: corePct,
+        status: (activeId === 'core_90_neetcode') ? 'Active' : (coreCompleted > 0 ? (coreCompleted === coreTotal ? 'Completed' : 'In Progress') : 'Not Started'),
+        isActive: (activeId === 'core_90_neetcode'),
+        isArchived: !!archived['core_90_neetcode'],
+        lastActivity: core90?.updatedAt || null,
+        tags: ['Recommended', 'NeetCode 150', '90 Days', 'Anti-Burnout', 'Pattern First']
+      });
 
       // 1. Dual-Stream 120-Day Roadmap (Default Primary)
       const dualStreamRoadmap = this.get120DayRoadmap(userStates);
@@ -544,7 +667,7 @@
       catalog.push({
         id: 'striver_hero',
         title: '⚡ Striver SDE Sheet Track',
-        description: 'Comprehensive 479 Striver A2Z roadmap from elementary concepts to advanced interview patterns with daily recall assessment.',
+        description: 'Comprehensive 491 Striver A2Z roadmap from elementary concepts to advanced interview patterns with daily recall assessment.',
         duration: '84 Days (12 Weeks)',
         totalDays: striverTotal,
         completedDays: striverDone,
@@ -634,6 +757,9 @@
       if (!trackId || trackId === 'dual_stream_120') {
         return this.get120DayRoadmap(userStates);
       }
+      if (trackId === 'core_90_neetcode') {
+        return this.getCore90Roadmap([], userStates);
+      }
       if (trackId === 'pedagogical_120') {
         return this.getPedagogicalRoadmap(userStates);
       }
@@ -649,6 +775,11 @@
       if (!trackId || trackId === 'dual_stream_120' || trackId === this.progress.activeTrack) {
         this.save120DayRoadmap(roadmap);
         return { success: true, trackId: 'dual_stream_120' };
+      }
+      if (trackId === 'core_90_neetcode') {
+        this.progress.core90Roadmap = roadmap;
+        this.saveProgress();
+        return { success: true, trackId: 'core_90_neetcode' };
       }
       if (trackId === 'pedagogical_120') {
         if (this.progress.activeTrack === 'pedagogical_120') {

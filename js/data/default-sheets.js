@@ -10994,6 +10994,283 @@ const DEFAULT_DSA_SHEETS = [
     "id": "prob-479-prefix-and-suffix-search",
     "subtopic": "Advanced Trie Problems",
     "orderIndex": 479
+  },
+  {
+    "id": "prob-480-find-the-duplicate-number",
+    "title": "Find the Duplicate Number",
+    "difficulty": "Medium",
+    "topic": "Arrays & Hashing",
+    "pattern": "Floyd's Cycle Detection",
+    "sheets": [
+      "NeetCode 150",
+      "Striver SDE"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/find-the-duplicate-number/",
+    "companies": [
+      "Amazon",
+      "Microsoft",
+      "Google",
+      "Apple"
+    ],
+    "notes": "Treat array values as next pointers; use slow/fast pointers to find cycle entry without modifying the array.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Array Cycle & In-Place Tricks",
+    "orderIndex": 480
+  },
+  {
+    "id": "prob-481-clone-graph",
+    "title": "Clone Graph",
+    "difficulty": "Medium",
+    "topic": "Graphs",
+    "pattern": "BFS/DFS HashMap Clone",
+    "sheets": [
+      "Blind 75",
+      "NeetCode 150",
+      "Striver SDE"
+    ],
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/clone-graph/",
+    "companies": [
+      "Meta",
+      "Amazon",
+      "Google",
+      "Microsoft"
+    ],
+    "notes": "Map original node -> cloned node before recursing or enqueuing neighbors to break cycles cleanly.",
+    "timeComplexity": "O(V + E)",
+    "spaceComplexity": "O(V)",
+    "subtopic": "Graph Traversal & Cloning",
+    "orderIndex": 481
+  },
+  {
+    "id": "prob-482-time-based-key-value-store",
+    "title": "Time Based Key-Value Store",
+    "difficulty": "Medium",
+    "topic": "Binary Search",
+    "pattern": "Binary Search on Timestamps",
+    "sheets": [
+      "NeetCode 150"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/time-based-key-value-store/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Lyft",
+      "Meta"
+    ],
+    "notes": "Append (timestamp, value) per key since timestamps arrive increasing; binary search largest ts <= target.",
+    "timeComplexity": "O(1) set, O(log N) get",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Binary Search Design",
+    "orderIndex": 482
+  },
+  {
+    "id": "prob-483-car-fleet",
+    "title": "Car Fleet",
+    "difficulty": "Medium",
+    "topic": "Stack & Queue",
+    "pattern": "Monotonic Stack / Sorting",
+    "sheets": [
+      "NeetCode 150"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/car-fleet/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Apple"
+    ],
+    "notes": "Sort cars by position descending and compute arrival time; a car merges into the fleet ahead if time <= top time.",
+    "timeComplexity": "O(N log N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Monotonic Stack",
+    "orderIndex": 483
+  },
+  {
+    "id": "prob-484-evaluate-reverse-polish-notation",
+    "title": "Evaluate Reverse Polish Notation",
+    "difficulty": "Medium",
+    "topic": "Stack & Queue",
+    "pattern": "Expression Evaluation Stack",
+    "sheets": [
+      "NeetCode 150"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/evaluate-reverse-polish-notation/",
+    "companies": [
+      "Amazon",
+      "Google",
+      "LinkedIn",
+      "Microsoft"
+    ],
+    "notes": "Push operands; on operator pop b then a (order matters for - and /) and truncate division toward zero.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "Stack Applications",
+    "orderIndex": 484
+  },
+  {
+    "id": "prob-485-valid-sudoku",
+    "title": "Valid Sudoku",
+    "difficulty": "Medium",
+    "topic": "Arrays & Hashing",
+    "pattern": "HashSet Matrix Validation",
+    "sheets": [
+      "NeetCode 150"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/valid-sudoku/",
+    "companies": [
+      "Amazon",
+      "Apple",
+      "Microsoft",
+      "Uber"
+    ],
+    "notes": "Track seen digits for each row, col, and 3x3 box indexed by (r/3)*3 + (c/3).",
+    "timeComplexity": "O(1)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Hashing & Matrix",
+    "orderIndex": 485
+  },
+  {
+    "id": "prob-486-encode-and-decode-strings",
+    "title": "Encode and Decode Strings",
+    "difficulty": "Medium",
+    "topic": "Strings",
+    "pattern": "Length-Prefixed Framing",
+    "sheets": [
+      "Blind 75",
+      "NeetCode 150"
+    ],
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/encode-and-decode-strings/",
+    "companies": [
+      "Meta",
+      "Google",
+      "Amazon"
+    ],
+    "notes": "Encode each string as len + '#' + str so arbitrary delimiters inside strings never break decoding.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "String Design & Serialization",
+    "orderIndex": 486
+  },
+  {
+    "id": "prob-487-graph-valid-tree",
+    "title": "Graph Valid Tree",
+    "difficulty": "Medium",
+    "topic": "Graphs",
+    "pattern": "Union-Find / Cycle Detection",
+    "sheets": [
+      "Blind 75",
+      "NeetCode 150"
+    ],
+    "sheet": "Blind 75",
+    "url": "https://leetcode.com/problems/graph-valid-tree/",
+    "companies": [
+      "Google",
+      "Meta",
+      "Amazon",
+      "LinkedIn"
+    ],
+    "notes": "A graph is a valid tree iff edges == n - 1 and it is fully connected (zero cycles via DSU or DFS).",
+    "timeComplexity": "O(V + E)",
+    "spaceComplexity": "O(V)",
+    "subtopic": "Disjoint Set / Cycle Detection",
+    "orderIndex": 487
+  },
+  {
+    "id": "prob-488-walls-and-gates",
+    "title": "Walls and Gates",
+    "difficulty": "Medium",
+    "topic": "Graphs",
+    "pattern": "Multi-Source BFS",
+    "sheets": [
+      "NeetCode 150"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/walls-and-gates/",
+    "companies": [
+      "Meta",
+      "Google",
+      "Amazon",
+      "Microsoft"
+    ],
+    "notes": "Enqueue all gates (0) simultaneously and expand BFS layer by layer into INF rooms for shortest distance.",
+    "timeComplexity": "O(M * N)",
+    "spaceComplexity": "O(M * N)",
+    "subtopic": "BFS on Grids",
+    "orderIndex": 488
+  },
+  {
+    "id": "prob-489-partition-labels",
+    "title": "Partition Labels",
+    "difficulty": "Medium",
+    "topic": "Greedy & Intervals",
+    "pattern": "Last-Occurrence Greedy Window",
+    "sheets": [
+      "NeetCode 150"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/partition-labels/",
+    "companies": [
+      "Amazon",
+      "Google",
+      "Meta"
+    ],
+    "notes": "Store last index of each char; extend current partition end to max(end, last[s[i]]) and cut when i == end.",
+    "timeComplexity": "O(N)",
+    "spaceComplexity": "O(1)",
+    "subtopic": "Greedy Interval Partitioning",
+    "orderIndex": 489
+  },
+  {
+    "id": "prob-490-interleaving-string",
+    "title": "Interleaving String",
+    "difficulty": "Medium",
+    "topic": "Dynamic Programming",
+    "pattern": "2D String Grid Matching",
+    "sheets": [
+      "NeetCode 150"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/interleaving-string/",
+    "companies": [
+      "Google",
+      "Amazon",
+      "Apple",
+      "Microsoft"
+    ],
+    "notes": "dp[i][j] true if s3[0..i+j-1] can be formed by interleaving s1[0..i-1] and s2[0..j-1].",
+    "timeComplexity": "O(M * N)",
+    "spaceComplexity": "O(N)",
+    "subtopic": "DP on Strings",
+    "orderIndex": 490
+  },
+  {
+    "id": "prob-491-min-cost-to-connect-all-points",
+    "title": "Min Cost to Connect All Points",
+    "difficulty": "Medium",
+    "topic": "Graphs",
+    "pattern": "Minimum Spanning Tree (Prim / Kruskal)",
+    "sheets": [
+      "NeetCode 150"
+    ],
+    "sheet": "NeetCode 150",
+    "url": "https://leetcode.com/problems/min-cost-to-connect-all-points/",
+    "companies": [
+      "Microsoft",
+      "Amazon",
+      "Google"
+    ],
+    "notes": "Dense complete graph using Manhattan distance; Prim's algorithm with min-heap or O(V^2) array works cleanly.",
+    "timeComplexity": "O(N^2 log N)",
+    "spaceComplexity": "O(N^2)",
+    "subtopic": "Minimum Spanning Tree",
+    "orderIndex": 491
   }
 ];
 

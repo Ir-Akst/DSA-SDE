@@ -164,7 +164,7 @@ test('index.html registers js/core/utilities.js before learner-repository.js', (
 // 6. Non-negotiable Domain Invariants Verification
 console.log('\n6. Non-negotiable Domain Invariants');
 
-test('Canonical problem catalog contains exactly 479 problems across 16 topics', () => {
+test('Canonical problem catalog contains exactly 491 problems across 16 topics', () => {
   // Read default-sheets.js directly
   const content = fs.readFileSync('js/data/default-sheets.js', 'utf8');
   const match = content.match(/const\s+DEFAULT_DSA_SHEETS\s*=\s*(\[[\s\S]*?\]);/);
@@ -175,7 +175,7 @@ test('Canonical problem catalog contains exactly 479 problems across 16 topics',
   const fn = new Function('window', content + '\nreturn window.DEFAULT_DSA_SHEETS || DEFAULT_DSA_SHEETS;');
   const problems = fn(sandbox);
   
-  assert.strictEqual(problems.length, 479, 'Must have exactly 479 curated problems');
+  assert.strictEqual(problems.length, 491, 'Must have exactly 491 curated problems');
   
   const ids = new Set();
   const topics = new Set();
@@ -187,7 +187,7 @@ test('Canonical problem catalog contains exactly 479 problems across 16 topics',
     topics.add(p.topic);
   });
   
-  assert.strictEqual(ids.size, 479, 'Must have exactly 479 unique problem IDs');
+  assert.strictEqual(ids.size, 491, 'Must have exactly 491 unique problem IDs');
   assert.strictEqual(topics.size, 16, 'Must have exactly 16 canonical topics');
 });
 

@@ -86,7 +86,7 @@ test('3.2: Pagination controls exist with page size selector and buttons', () =>
 console.log('\n[SECTION 4] Critical Click Behavior & Direct External URLs');
 
 test('4.1: 100% of curated problems have verified non-empty external platform URLs', () => {
-  assert.strictEqual(allProblems.length, 479, 'Dataset must contain 479 problems');
+  assert.strictEqual(allProblems.length, 491, 'Dataset must contain 491 problems');
   const missingUrls = allProblems.filter(p => !p.url || typeof p.url !== 'string' || !p.url.startsWith('https://'));
   assert.strictEqual(missingUrls.length, 0, 'Zero problems should have missing or invalid URLs');
 });

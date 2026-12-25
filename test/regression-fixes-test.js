@@ -399,6 +399,23 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     assert.ok(!exported.includes('local_ai_key'), 'AI API key must never appear in exported bundle');
   });
 
+  test('11. RoadmapEngine provides 90-Day Core Roadmap (NeetCode 150) without altering 120-day roadmaps', () => {
+    memStore.clear();
+    const RoadmapEngine = require('../js/roadmap-engine');
+    const DEFAULT_DSA_SHEETS = require('../js/data/default-sheets');
+    global.DEFAULT_DSA_SHEETS = DEFAULT_DSA_SHEETS;
+    RoadmapEngine.initProgress();
+    const core = RoadmapEngine.getCore90Roadmap(DEFAULT_DSA_SHEETS, {});
+    const expectedNcCount = DEFAULT_DSA_SHEETS.filter(p => (p.sheets || []).includes('NeetCode 150')).length;
+    const assignedIds = core.days.flatMap(d => d.streams.current_learning.problemIds);
+    assert.strictEqual(core.days.length, 90, 'Core roadmap must span exactly 90 days');
+    assert.strictEqual(assignedIds.length, expectedNcCount, 'Core roadmap must include every NeetCode 150 problem');
+    assert.strictEqual(core.days[0].streams.current_learning.topicId, 'Basics & Math');
+    const catalog = RoadmapEngine.getRoadmapCatalog(DEFAULT_DSA_SHEETS, {});
+    assert.ok(catalog.some(c => c.id === 'core_90_neetcode'), 'core_90_neetcode must appear in Roadmap Library');
+    assert.ok(catalog.some(c => c.id === 'dual_stream_120'), 'dual_stream_120 must remain preserved');
+  });
+
   try {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   } catch (_) {}

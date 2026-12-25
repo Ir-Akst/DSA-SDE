@@ -164,6 +164,11 @@
     const isActive = (targetId === activeId);
     const roadmap = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(targetId, getStates()) : RoadmapEngine.get120DayRoadmap(getStates());
     const builtinMeta = {
+      core_90_neetcode: {
+        title: '⭐ 90-Day Core Roadmap (NeetCode 150)',
+        description: 'Recommended lean track: all NeetCode 150 problems in exact dependency order (Easy → Medium → Hard), ~2 new problems/day with Sunday unseen-mock reminders. Zero A2Z fluff.',
+        duration: '90 Days (~13 Weeks)'
+      },
       dual_stream_120: {
         title: '🚀 120-Day Dual-Stream Roadmap (Trees & BST → Final Phase)',
         description: 'Coordinated curriculum prioritizing Trees, Graphs, DP, and Greedy with concurrent foundation revision, 11 buffer days, and a 30-day mock interview final phase.',
@@ -174,7 +179,7 @@
         description: 'Structured sequential track building incrementally from syntax, math and arrays up to advanced graph algorithms and dynamic programming.',
         duration: '120 Days (~17 Weeks)'
       },
-      striver_hero: { title: '⚡ Striver SDE Sheet Track', description: 'Comprehensive 479 Striver A2Z roadmap from elementary concepts to advanced interview patterns.', duration: '84 Days (12 Weeks)' },
+      striver_hero: { title: '⚡ Striver SDE Sheet Track', description: 'Comprehensive 491 Striver A2Z roadmap from elementary concepts to advanced interview patterns.', duration: '84 Days (12 Weeks)' },
       faang_60: { title: '💼 FAANG High-Frequency Sprint', description: 'High-frequency interview problems for targeted tech preparation.', duration: '56 Days (8 Weeks)' },
       blind_30: { title: '⚡ Blind 75 Essentials', description: 'Core 75 high-yield patterns for urgent technical interview preparation.', duration: '28 Days (4 Weeks)' }
     }[targetId];

@@ -88,9 +88,9 @@ describe('Progress & Analytics System Tests', () => {
   // --- CATEGORY 2: LEARNING OVERVIEW & NON-CONFLATION ---
   console.log('\n--- Category 2: Learning Overview & Non-Conflation ---');
 
-  it('2.1: Total catalog problems strictly reports canonical 479 problems', () => {
+  it('2.1: Total catalog problems strictly reports canonical 491 problems', () => {
     const overview = AnalyticsEngine.computeLearningOverview();
-    assert.strictEqual(overview.totalCatalogProblems, 479, 'Total catalog problems must be 479');
+    assert.strictEqual(overview.totalCatalogProblems, 491, 'Total catalog problems must be 491');
   });
 
   it('2.2: Strict non-conflation: unique attempted vs verified solved vs self-reported solved', () => {
@@ -205,7 +205,7 @@ describe('Progress & Analytics System Tests', () => {
     assert(topicData.topics.length >= 10, 'Must cover standard topic taxonomy');
 
     const totalProblemsSum = topicData.topics.reduce((acc, t) => acc + t.total, 0);
-    assert.strictEqual(totalProblemsSum, 479, 'Sum of topic problem counts must equal 479');
+    assert.strictEqual(totalProblemsSum, 491, 'Sum of topic problem counts must equal 491');
   });
 
   it('4.2: Invariant: Attempted problems are NEVER marked as mastered', () => {
