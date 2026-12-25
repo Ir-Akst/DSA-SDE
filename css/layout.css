@@ -227,12 +227,13 @@
 
 /* Top Header */
 .top-header {
-  padding: 14px 36px;
+  padding: 12px 24px;
   background: rgba(9, 13, 22, 0.96);
   border-bottom: 1px solid var(--border-color);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   position: sticky;
   top: 0;
   z-index: 30;
@@ -278,7 +279,9 @@
 
 .header-search {
   position: relative;
-  width: 460px;
+  width: 100%;
+  max-width: 420px;
+  min-width: 160px;
 }
 
 .header-search input {
@@ -325,7 +328,10 @@
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .header-streak-pill {
@@ -545,20 +551,22 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 200px;
+  min-width: 160px;
 }
 
 .header-stat-pill {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-full);
-  padding: 6px 14px;
+  padding: 6px 12px;
   font-size: 12px;
   font-weight: 600;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .header-stat-pill .stat-solved {
@@ -589,7 +597,33 @@
   color: #38bdf8;
   font-size: 12px;
   font-weight: 600;
-  max-width: 260px;
+  max-width: 185px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+@media (max-width: 1480px) {
+  .top-header .gamification-xp-bar,
+  .top-header #header-level-name,
+  .top-header .header-user-name {
+    display: none;
+  }
+  .top-header .header-user-pill {
+    padding: 4px;
+  }
+  .top-header .gamification-pill {
+    padding: 5px 10px;
+    gap: 6px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .top-header {
+    flex-wrap: wrap;
+  }
+  .header-actions {
+    flex-wrap: wrap;
+  }
 }
 
 .header-timer-text {

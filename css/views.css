@@ -958,13 +958,15 @@
 .gamification-pill {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-full);
-  padding: 5px 14px;
+  padding: 5px 12px;
   font-size: 12px;
   font-weight: 600;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .gamification-xp-bar {
@@ -7559,9 +7561,23 @@
 
 .focus-bottom-row {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  justify-content: flex-start;
   align-items: center;
+  gap: 10px 14px;
   margin-top: auto;
+}
+
+.focus-bottom-row .dash-solve-timer-pill {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.focus-bottom-row #dash-active-timer-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
 }
 
 .btn-purple-cta {
@@ -7578,6 +7594,8 @@
   cursor: pointer !important;
   transition: background 0.15s ease, transform 0.1s ease !important;
   box-shadow: 0 2px 8px rgba(124, 92, 252, 0.25) !important;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .btn-purple-cta:hover {
@@ -7592,6 +7610,8 @@
   font-size: 12px;
   color: #94a3b8;
   font-weight: 400;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .focus-workload-text i {

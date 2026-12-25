@@ -1870,7 +1870,12 @@
     if (ctxTopicEl) ctxTopicEl.textContent = `${streamATopic}${streamASubtopic ? ' · ' + streamASubtopic : ''}`;
 
     const dashSubtitleEl = document.getElementById('dash-subtitle');
-    if (dashSubtitleEl) dashSubtitleEl.textContent = `Work through ${streamATopic.toLowerCase()}, then revisit ${streamBTopic}.`;
+    if (dashSubtitleEl) {
+      const hasDistinctStreamB = streamBProblems.length > 0 && streamBTopic && streamBTopic.toLowerCase() !== streamATopic.toLowerCase();
+      dashSubtitleEl.textContent = hasDistinctStreamB
+        ? `Work through ${streamATopic.toLowerCase()}, then revisit ${streamBTopic}.`
+        : `Work through ${streamATopic.toLowerCase()}.`;
+    }
 
     const dayTopicTitleEl = document.getElementById('dash-day-topic-title');
     if (dayTopicTitleEl) dayTopicTitleEl.textContent = streamATopic;
