@@ -280,13 +280,7 @@
       StorageEngine.init();
       const settings = StorageEngine.getSettings();
       if (settings) {
-        if (settings.theme) {
-          document.documentElement.setAttribute('data-theme', settings.theme);
-          const icon = document.getElementById('theme-toggle-icon');
-          if (icon) {
-            icon.className = settings.theme === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-          }
-        }
+        document.documentElement.setAttribute('data-theme', 'dark');
         if (settings.reducedMotion) {
           document.documentElement.classList.add('reduce-motion');
         }
@@ -338,7 +332,7 @@
     checkAndRestoreActiveExamSession();
     checkAndRestoreActiveMockSession();
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js').catch(() => { });
     }
     if (window.location && window.location.hash && window.location.hash.includes('sync=')) {
       renderDashboard();
@@ -506,7 +500,7 @@
     const next = { ...getGistConfig(), ...patch };
     try {
       if (typeof localStorage !== 'undefined') localStorage.setItem(GIST_CONFIG_KEY, JSON.stringify(next));
-    } catch (_) {}
+    } catch (_) { }
     updateGistStatusUI();
     return next;
   }
@@ -594,7 +588,7 @@
       const nowIso = new Date().toISOString();
       saveGistConfig({ gistId: data.id || cfg.gistId, lastSyncedAt: nowIso });
       syncGistFormValues();
-      try { localStorage.setItem(BACKUP_REMINDER_KEY, nowIso); } catch (_) {}
+      try { localStorage.setItem(BACKUP_REMINDER_KEY, nowIso); } catch (_) { }
       updateBackupReminderUI();
       if (!opts.silent) {
         showPlanConfirmation(isUpdate
@@ -7941,6 +7935,15 @@
   // --- GAMIFICATION HEADER UI ---
   function updateGamificationHeader() {
     if (!window.GamificationEngine) return;
+    if (typeof GamificationEngine.recomputeXP === 'function') {
+      const overallForXP = (window.RoadmapEngine && typeof RoadmapEngine.getOverallUserStates === 'function')
+        ? RoadmapEngine.getOverallUserStates(userStates)
+        : userStates;
+      const mockHist = (window.LearnerRepository && typeof LearnerRepository.getMockHistory === 'function')
+        ? (LearnerRepository.getMockHistory() || [])
+        : [];
+      GamificationEngine.recomputeXP(allProblems, overallForXP, mockHist);
+    }
     const progress = GamificationEngine.getProgress();
     const tier = GamificationEngine.getLevelProgress(progress.xp || 0);
 
@@ -8062,14 +8065,10 @@
     applyAccessibilityPreferences(s);
   }
 
-  function applyAppTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    const themeToggleIcon = document.getElementById('theme-toggle-icon');
-    if (themeToggleIcon) {
-      themeToggleIcon.className = theme === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-    }
+  function applyAppTheme() {
+    document.documentElement.setAttribute('data-theme', 'dark');
     if (window.StorageEngine) {
-      StorageEngine.saveSettings({ theme: theme });
+      StorageEngine.saveSettings({ theme: 'dark' });
     }
     syncSettingsFormValues();
   }
@@ -8078,6 +8077,14 @@
     const modal = document.getElementById('settings-modal');
     const openBtn = document.getElementById('btn-open-settings-modal');
     const closeBtn = document.getElementById('btn-close-settings-modal');
+    const headerStreakPill = document.getElementById('header-streak-pill');
+    headerStreakPill?.addEventListener('click', () => {
+      switchView('dashboard');
+      setTimeout(() => {
+        document.getElementById('dash-consistency-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    });
+
     const themeToggleHeaderBtn = document.getElementById('btn-theme-toggle');
     const contrastOptBtn = document.getElementById('btn-theme-contrast-opt');
     const restoreFileInput = document.getElementById('settings-restore-file-input');
@@ -8790,7 +8797,7 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      try { localStorage.setItem(BACKUP_REMINDER_KEY, new Date().toISOString()); } catch (_) {}
+      try { localStorage.setItem(BACKUP_REMINDER_KEY, new Date().toISOString()); } catch (_) { }
       updateBackupReminderUI();
     }
   }
@@ -9099,7 +9106,7 @@
         return;
       }
 
-            const revNotesBtn = e.target.closest('.btn-rev-open-notes');
+      const revNotesBtn = e.target.closest('.btn-rev-open-notes');
       if (revNotesBtn) {
         const pid = revNotesBtn.dataset.problemId;
         if (pid) openQuickNotesModal(pid);
@@ -9126,7 +9133,7 @@
         const chkTop5Reset = document.getElementById('chk-revision-top5');
         if (chkTop5Reset) {
           chkTop5Reset.checked = false;
-          try { localStorage.removeItem('algorecall_rev_focus_top5_v1'); } catch (_) {}
+          try { localStorage.removeItem('algorecall_rev_focus_top5_v1'); } catch (_) { }
         }
         renderRevisionQueue();
         return;
@@ -9298,12 +9305,12 @@
 
     const chkRevTop5 = document.getElementById('chk-revision-top5');
     if (chkRevTop5) {
-      try { chkRevTop5.checked = localStorage.getItem('algorecall_rev_focus_top5_v1') === '1'; } catch (_) {}
+      try { chkRevTop5.checked = localStorage.getItem('algorecall_rev_focus_top5_v1') === '1'; } catch (_) { }
       chkRevTop5.addEventListener('change', () => {
         try {
           if (chkRevTop5.checked) localStorage.setItem('algorecall_rev_focus_top5_v1', '1');
           else localStorage.removeItem('algorecall_rev_focus_top5_v1');
-        } catch (_) {}
+        } catch (_) { }
         renderRevisionQueue();
       });
     }
@@ -9776,28 +9783,28 @@
     // --- ROADMAP & 120-DAY PLAN LISTENERS (delegated to RoadmapView) ---
     if (window.RoadmapView) window.RoadmapView.setupListeners();
 
-      // G. Global Escape key listener for modals and drawer
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          const sidebar = document.querySelector('.sidebar');
-          const backdrop = document.getElementById('sidebar-mobile-backdrop');
-          const mobileToggle = document.getElementById('btn-mobile-menu-toggle');
-          if (sidebar && sidebar.classList.contains('mobile-open')) {
-            sidebar.classList.remove('mobile-open');
-            backdrop?.classList.remove('active');
-            if (mobileToggle) mobileToggle.setAttribute('aria-expanded', 'false');
-            return;
-          }
-
-          const openModals = document.querySelectorAll('.modal-backdrop.open');
-          if (openModals.length > 0) {
-            openModals.forEach(m => {
-              if (m.id === 'srs-rating-modal') closeRatingModal(false);
-              else m.classList.remove('open');
-            });
-          }
+    // G. Global Escape key listener for modals and drawer
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const sidebar = document.querySelector('.sidebar');
+        const backdrop = document.getElementById('sidebar-mobile-backdrop');
+        const mobileToggle = document.getElementById('btn-mobile-menu-toggle');
+        if (sidebar && sidebar.classList.contains('mobile-open')) {
+          sidebar.classList.remove('mobile-open');
+          backdrop?.classList.remove('active');
+          if (mobileToggle) mobileToggle.setAttribute('aria-expanded', 'false');
+          return;
         }
-      });
+
+        const openModals = document.querySelectorAll('.modal-backdrop.open');
+        if (openModals.length > 0) {
+          openModals.forEach(m => {
+            if (m.id === 'srs-rating-modal') closeRatingModal(false);
+            else m.classList.remove('open');
+          });
+        }
+      }
+    });
 
   }
 
@@ -9841,7 +9848,7 @@
           if (e.newValue) {
             const settings = JSON.parse(e.newValue);
             if (settings && settings.theme) {
-              document.documentElement.setAttribute('data-theme', settings.theme);
+              document.documentElement.setAttribute('data-theme', 'dark');
               const icon = document.getElementById('theme-toggle-icon');
               if (icon) {
                 icon.className = settings.theme === 'light' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
@@ -9943,7 +9950,7 @@
     checkAndRestoreActiveExamSession();
     checkAndRestoreActiveMockSession();
     if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js').catch(() => { });
     }
   }
 

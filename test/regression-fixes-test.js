@@ -745,6 +745,44 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     assert.ok(Boolean(scheduled.nextReviewDate), 'Normal rating must schedule nextReviewDate');
   });
 
+  test('19. GamificationEngine uses topic-neutral ranks and deterministic un-inflatable recomputeXP', () => {
+    memStore.clear();
+    const GamificationEngine = require('../js/gamification-engine');
+    const titles = GamificationEngine.LEVELS.map(l => l.title);
+    assert.ok(!titles.includes('Recursion Wizard'), 'Must not show misleading topic title Recursion Wizard');
+    assert.ok(!titles.includes('Graph Navigator'), 'Must not show misleading topic title Graph Navigator');
+    assert.ok(!titles.includes('Dynamic Thinker'), 'Must not show misleading topic title Dynamic Thinker');
+
+    // 0 solved -> 0 XP (Level 1)
+    const empty = GamificationEngine.recomputeXP([], {}, []);
+    assert.strictEqual(empty.xp, 0);
+    assert.strictEqual(empty.level, 1);
+
+    // 10 mixed solves (5 Easy, 5 Medium, independent) -> 5*(15) + 5*(25) = 200 XP -> Level 2 (Warm-Up)
+    const probs = [];
+    const states = {};
+    for (let i = 0; i < 10; i++) {
+      const id = 'p' + i;
+      probs.push({ id, difficulty: i < 5 ? 'Easy' : 'Medium' });
+      states[id] = { solved: true, lastReviewed: '2026-12-26T10:00:00Z', lastRating: 'simple', confidence: 4, hintsUsed: false, history: [{ date: '2026-12-26T10:00:00Z', rating: 'simple', hintsUsed: false }] };
+    }
+    const after10 = GamificationEngine.recomputeXP(probs, states, []);
+    assert.strictEqual(after10.xp, 200);
+    assert.strictEqual(after10.level, 2);
+
+    // Spamming 10 extra reviews on p0 caps delayed review bonus at 3 (+30 XP max)
+    for (let r = 0; r < 10; r++) {
+      states.p0.history.push({ date: '2026-12-27T10:00:00Z', rating: 'simple', hintsUsed: false });
+    }
+    const afterSpam = GamificationEngine.recomputeXP(probs, states, []);
+    assert.strictEqual(afterSpam.xp, 230, 'Review farming must be capped at 3 reviews per problem');
+
+    // Removing all solves drops XP straight back to 0
+    const afterClear = GamificationEngine.recomputeXP(probs, {}, []);
+    assert.strictEqual(afterClear.xp, 0);
+    assert.strictEqual(afterClear.level, 1);
+  });
+
   try {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   } catch (_) {}

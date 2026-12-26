@@ -36,17 +36,14 @@ jobs:
       - name: Verify CSS Parity & JS Syntax
         run: |
           node scripts/sync-css.js --check
-          node --check js/app.js
-          node --check js/views/roadmap-view.js
-          node --check js/views/mock-interview-view.js
-          node --check js/views/analytics-view.js
-          node --check js/views/patterns-view.js
-          node --check js/roadmap-120-engine.js
-          node --check js/roadmap-engine.js
-          node --check js/storage-engine.js
+          find js -name '*.js' -print0 | xargs -0 -n1 node --check
+          node --check server.js
+          node --check embedded-store.js
+          node --check sw.js
 
       - name: Run Automated Test Suites
         run: |
+          node test/architecture-cleanup-test.js
           node test/run-all-tests.js
           node test/roadmap-library-editor-test.js
           node test/regression-fixes-test.js
@@ -72,7 +69,7 @@ jobs:
         run: |
           rm -rf _site
           mkdir -p _site
-          cp index.html manifest.json _site/
+          cp index.html manifest.json sw.js _site/
           cp -r css js _site/
           if [ -d assets ] && [ "$(ls -A assets)" ]; then cp -r assets _site/; fi
 

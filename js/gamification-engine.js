@@ -11,15 +11,15 @@
 
   const LEVELS = [
     { level: 1, title: 'Novice Coder', xpRequired: 0, icon: 'fa-seedling' },
-    { level: 2, title: 'Algorithm Apprentice', xpRequired: 200, icon: 'fa-book-open' },
-    { level: 3, title: 'Pattern Seeker', xpRequired: 500, icon: 'fa-magnifying-glass' },
-    { level: 4, title: 'Problem Solver', xpRequired: 1000, icon: 'fa-code-branch' },
-    { level: 5, title: 'Complexity Master', xpRequired: 2000, icon: 'fa-gauge-high' },
-    { level: 6, title: 'Recursion Wizard', xpRequired: 3500, icon: 'fa-wand-magic-sparkles' },
-    { level: 7, title: 'Graph Navigator', xpRequired: 5500, icon: 'fa-diagram-project' },
-    { level: 8, title: 'Dynamic Thinker', xpRequired: 8000, icon: 'fa-cube' },
-    { level: 9, title: 'Interview Contender', xpRequired: 12000, icon: 'fa-shield-halved' },
-    { level: 10, title: 'SDE Ready 🚀', xpRequired: 18000, icon: 'fa-crown' }
+    { level: 2, title: 'Warm-Up', xpRequired: 150, icon: 'fa-book-open' },
+    { level: 3, title: 'Consistent', xpRequired: 400, icon: 'fa-fire' },
+    { level: 4, title: 'Problem Solver', xpRequired: 800, icon: 'fa-code-branch' },
+    { level: 5, title: 'Pattern Builder', xpRequired: 1400, icon: 'fa-layer-group' },
+    { level: 6, title: 'Sharp Thinker', xpRequired: 2200, icon: 'fa-brain' },
+    { level: 7, title: 'Strong Recall', xpRequired: 3500, icon: 'fa-bolt' },
+    { level: 8, title: 'Solid Coder', xpRequired: 5500, icon: 'fa-shield-halved' },
+    { level: 9, title: 'Interview Ready', xpRequired: 8000, icon: 'fa-award' },
+    { level: 10, title: 'SDE Ready 🚀', xpRequired: 12000, icon: 'fa-crown' }
   ];
 
   const BADGES = [
@@ -184,6 +184,66 @@
 
       this.saveProgress(progress);
       return { earned, totalXP: progress.xp, level: currentLevel };
+    },
+
+    /**
+     * Deterministically recompute XP and level from actual solved/reviewed progress
+     * so XP never inflates from repeated re-ratings or stays stale after unsolve/remove-all.
+     */
+    recomputeXP(allProblems = [], userStates = {}, mockHistory = [], ctx) {
+      const progress = this.getProgress(ctx);
+      const probMap = new Map((Array.isArray(allProblems) ? allProblems : []).filter(p => p && p.id).map(p => [p.id, p]));
+      const diffXP = { Easy: 10, Medium: 20, Hard: 35 };
+
+      let totalXP = 0;
+      Object.entries(userStates || {}).forEach(([probId, st]) => {
+        if (!st) return;
+        const isSolved = Boolean((st.solved || st.lastReviewed) && st.lastRating !== 'failed');
+        if (!isSolved) return;
+
+        const prob = probMap.get(probId);
+        const diff = (prob && prob.difficulty) || st.difficulty || 'Medium';
+        totalXP += diffXP[diff] || 20;
+
+        // Independent solve bonus (no hints, confidence >= 4, not skip_revision)
+        const conf = typeof st.confidence === 'number' ? st.confidence : (typeof st.lastConfidence === 'number' ? st.lastConfidence : 3);
+        if (!st.skipRevision && !st.hintsUsed && conf >= 4) {
+          totalXP += 5;
+        }
+
+        // Genuine delayed recall review bonus (capped at 3 per problem to prevent farming)
+        if (!st.skipRevision && Array.isArray(st.history) && st.history.length > 1) {
+          const validFollowups = st.history.slice(1).filter(h => h && !h.hintsUsed && h.rating !== 'failed').length;
+          totalXP += Math.min(3, validFollowups) * 10;
+        }
+
+        // Mastery bonus
+        if (st.isMastered) {
+          totalXP += 50;
+        }
+      });
+
+      // Completed mock interviews
+      (Array.isArray(mockHistory) ? mockHistory : []).forEach(m => {
+        if (!m) return;
+        totalXP += 40;
+        if ((m.overallPercentage || m.scorePercentage || 0) >= 75) totalXP += 20;
+      });
+
+      let currentLevel = 1;
+      for (let i = LEVELS.length - 1; i >= 0; i--) {
+        if (totalXP >= LEVELS[i].xpRequired) {
+          currentLevel = LEVELS[i].level;
+          break;
+        }
+      }
+
+      if (progress.xp !== totalXP || progress.level !== currentLevel) {
+        progress.xp = totalXP;
+        progress.level = currentLevel;
+        this.saveProgress(progress, ctx);
+      }
+      return { xp: totalXP, level: currentLevel, progress };
     },
 
     /**

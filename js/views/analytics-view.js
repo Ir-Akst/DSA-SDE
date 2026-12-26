@@ -649,15 +649,187 @@
     }
   }
 
+  function buildStreakTreeSVG(currentStreak, maxStreak, solvedToday) {
+    // 0: not started | sad: broken streak (had progress before, missed today & yesterday)
+    // 1: sprout (1-2d) | 2: sapling (3-6d) | 3: young (7-13d) | 4: full (14-29d) | 5: blossom (30+d)
+    const isBroken = currentStreak === 0 && maxStreak > 0;
+    const isWaitingToday = currentStreak > 0 && !solvedToday;
+
+    if (currentStreak === 0 && !isBroken) {
+      return {
+        label: 'Seed',
+        caption: 'Solve 1 problem today to sprout your tree!',
+        progress: '0 / 1 day to sprout',
+        mood: 'neutral',
+        svg: `<svg viewBox="0 0 140 130" width="136" height="126" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="70" cy="112" rx="46" ry="9" fill="rgba(120,85,55,0.45)"/>
+          <path d="M36 112 Q70 94 104 112 Z" fill="#5c4033"/>
+          <ellipse cx="70" cy="96" rx="8" ry="11" fill="#c08457" transform="rotate(-12 70 96)"/>
+          <circle cx="67" cy="94" r="1.4" fill="#3b2618"/>
+          <circle cx="73" cy="95" r="1.4" fill="#3b2618"/>
+          <path d="M68 99 Q70 101 72 99" stroke="#3b2618" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+          <path d="M70 84 Q66 76 62 78" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.5"/>
+        </svg>`
+      };
+    }
+
+    if (isBroken) {
+      return {
+        label: 'Wilted (Sad)',
+        caption: 'Streak broken — solve 1 problem to revive me!',
+        progress: `Best was ${maxStreak}d · Restart today`,
+        mood: 'sad',
+        svg: `<svg viewBox="0 0 140 130" width="136" height="126" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="70" cy="114" rx="46" ry="8" fill="rgba(120,85,55,0.35)"/>
+          <path d="M38 114 Q70 98 102 114 Z" fill="#4b3a32"/>
+          <path d="M66 108 C65 92, 68 78, 76 66" stroke="#6b5344" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <path d="M72 78 C58 76, 48 84, 46 92" stroke="#6b5344" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M76 68 C88 68, 96 76, 98 86" stroke="#6b5344" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="46" cy="95" rx="9" ry="5" fill="#9a6b3e" transform="rotate(28 46 95)" opacity="0.85"/>
+          <ellipse cx="98" cy="89" rx="9" ry="5" fill="#8b5e3c" transform="rotate(-32 98 89)" opacity="0.85"/>
+          <ellipse cx="79" cy="60" rx="14" ry="8" fill="#7c6a46" transform="rotate(14 79 60)"/>
+          <ellipse cx="106" cy="106" rx="5" ry="2.6" fill="#9a6b3e" transform="rotate(18 106 106)" opacity="0.8"/>
+          <circle cx="66" cy="86" r="1.6" fill="#2b1e16"/>
+          <circle cx="72" cy="86" r="1.6" fill="#2b1e16"/>
+          <path d="M66 93 Q69 89 72 93" stroke="#2b1e16" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <path d="M64 89 Q63 93 65 94" stroke="#38bdf8" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        </svg>`
+      };
+    }
+
+    if (currentStreak <= 2) {
+      return {
+        label: 'Sprout',
+        caption: isWaitingToday ? 'Alive! Solve 1 today to keep growing.' : 'Seed sprouted — keep showing up!',
+        progress: `${currentStreak} / 3 days to Sapling`,
+        mood: 'happy',
+        svg: `<svg viewBox="0 0 140 130" width="136" height="126" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="70" cy="112" rx="46" ry="9" fill="rgba(120,85,55,0.45)"/>
+          <path d="M36 112 Q70 94 104 112 Z" fill="#5c4033"/>
+          <path d="M70 102 C70 88, 70 78, 70 68" stroke="#22c55e" stroke-width="5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="56" cy="68" rx="14" ry="8" fill="#4ade80" transform="rotate(-28 56 68)"/>
+          <ellipse cx="84" cy="68" rx="14" ry="8" fill="#22c55e" transform="rotate(28 84 68)"/>
+          <circle cx="67" cy="82" r="1.5" fill="#0f3d23"/>
+          <circle cx="73" cy="82" r="1.5" fill="#0f3d23"/>
+          <path d="M67 86 Q70 89 73 86" stroke="#0f3d23" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        </svg>`
+      };
+    }
+
+    if (currentStreak <= 6) {
+      return {
+        label: 'Sapling',
+        caption: isWaitingToday ? 'Still growing — solve 1 today!' : 'Growing steady every day!',
+        progress: `${currentStreak} / 7 days to Young Tree`,
+        mood: 'happy',
+        svg: `<svg viewBox="0 0 140 130" width="136" height="126" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="70" cy="114" rx="46" ry="8" fill="rgba(16,185,129,0.16)"/>
+          <path d="M40 114 Q70 100 100 114 Z" fill="#5c4033"/>
+          <path d="M66 108 L68 62 L72 62 L74 108 Z" fill="#7c5035"/>
+          <circle cx="70" cy="54" r="18" fill="#16a34a"/>
+          <circle cx="56" cy="60" r="12" fill="#22c55e"/>
+          <circle cx="84" cy="60" r="12" fill="#22c55e"/>
+          <circle cx="70" cy="46" r="12" fill="#4ade80"/>
+          <circle cx="67" cy="82" r="1.4" fill="#2d1a10"/>
+          <circle cx="73" cy="82" r="1.4" fill="#2d1a10"/>
+          <path d="M67 86 Q70 89 73 86" stroke="#2d1a10" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+        </svg>`
+      };
+    }
+
+    if (currentStreak <= 13) {
+      return {
+        label: 'Young Tree',
+        caption: isWaitingToday ? 'Strong roots — check in today!' : 'Strong roots forming!',
+        progress: `${currentStreak} / 14 days to Lush Tree`,
+        mood: 'happy',
+        svg: `<svg viewBox="0 0 140 130" width="136" height="126" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="70" cy="114" rx="48" ry="8" fill="rgba(16,185,129,0.22)"/>
+          <path d="M36 114 Q70 100 104 114 Z" fill="#4b3629"/>
+          <path d="M63 110 L66 56 L74 56 L77 110 Z" fill="#7c5035"/>
+          <circle cx="70" cy="48" r="24" fill="#15803d"/>
+          <circle cx="50" cy="58" r="16" fill="#16a34a"/>
+          <circle cx="90" cy="58" r="16" fill="#16a34a"/>
+          <circle cx="70" cy="36" r="16" fill="#22c55e"/>
+          <circle cx="62" cy="42" r="9" fill="#4ade80" opacity="0.85"/>
+          <circle cx="66" cy="84" r="1.5" fill="#2d1a10"/>
+          <circle cx="74" cy="84" r="1.5" fill="#2d1a10"/>
+          <path d="M66 89 Q70 93 74 89" stroke="#2d1a10" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+        </svg>`
+      };
+    }
+
+    if (currentStreak <= 29) {
+      return {
+        label: 'Lush Tree',
+        caption: isWaitingToday ? 'Thriving! Keep your streak alive.' : 'Your consistency is thriving!',
+        progress: `${currentStreak} / 30 days to Blossom Tree`,
+        mood: 'happy',
+        svg: `<svg viewBox="0 0 140 130" width="136" height="126" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="70" cy="48" r="42" fill="rgba(16,185,129,0.14)"/>
+          <ellipse cx="70" cy="115" rx="50" ry="8" fill="rgba(16,185,129,0.28)"/>
+          <path d="M34 115 Q70 100 106 115 Z" fill="#4b3629"/>
+          <path d="M61 112 L65 54 L75 54 L79 112 Z" fill="#6f462c"/>
+          <circle cx="70" cy="46" r="28" fill="#15803d"/>
+          <circle cx="44" cy="56" r="19" fill="#16a34a"/>
+          <circle cx="96" cy="56" r="19" fill="#16a34a"/>
+          <circle cx="58" cy="30" r="16" fill="#22c55e"/>
+          <circle cx="82" cy="30" r="16" fill="#22c55e"/>
+          <circle cx="70" cy="38" r="18" fill="#34d399" opacity="0.85"/>
+          <circle cx="52" cy="48" r="3.2" fill="#f59e0b"/>
+          <circle cx="88" cy="44" r="3.2" fill="#f59e0b"/>
+          <circle cx="72" cy="24" r="2.8" fill="#fbbf24"/>
+          <circle cx="65" cy="84" r="1.6" fill="#2d1a10"/>
+          <circle cx="75" cy="84" r="1.6" fill="#2d1a10"/>
+          <path d="M65 89 Q70 94 75 89" stroke="#2d1a10" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+        </svg>`
+      };
+    }
+
+    return {
+      label: 'Blossom Tree',
+      caption: isWaitingToday ? 'Unstoppable — keep blooming!' : '30+ day mastery streak!',
+      progress: `${currentStreak}d streak · Max stage unlocked`,
+      mood: 'happy',
+      svg: `<svg viewBox="0 0 140 130" width="136" height="126" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="70" cy="48" r="46" fill="rgba(251,191,36,0.14)"/>
+        <ellipse cx="70" cy="115" rx="52" ry="8" fill="rgba(251,191,36,0.22)"/>
+        <path d="M32 115 Q70 100 108 115 Z" fill="#4b3629"/>
+        <path d="M60 112 L64 52 L76 52 L80 112 Z" fill="#6f462c"/>
+        <circle cx="70" cy="44" r="30" fill="#15803d"/>
+        <circle cx="42" cy="56" r="20" fill="#16a34a"/>
+        <circle cx="98" cy="56" r="20" fill="#16a34a"/>
+        <circle cx="56" cy="26" r="17" fill="#22c55e"/>
+        <circle cx="84" cy="26" r="17" fill="#22c55e"/>
+        <circle cx="70" cy="36" r="19" fill="#4ade80" opacity="0.8"/>
+        <circle cx="46" cy="44" r="4" fill="#f472b6"/>
+        <circle cx="92" cy="42" r="4" fill="#f472b6"/>
+        <circle cx="64" cy="20" r="3.6" fill="#fbbf24"/>
+        <circle cx="80" cy="24" r="3.6" fill="#f9a8d4"/>
+        <circle cx="72" cy="42" r="3.2" fill="#fde68a"/>
+        <circle cx="34" cy="34" r="2.2" fill="#fbbf24" opacity="0.85"/>
+        <circle cx="106" cy="32" r="2.2" fill="#f472b6" opacity="0.85"/>
+        <circle cx="65" cy="84" r="1.7" fill="#2d1a10"/>
+        <circle cx="75" cy="84" r="1.7" fill="#2d1a10"/>
+        <path d="M65 89 Q70 94 75 89" stroke="#2d1a10" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      </svg>`
+    };
+  }
+
   // --- DAILY ACTIVITY HEATMAP & STREAK TRACKER ---
   function renderActivityHeatmap() {
     const gridEl = document.getElementById('dashboard-heatmap-grid');
+    const visibleDashGridEl = document.getElementById('dash-visible-heatmap-grid');
     const analyticsGridEl = document.getElementById('analytics-heatmap-grid');
-    if (!gridEl && !analyticsGridEl) return;
+    const treeSvgEl = document.getElementById('dash-streak-tree-svg');
+    if (!gridEl && !visibleDashGridEl && !analyticsGridEl && !treeSvgEl) return;
 
-    // Build date activity map
+    // Build date activity map from OVERALL union so switching roadmaps never kills consistency/tree
+    const overallStates = (window.RoadmapEngine && typeof RoadmapEngine.getOverallUserStates === 'function')
+      ? RoadmapEngine.getOverallUserStates(getStates())
+      : getStates();
     const activityMap = {};
-    Object.values(getStates()).forEach(st => {
+    Object.values(overallStates || {}).forEach(st => {
       if (!st) return;
       if (Array.isArray(st.history) && st.history.length > 0) {
         st.history.forEach(h => {
@@ -675,19 +847,22 @@
       if (dStr) activityMap[dStr] = (activityMap[dStr] || 0) + 5;
     });
 
-    // Calculate current and max streaks
-    let currentStreak = 0;
+    // Calculate streaks over last 52 weeks (364 days)
     let maxStreak = 0;
     let tempStreak = 0;
-
-    // Generate 52 weeks x 7 days = 364 days
+    let activeDaysCount = 0;
     const totalDays = 52 * 7;
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - (totalDays - 1));
+    const todayStr = SRSEngine.getLocalDateString(new Date());
+    const yest = new Date();
+    yest.setDate(yest.getDate() - 1);
+    const yesterdayStr = SRSEngine.getLocalDateString(yest);
+    const solvedToday = (activityMap[todayStr] || 0) > 0;
+    let trailingToday = 0;
+    let trailingYesterday = 0;
 
-    gridEl.innerHTML = '';
     const heatmapFragment = document.createDocumentFragment();
-
     for (let i = 0; i < totalDays; i++) {
       const cur = new Date(startDate);
       cur.setDate(startDate.getDate() + i);
@@ -695,15 +870,15 @@
       const count = activityMap[curStr] || 0;
 
       if (count > 0) {
+        activeDaysCount++;
         tempStreak++;
         if (tempStreak > maxStreak) maxStreak = tempStreak;
       } else {
         tempStreak = 0;
       }
 
-      if (i === totalDays - 1) { // today
-        currentStreak = tempStreak;
-      }
+      if (curStr === yesterdayStr) trailingYesterday = tempStreak;
+      if (curStr === todayStr) trailingToday = tempStreak;
 
       let levelClass = '';
       if (count >= 5) levelClass = 'level-4';
@@ -716,19 +891,59 @@
       cell.title = `${count} revision/practice actions on ${cur.toDateString()}`;
       heatmapFragment.appendChild(cell);
     }
-    if (gridEl) {
-      gridEl.innerHTML = '';
-      gridEl.appendChild(heatmapFragment);
+
+    // Keep streak alive if user solved yesterday (only break when both today & yesterday are 0)
+    const currentStreak = solvedToday ? trailingToday : trailingYesterday;
+
+    if (visibleDashGridEl) {
+      visibleDashGridEl.innerHTML = '';
+      visibleDashGridEl.appendChild(heatmapFragment.cloneNode(true));
+      const wrap = visibleDashGridEl.closest('.heatmap-scroll-wrap');
+      if (wrap) wrap.scrollLeft = wrap.scrollWidth;
     }
     if (analyticsGridEl) {
       analyticsGridEl.innerHTML = '';
       analyticsGridEl.appendChild(heatmapFragment.cloneNode(true));
+    }
+    if (gridEl) {
+      gridEl.innerHTML = '';
+      gridEl.appendChild(heatmapFragment);
     }
 
     const curStreakEl = document.getElementById('streak-current-count');
     const maxStreakEl = document.getElementById('streak-max-count');
     if (curStreakEl) curStreakEl.textContent = currentStreak;
     if (maxStreakEl) maxStreakEl.textContent = maxStreak;
+
+    const dashStreakPill = document.getElementById('dash-streak-pill');
+    const dashMaxPill = document.getElementById('dash-max-streak-pill');
+    const dashDaysPill = document.getElementById('dash-active-days-pill');
+    if (dashStreakPill) dashStreakPill.textContent = `${currentStreak}d streak`;
+    if (dashMaxPill) dashMaxPill.textContent = `Best: ${maxStreak}d`;
+    if (dashDaysPill) dashDaysPill.textContent = `${activeDaysCount} active day${activeDaysCount === 1 ? '' : 's'}`;
+
+    const headerStreakCount = document.getElementById('header-streak-count');
+    const headerStreakPill = document.getElementById('header-streak-pill');
+    if (headerStreakCount) headerStreakCount.textContent = `${currentStreak}d`;
+    if (headerStreakPill) {
+      headerStreakPill.style.color = currentStreak > 0 ? '#fbbf24' : '#94a3b8';
+      headerStreakPill.style.borderColor = currentStreak > 0 ? 'rgba(245,158,11,0.38)' : 'rgba(148,163,184,0.28)';
+      headerStreakPill.style.background = currentStreak > 0 ? 'rgba(245,158,11,0.12)' : 'rgba(148,163,184,0.08)';
+      headerStreakPill.title = currentStreak > 0
+        ? `${currentStreak}-day streak (Best: ${maxStreak}d) — click to view consistency & tree`
+        : `No active streak (Best: ${maxStreak}d) — click to view consistency & tree`;
+    }
+
+    const treeData = buildStreakTreeSVG(currentStreak, maxStreak, solvedToday);
+    const treeCard = document.getElementById('dash-streak-tree-card');
+    const treeLabel = document.getElementById('dash-tree-stage-label');
+    const treeCaption = document.getElementById('dash-tree-caption');
+    const treeProgress = document.getElementById('dash-tree-progress');
+    if (treeSvgEl) treeSvgEl.innerHTML = treeData.svg;
+    if (treeLabel) treeLabel.textContent = treeData.label;
+    if (treeCaption) treeCaption.textContent = treeData.caption;
+    if (treeProgress) treeProgress.textContent = treeData.progress;
+    if (treeCard) treeCard.dataset.mood = treeData.mood;
   }
 
   if (typeof window !== "undefined") {

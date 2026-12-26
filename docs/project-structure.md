@@ -5,8 +5,16 @@
 ```
 dsa/
 ├── index.html                           # Application entry point & master HTML shell
-├── server.js                            # Zero-dependency local Node.js development server
-├── package.json                         # Project metadata, scripts, and test triggers
+├── server.js                            # Zero-dependency Node.js HTTP server (gzip, security policy, API)
+├── embedded-store.js                    # Embedded server-side persistence store
+├── manifest.json                        # PWA web app manifest
+├── sw.js                                # Offline service worker (network-first HTML, SWR static assets)
+├── package.json                         # Project metadata, scripts, and verification triggers
+├── Dockerfile / .dockerignore           # Production container image & minimal build context
+├── docker-compose.yml                   # Local/staging container orchestration
+├── render.yaml / vercel.json            # Cloud deployment specs (Render & Vercel)
+│
+├── assets/                              # Static PWA icons & favicon (icon-192.png, icon-512.png)
 │
 ├── css/                                 # Design system & modular stylesheets
 │   ├── styles.css                       # Master consolidated production stylesheet
@@ -20,7 +28,7 @@ dsa/
 │   ├── core/                            # Core cross-cutting utilities
 │   │   └── utilities.js                 # Shared CoreUtils (HTML escape, dates, math, localStorage)
 │   ├── data/                            # Curated DSA data & educational graphs
-│   │   ├── default-sheets.js            # Canonical catalog: 479 curated DSA problems across 16 topics
+│   │   ├── default-sheets.js            # Canonical catalog: 491 curated DSA problems across 16 topics
 │   │   ├── patterns-data.js             # 25 core algorithmic patterns & pattern-matching templates
 │   │   ├── prerequisite-graph.js        # Topic prerequisite topology & dependency ordering
 │   │   └── roadmap-120-curriculum.js    # 120-day dual-stream scheduled problems & milestones
@@ -54,6 +62,11 @@ dsa/
 │   ├── analytics-engine.js              # Learner intelligence metrics, topic health, velocity
 │   ├── pilot-validation-engine.js       # 28-day pilot measurement protocol (10 core metrics)
 │   ├── learning-orchestrator.js         # Cross-module unified learning dispatcher & event broker
+│   ├── views/                           # Extracted view modules
+│   │   ├── analytics-view.js            # Analytics, consistency heatmap, and streak tree rendering
+│   │   ├── mock-interview-view.js       # Mock interview UI renderer
+│   │   ├── patterns-view.js             # Algorithmic patterns view renderer
+│   │   └── roadmap-view.js              # Roadmap library, cards, and plan editor renderer
 │   └── app.js                           # Master application controller, router, and view coordinator
 │
 ├── docs/                                # Technical documentation & design specifications
@@ -67,6 +80,7 @@ dsa/
 ├── test/                                # Automated test suites (Zero external test dependencies)
 │   ├── run-all-tests.js                 # Master test runner (executes all 48 test suites)
 │   ├── architecture-cleanup-test.js     # Restructuring verification (CoreUtils, CSS, docs, catalog)
+│   ├── regression-fixes-test.js         # Regression guards (roadmaps, isolation, skip-revision, XP)
 │   ├── pilot-validation-test.js         # 28-day pilot measurement protocol tests
 │   ├── phase8-release-qa-test.js        # Settings, backup/restore, cloud sync, accessibility
 │   ├── progress-analytics-test.js       # Progress & Analytics intelligence dashboard tests
@@ -82,13 +96,12 @@ dsa/
 │
 └── scripts/                             # Maintenance, auditing, and developer tool scripts
     ├── audit_topics.py                  # Python tool to audit canonical topics and problem mappings
-    ├── benchmark-performance.js         # Performance benchmark measuring UI render and query times
     ├── build-new-curriculum.js          # Generator tool for updating curriculum schedules
     ├── build_catalog.py                 # Tool for catalog verification and problem integrity
     ├── qa-browser-e2e.js                # Headless browser end-to-end integration verifier
     ├── run-intelligence-eval.js         # Analytics and predictive model evaluator
-    ├── test-taxonomy-mapping.js         # Diagnostic failure taxonomy verifier
-    └── verify-static-file-security.js   # Directory traversal and static file security checks
+    ├── sync-css.js                      # CSS parity verifier between styles.css and modular css/
+    └── verify-2-4-ux.js                 # UX verification helper
 ```
 
 ---

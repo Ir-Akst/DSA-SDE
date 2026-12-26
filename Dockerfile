@@ -17,6 +17,9 @@ COPY package.json ./
 COPY server.js ./
 COPY embedded-store.js ./
 COPY index.html ./
+COPY manifest.json ./
+COPY sw.js ./
+COPY assets/ ./assets/
 COPY css/ ./css/
 COPY js/ ./js/
 
