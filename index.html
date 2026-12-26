@@ -2398,6 +2398,14 @@
                 efficacy, topic health, and interview readiness.</span>
             </div>
             <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <!-- Roadmap Scope Filter -->
+              <div class="analytics-time-filters" id="analytics-scope-filters" role="group"
+                aria-label="Analytics Roadmap Scope">
+                <button type="button" class="analytics-filter-btn analytics-scope-btn active" data-scope="active">Active
+                  Roadmap</button>
+                <button type="button" class="analytics-filter-btn analytics-scope-btn"
+                  data-scope="overall">Overall</button>
+              </div>
               <!-- Time Window Filter -->
               <div class="analytics-time-filters" id="analytics-time-filters" role="group"
                 aria-label="Analytics Time Window">
@@ -6397,13 +6405,17 @@
   <script src="js/solution-discovery-engine.js?v=2.1.2" defer></script>
   <script src="js/solution-discovery-controller.js?v=2.1.2" defer></script>
   <script src="js/analytics-engine.js?v=2.1.4" defer></script>
+  <script src="js/analytics-engine.js?v=2.1.5" defer></script>
   <script src="js/pilot-validation-engine.js?v=2.1.2" defer></script>
   <script src="js/learning-orchestrator.js?v=2.1.2" defer></script>
   <script src="js/views/mock-interview-view.js?v=2.1.2" defer></script>
   <script src="js/views/roadmap-view.js?v=2.2.4" defer></script>
   <script src="js/views/analytics-view.js?v=2.1.3" defer></script>
+  <script src="js/views/roadmap-view.js?v=2.2.5" defer></script>
+  <script src="js/views/analytics-view.js?v=2.1.4" defer></script>
   <script src="js/views/patterns-view.js?v=2.2.4" defer></script>
   <script src="js/app.js?v=2.2.17" defer></script>
+  <script src="js/app.js?v=2.2.18" defer></script>
 
   <!-- CREATE NEW ROADMAP MODAL -->
   <div class="modal-backdrop" id="modal-create-roadmap" role="dialog" aria-modal="true"
@@ -6650,6 +6662,26 @@
         <button type="button" class="btn btn-danger btn-sm" id="btn-execute-reset" disabled>
           <i class="fa-solid fa-trash-can"></i> Permanently Reset My Progress
         </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reusable In-App Confirmation Modal (replaces native confirm()) -->
+  <div id="modal-app-confirm" class="modal-backdrop" role="dialog" aria-modal="true"
+    aria-labelledby="modal-app-confirm-title">
+    <div class="confirm-reset-box" style="max-width:440px;">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+        <div id="modal-app-confirm-icon-wrap"
+          style="width:36px; height:36px; border-radius:50%; background:rgba(99,102,241,0.16); display:flex; align-items:center; justify-content:center; color:#818cf8; font-size:16px; flex-shrink:0;">
+          <i class="fa-solid fa-circle-question"></i>
+        </div>
+        <h3 id="modal-app-confirm-title" style="margin:0; font-size:15.5px; color:var(--text-main);">Confirm Action</h3>
+      </div>
+      <p id="modal-app-confirm-message"
+        style="font-size:13px; color:var(--text-muted); line-height:1.55; margin:0 0 18px 0; white-space:pre-line;"></p>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-app-confirm-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-app-confirm-ok">Confirm</button>
       </div>
     </div>
   </div>

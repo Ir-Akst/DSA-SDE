@@ -255,6 +255,8 @@
       updateGamificationHeader,
       switchView,
       showPlanConfirmation,
+      showAppToast,
+      showAppConfirm,
       getLaterProblemsGroupedByTopic,
       renderTopicWiseLaterHtml,
       getActiveRoadmapPace,
@@ -335,6 +337,9 @@
     updateGamificationHeader();
     checkAndRestoreActiveExamSession();
     checkAndRestoreActiveMockSession();
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
     if (window.location && window.location.hash && window.location.hash.includes('sync=')) {
       renderDashboard();
       updateSidebarBadges();
@@ -561,7 +566,7 @@
     const solvedCount = getSolvedStatesCount(userStates);
     if (opts.silent && solvedCount === 0) return;
     if (!opts.silent && solvedCount === 0 && cfg.gistId) {
-      if (!confirm('Your current workspace has 0 solved problems. Upload empty backup to your Secret Gist anyway?')) return;
+      if (!(await showAppConfirm('Your current workspace has 0 solved problems. Upload empty backup to your Secret Gist anyway?'))) return;
     }
     updateGistStatusUI('Uploading to GitHub...');
     try {
@@ -635,7 +640,7 @@
       const inspection = StorageEngine.inspectImportBundle(jsonObj);
       if (!inspection.valid) throw new Error(inspection.error);
       if (!opts.silent) {
-        const ok = confirm(`Found ${inspection.stats.problemsCount} problems, ${inspection.stats.statesCount} review records, and ${inspection.stats.mocksCount} mock sessions in your Secret Gist.\n\nMerge with current workspace?`);
+        const ok = await showAppConfirm(`Found ${inspection.stats.problemsCount} problems, ${inspection.stats.statesCount} review records, and ${inspection.stats.mocksCount} mock sessions in your Secret Gist.\n\nMerge with current workspace?`);
         if (!ok) {
           updateGistStatusUI();
           return;
@@ -3379,6 +3384,60 @@
     };
   }
 
+  function showAppToast(msg, isNeutralOrError) {
+    const text = String(msg == null ? '' : msg).trim();
+    if (!text) return;
+    const isErr = typeof isNeutralOrError === 'boolean'
+      ? isNeutralOrError
+      : /^(error|failed|invalid|please |cannot |nothing |unable |could not |warning|validation warnings|note:)/i.test(text.replace(/^[⚠️\s]+/, ''));
+    showPlanConfirmation(text.replace(/\n+/g, ' — '), isErr);
+  }
+
+  function showAppConfirm(msg, opts = {}) {
+    if (typeof document === 'undefined') return Promise.resolve(false);
+    const modal = document.getElementById('modal-app-confirm');
+    const msgEl = document.getElementById('modal-app-confirm-message');
+    const titleEl = document.getElementById('modal-app-confirm-title');
+    const okBtn = document.getElementById('btn-app-confirm-ok');
+    const cancelBtn = document.getElementById('btn-app-confirm-cancel');
+    if (!modal || !msgEl || !okBtn || !cancelBtn) return Promise.resolve(false);
+    const text = String(msg == null ? '' : msg);
+    const isDanger = opts.danger !== undefined ? Boolean(opts.danger) : /\b(remove all|delete|erase|reset|discard|archive)\b/i.test(text);
+    if (titleEl) titleEl.textContent = opts.title || (isDanger ? 'Confirm Action' : 'Please Confirm');
+    msgEl.textContent = text;
+    okBtn.textContent = opts.confirmText || 'Confirm';
+    cancelBtn.textContent = opts.cancelText || 'Cancel';
+    okBtn.className = isDanger ? 'btn btn-danger btn-sm' : 'btn btn-primary btn-sm';
+    modal.classList.add('open');
+
+    return new Promise((resolve) => {
+      let settled = false;
+      const cleanup = (result) => {
+        if (settled) return;
+        settled = true;
+        modal.classList.remove('open');
+        okBtn.removeEventListener('click', onOk);
+        cancelBtn.removeEventListener('click', onCancel);
+        modal.removeEventListener('click', onBackdrop);
+        document.removeEventListener('keydown', onKey);
+        resolve(result);
+      };
+      const onOk = () => cleanup(true);
+      const onCancel = () => cleanup(false);
+      const onBackdrop = (e) => { if (e.target === modal) cleanup(false); };
+      const onKey = (e) => { if (e.key === 'Escape') cleanup(false); };
+      okBtn.addEventListener('click', onOk);
+      cancelBtn.addEventListener('click', onCancel);
+      modal.addEventListener('click', onBackdrop);
+      document.addEventListener('keydown', onKey);
+      okBtn.focus();
+    });
+  }
+  if (typeof window !== 'undefined') {
+    window.showAppToast = showAppToast;
+    window.showAppConfirm = showAppConfirm;
+  }
+
   let _planFeedbackTimer = null;
   function showPlanConfirmation(msg, isNeutral = false) {
     if (typeof document === 'undefined') return;
@@ -5373,7 +5432,7 @@
     });
 
     // 8. Delegate Problem Actions in table & external question launches:
-    document.body.addEventListener('click', (e) => {
+    document.body.addEventListener('click', async (e) => {
       const extLaunch = e.target.closest('a.problem-title[data-id], #detail-modal-url[data-id], #fc-back-link[data-id], #recall-problem-ext-link[data-id]');
       if (extLaunch && extLaunch.dataset.id) {
         startSolveTimer(extLaunch.dataset.id);
@@ -7126,14 +7185,14 @@
     });
   }
 
-  function finishMonthlyExam() {
+  async function finishMonthlyExam() {
     if (!activeTestSession) return;
     saveCurrentQuestionState();
 
     // Check if there are unrated questions
     const unratedCount = activeTestSession.problems.filter(p => !testAnswers[p.id] || !testAnswers[p.id].rating).length;
     if (unratedCount > 0) {
-      const confirmSubmit = confirm(
+      const confirmSubmit = await showAppConfirm(
         `You have ${unratedCount} unrated question${unratedCount > 1 ? 's' : ''}.\n\nUnrated questions will be scored as "Failed / Blank" (0 points).\n\nDo you want to submit and grade now?`
       );
       if (!confirmSubmit) return;
@@ -7258,8 +7317,8 @@
         try {
           const hashVal = window.location.hash.split('sync=')[1]?.split('&')[0];
           if (hashVal) {
-            setTimeout(() => {
-              if (confirm('⚡ A device sync code was detected in this link! Would you like to import all progress onto this device now?')) {
+            setTimeout(async () => {
+              if (await showAppConfirm('⚡ A device sync code was detected in this link! Would you like to import all progress onto this device now?')) {
                 importSyncCode(decodeURIComponent(hashVal));
                 window.location.hash = '#/dashboard';
               }
@@ -8356,10 +8415,10 @@
     const recBadge = document.getElementById('audit-rec-status-badge');
     const recReason = document.getElementById('audit-rec-reason');
 
-    btnDismiss?.addEventListener('click', () => {
+    btnDismiss?.addEventListener('click', async () => {
       if (!activeAuditRec || !window.AdaptiveLearningEngine) return;
       const targetTitle = activeAuditRec.problemTitle || activeAuditRec.targetProblemTitle || 'this problem';
-      if (confirm(`Dismiss recommendation for "${targetTitle}"?\n\nThis will safely archive the active recommendation without penalizing or inflating your readiness scores.`)) {
+      if (await showAppConfirm(`Dismiss recommendation for "${targetTitle}"?\n\nThis will safely archive the active recommendation without penalizing or inflating your readiness scores.`)) {
         window.AdaptiveLearningEngine.dismissIntervention(activeAuditRec.interventionId, userStates, 'manual_learner_dismissal');
         if (recBadge) {
           recBadge.textContent = 'Dismissed';
@@ -8732,7 +8791,7 @@
     if (!file) return;
 
     const reader = new FileReader();
-    reader.onload = function (e) {
+    reader.onload = async function (e) {
       try {
         const jsonObj = JSON.parse(e.target.result);
         if (!window.StorageEngine) return;
@@ -8743,7 +8802,7 @@
         }
 
         const msg = `Found ${inspection.stats.problemsCount} problems, ${inspection.stats.statesCount} review records, and ${inspection.stats.mocksCount} mock sessions.\n\nChoose OK to merge with existing data, or Cancel to abort.`;
-        if (confirm(msg)) {
+        if (await showAppConfirm(msg)) {
           StorageEngine.applyImportBundle(inspection, 'merge');
           loadData();
           if (window.RoadmapEngine) {
@@ -9017,7 +9076,7 @@
     });
 
     // Revision Queue Controls & Listeners
-    document.body.addEventListener('click', (e) => {
+    document.body.addEventListener('click', async (e) => {
       const revTab = e.target.closest('.rev-tab-btn') || e.target.closest('[data-revision-filter]');
       if (revTab) {
         currentRevisionFilter = revTab.getAttribute('data-revision-filter') || 'due';
@@ -9085,7 +9144,7 @@
           showPlanConfirmation('Revision queue is already empty.');
           return;
         }
-        const ok = confirm(`Remove all ${targetIds.length} problems from Revision Queue and mark them Unsolved?\n\nYour active roadmap progress will reset to Day 1 (On track). Bookmarks, personal notes, and XP/streak will be kept (use Settings → Reset to clear XP too).`);
+        const ok = await showAppConfirm(`Remove all ${targetIds.length} problems from Revision Queue and mark them Unsolved?\n\nYour active roadmap progress will reset to Day 1 (On track). Bookmarks, personal notes, and XP/streak will be kept (use Settings → Reset to clear XP too).`, { danger: true, confirmText: 'Remove All' });
         if (!ok) return;
         targetIds.forEach(id => {
           const prev = userStates[id] || {};
@@ -9874,6 +9933,9 @@
     renderAll();
     checkAndRestoreActiveExamSession();
     checkAndRestoreActiveMockSession();
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
   }
 
   function initAuth() {

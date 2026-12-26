@@ -15,14 +15,24 @@
   const switchView = (v, s) => C().switchView && C().switchView(v, s);
 
   let currentAnalyticsWindow = 'all';
+  let currentAnalyticsScope = 'active'; // 'active' | 'overall'
 
   function setupAnalyticsTimeFilterListeners() {
-    const filterBtns = document.querySelectorAll('.analytics-filter-btn');
+    const filterBtns = document.querySelectorAll('#analytics-time-filters .analytics-filter-btn');
     filterBtns.forEach(btn => {
       btn.addEventListener('click', () => {
         const win = btn.getAttribute('data-window') || 'all';
         currentAnalyticsWindow = win;
         filterBtns.forEach(b => b.classList.toggle('active', b === btn));
+        renderAnalytics();
+      });
+    });
+    const scopeBtns = document.querySelectorAll('#analytics-scope-filters .analytics-scope-btn');
+    scopeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const scope = btn.getAttribute('data-scope') || 'active';
+        currentAnalyticsScope = scope;
+        scopeBtns.forEach(b => b.classList.toggle('active', b === btn));
         renderAnalytics();
       });
     });
@@ -36,9 +46,20 @@
   function renderAnalytics() {
     // 1. Stage 9 Authoritative Analytics Computation
     if (typeof AnalyticsEngine !== 'undefined') {
+      const isOverallScope = currentAnalyticsScope === 'overall';
+      const activeStates = getStates();
+      const scopedStates = (isOverallScope && window.RoadmapEngine && typeof RoadmapEngine.getOverallUserStates === 'function')
+        ? RoadmapEngine.getOverallUserStates(activeStates)
+        : activeStates;
+      const baseRmProgress = (window.RoadmapEngine && RoadmapEngine.progress) ? RoadmapEngine.progress : undefined;
+      const scopedRmProgress = (isOverallScope && baseRmProgress)
+        ? { ...baseRmProgress, activeTrack: 'overall_general' }
+        : baseRmProgress;
       const analytics = AnalyticsEngine.computeComprehensiveAnalytics({
         timeWindow: currentAnalyticsWindow,
-        useCache: true
+        userStates: scopedStates,
+        roadmapProgress: scopedRmProgress,
+        useCache: false
       });
 
       const ov = analytics.overview || {};

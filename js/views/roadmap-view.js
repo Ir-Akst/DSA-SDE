@@ -16,6 +16,8 @@
   const updateGamificationHeader = () => C().updateGamificationHeader && C().updateGamificationHeader();
   const switchView = (v, s) => C().switchView && C().switchView(v, s);
   const showPlanConfirmation = (m, n) => C().showPlanConfirmation && C().showPlanConfirmation(m, n);
+  const showAppToast = (m, e) => (C().showAppToast ? C().showAppToast(m, e) : showPlanConfirmation(m, e));
+  const showAppConfirm = (m, o) => (C().showAppConfirm ? C().showAppConfirm(m, o) : Promise.resolve(false));
   const getLaterProblemsGroupedByTopic = (p, f) => (C().getLaterProblemsGroupedByTopic ? C().getLaterProblemsGroupedByTopic(p, f) : []);
   const renderTopicWiseLaterHtml = (g, c) => (C().renderTopicWiseLaterHtml ? C().renderTopicWiseLaterHtml(g, c) : "");
   const getActiveRoadmapPace = (tp) => (C().getActiveRoadmapPace ? C().getActiveRoadmapPace(tp) : null);
@@ -2512,14 +2514,14 @@
       renderRoadmapsLibrary();
     });
 
-    document.getElementById('detail-roadmap-actions-container')?.addEventListener('click', (e) => {
+    document.getElementById('detail-roadmap-actions-container')?.addEventListener('click', async (e) => {
       const resetBtn = e.target.closest('#btn-detail-restore-original');
       if (resetBtn) {
         const selectedId = resetBtn.dataset.id || (RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : null);
         const targetPlan = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(selectedId, getStates()) : null;
         const totalDays = targetPlan?.days?.length || (selectedId === 'core_90_neetcode' ? 90 : 120);
         const label = `original ${totalDays}-day plan`;
-        if (window.RoadmapEngine && confirm(`Reset this roadmap back to the ${label}? Custom edits will reset cleanly while keeping your solved history.`)) {
+        if (window.RoadmapEngine && await showAppConfirm(`Reset this roadmap back to the ${label}? Custom edits will reset cleanly while keeping your solved history.`, { danger: true, confirmText: 'Reset' })) {
           RoadmapEngine.restoreDefaultRoadmap(getStates(), selectedId);
           editorWorkingRoadmap = null;
           editorIsDirty = false;
@@ -2666,7 +2668,7 @@
     });
 
     // 7. Full Plan Editor Toolbar Actions
-    document.getElementById('btn-editor-save')?.addEventListener('click', () => {
+    document.getElementById('btn-editor-save')?.addEventListener('click', async () => {
       if (!editorWorkingRoadmap || !window.RoadmapEngine) return;
       const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : 'dual_stream_120';
       
@@ -2675,7 +2677,7 @@
         const msg = 'Schedule has ' + validation.conflicts.length + ' warning(s):\n' +
           validation.conflicts.slice(0, 3).map(c => '- ' + c.message).join('\n') +
           '\nDo you still wish to save?';
-        if (!confirm(msg)) return;
+        if (!(await showAppConfirm(msg))) return;
       }
 
       const saveRes = RoadmapEngine.saveRoadmap(selectedId, editorWorkingRoadmap);
@@ -2683,13 +2685,13 @@
         editorIsDirty = false;
         const dirtyBadge = document.getElementById('roadmap-editor-dirty-badge');
         if (dirtyBadge) dirtyBadge.classList.add('clean');
-        alert('✓ Roadmap changes saved successfully!');
+        showAppToast('✓ Roadmap changes saved successfully!');
         renderRoadmapPlanEditor(editorWorkingRoadmap, getStates());
       }
     });
 
-    document.getElementById('btn-editor-cancel')?.addEventListener('click', () => {
-      if (editorIsDirty && !confirm('Discard all unsaved changes and reload?')) return;
+    document.getElementById('btn-editor-cancel')?.addEventListener('click', async () => {
+      if (editorIsDirty && !(await showAppConfirm('Discard all unsaved changes and reload?', { danger: true, confirmText: 'Discard' }))) return;
       const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : 'dual_stream_120';
       const fresh = RoadmapEngine.getRoadmap(selectedId, getStates());
       if (fresh) {
@@ -2704,7 +2706,7 @@
 
     document.getElementById('btn-editor-undo')?.addEventListener('click', () => {
       if (editorUndoStack.length === 0) {
-        alert('Nothing to undo.');
+        showAppToast('Nothing to undo.');
         return;
       }
       const prev = editorUndoStack.pop();
@@ -2719,9 +2721,9 @@
       if (!editorWorkingRoadmap || !window.RoadmapEngine) return;
       const validation = RoadmapEngine.validateRoadmapSchedule(editorWorkingRoadmap);
       if (validation.valid) {
-        alert('✓ Roadmap Schedule is Valid! Zero duplicate problems and all topics cleanly assigned.');
+        showAppToast('✓ Roadmap Schedule is Valid! Zero duplicate problems and all topics cleanly assigned.');
       } else {
-        alert('Validation Warnings:\n' + validation.conflicts.map(c => '• ' + c.message).join('\n'));
+        showAppToast('Validation Warnings:\n' + validation.conflicts.map(c => '• ' + c.message).join('\n'));
       }
     });
 
@@ -2878,7 +2880,7 @@
       }
     });
 
-    document.getElementById('btn-toggle-archive-roadmap')?.addEventListener('click', () => {
+    document.getElementById('btn-toggle-archive-roadmap')?.addEventListener('click', async () => {
       const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : 'dual_stream_120';
       const catalog = RoadmapEngine.getRoadmapCatalog ? RoadmapEngine.getRoadmapCatalog(getProblems(), getStates()) : [];
       const item = catalog.find(c => c.id === selectedId);
@@ -2886,13 +2888,13 @@
 
       if (item.isArchived) {
         RoadmapEngine.unarchiveRoadmap(selectedId);
-        alert('Roadmap "' + item.title + '" unarchived.');
+        showAppToast('Roadmap "' + item.title + '" unarchived.');
       } else {
         if (item.isActive) {
-          alert('Cannot archive the currently active learning roadmap. Set another roadmap as active first.');
+          showAppToast('Cannot archive the currently active learning roadmap. Set another roadmap as active first.');
           return;
         }
-        if (confirm('Archive "' + item.title + '"? It will be hidden from the active list.')) {
+        if (await showAppConfirm('Archive "' + item.title + '"? It will be hidden from the active list.', { danger: true, confirmText: 'Archive' })) {
           RoadmapEngine.archiveRoadmap(selectedId);
         }
       }
@@ -3037,7 +3039,7 @@
       const selectedTopics = Array.from(selectedPills).map(p => p.dataset.topic).filter(Boolean);
 
       if (selectedTopics.length === 0) {
-        alert('Please select at least 1 topic from the list to mix into today\'s session.');
+        showAppToast('Please select at least 1 topic from the list to mix into today\'s session.');
         return;
       }
 
@@ -3046,7 +3048,7 @@
 
       const mixed = RoadmapEngine.generateMultiTopicMixedProblems(getProblems(), selectedTopics, { difficulty: diff, count: count });
       if (!mixed || mixed.length === 0) {
-        alert('Could not find problems matching the selected topics and difficulty. Please try selecting more topics.');
+        showAppToast('Could not find problems matching the selected topics and difficulty. Please try selecting more topics.');
         return;
       }
 
@@ -3098,10 +3100,10 @@
       openRoadmapAdjustTopicsModal('foundation_revision');
     });
 
-    document.getElementById('btn-reset-topic-order')?.addEventListener('click', () => {
+    document.getElementById('btn-reset-topic-order')?.addEventListener('click', async () => {
       if (!window.RoadmapEngine) return;
       const streamName = activeReorderStream === 'current_learning' ? 'Current Learning' : 'Foundation Revision';
-      if (confirm(`Reset ${streamName} topic sequence back to default blueprint?`)) {
+      if (await showAppConfirm(`Reset ${streamName} topic sequence back to default blueprint?`, { danger: true, confirmText: 'Reset' })) {
         RoadmapEngine.resetTopicOrder(activeReorderStream);
         renderRoadmapTopicsReorderList();
         renderRoadmapView();
@@ -3184,7 +3186,7 @@
       if (res && res.success) {
         renderRoadmapView();
       } else {
-        alert(res?.message || 'Nothing to undo.');
+        showAppToast(res?.message || 'Nothing to undo.');
       }
     });
 
@@ -3192,13 +3194,13 @@
       openRoadmapHistoryModal();
     });
 
-    const onRestoreDefault = () => {
+    const onRestoreDefault = async () => {
       if (!window.RoadmapEngine) return;
       const selectedId = RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : null;
       const targetPlan = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(selectedId, getStates()) : null;
       const totalDays = targetPlan?.days?.length || (selectedId === 'core_90_neetcode' ? 90 : 120);
       const label = `original ${totalDays}-day plan`;
-      if (confirm(`Reset this roadmap back to the ${label}? Custom edits and auto-shifted layout will reset cleanly while preserving all solved problems.`)) {
+      if (await showAppConfirm(`Reset this roadmap back to the ${label}? Custom edits and auto-shifted layout will reset cleanly while preserving all solved problems.`, { danger: true, confirmText: 'Reset' })) {
         RoadmapEngine.restoreDefaultRoadmap(getStates(), selectedId);
         editorWorkingRoadmap = null;
         editorIsDirty = false;

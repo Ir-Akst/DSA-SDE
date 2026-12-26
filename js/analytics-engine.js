@@ -890,7 +890,9 @@
     const activeTrackId = (roadmapProgress && roadmapProgress.activeTrack) || 'dual_stream_120';
     let activeRm = null;
     if (roadmapProgress && typeof roadmapProgress === 'object') {
-      if (activeTrackId === 'core_90_neetcode' && roadmapProgress.core90Roadmap) {
+      if (activeTrackId === 'overall_general') {
+        activeRm = null;
+      } else if (activeTrackId === 'core_90_neetcode' && roadmapProgress.core90Roadmap) {
         activeRm = roadmapProgress.core90Roadmap;
       } else if (activeTrackId === 'pedagogical_120') {
         activeRm = (roadmapProgress.dsa120Roadmap && roadmapProgress.dsa120Roadmap.track === 'pedagogical_120')

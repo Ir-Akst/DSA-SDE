@@ -226,7 +226,8 @@ const ALLOWED_ROOT_FILES = new Set([
   'index.html',
   'favicon.ico',
   'robots.txt',
-  'manifest.json'
+  'manifest.json',
+  'sw.js'
 ]);
 
 /**
