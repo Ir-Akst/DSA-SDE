@@ -420,6 +420,9 @@
       this.progress.completedDays = {};
       this.progress.deferredRollovers = {};
       const chosenId = targetTrackId || this.progress.activeTrack;
+      if (chosenId === 'overall_general') {
+        return { success: false, message: 'Overall Performance is a combined union view of all roadmaps.' };
+      }
       if (chosenId === 'core_90_neetcode') {
         delete this.progress.core90Roadmap;
         this.progress.activeTrack = 'core_90_neetcode';
@@ -463,6 +466,55 @@
     getTodayAuthoritativePlan(allProblems = [], userStates = {}, options = {}) {
       if (!this.progress) this.initProgress();
       const trackId = this.progress?.activeTrack || 'dual_stream_120';
+      if (trackId === 'overall_general') {
+        const overallStates = this.getOverallUserStates(userStates);
+        const total = (Array.isArray(allProblems) && allProblems.length > 0) ? allProblems.length : 491;
+        const isSolved = (id) => Boolean(overallStates[id] && (overallStates[id].lastReviewed || overallStates[id].solved) && overallStates[id].lastRating !== 'failed');
+        const solvedCount = (allProblems || []).filter(p => p && p.id && isSolved(p.id)).length;
+        const nextIds = (allProblems || []).filter(p => p && p.id && !isSolved(p.id)).slice(0, 5).map(p => p.id);
+        const dueProbs = (typeof window !== 'undefined' && window.SRSEngine)
+          ? (allProblems || []).filter(p => window.SRSEngine.isDue(overallStates[p.id]))
+          : [];
+        return {
+          schedulingMode: 'overall_general',
+          dayNumber: solvedCount,
+          activeDayNumber: solvedCount,
+          planDayId: 'overall_general',
+          dayType: 'study',
+          notes: 'Combined union performance across all roadmaps.',
+          carriedOverMap: {},
+          carriedOverCount: 0,
+          schedulePace: {
+            currentDay: solvedCount,
+            totalDays: total,
+            expectedDay: solvedCount,
+            completedDays: solvedCount,
+            daysBehind: 0,
+            daysAhead: 0,
+            status: 'on_track',
+            label: `${solvedCount} / ${total} solved`,
+            shortLabel: `${total > 0 ? Math.round((solvedCount / total) * 100) : 0}%`
+          },
+          streamA: {
+            topic: 'Overall Performance',
+            subtopic: `${solvedCount} / ${total} unique solved across all roadmaps`,
+            objectives: 'Combined union view across every roadmap you practice.',
+            problemIds: nextIds,
+            targetCount: nextIds.length,
+            estimatedMinutes: nextIds.length * 25,
+            status: nextIds.length === 0 ? 'completed' : 'pending'
+          },
+          streamB: { topic: '', subtopic: '', problemIds: [], targetCount: 0, estimatedMinutes: 0 },
+          streamC: {
+            dueCount: dueProbs.length,
+            dueTotal: dueProbs.length,
+            overdueTotal: 0,
+            dueProblems: dueProbs,
+            allDueCount: dueProbs.length
+          },
+          totalEstimatedMinutes: nextIds.length * 25 + Math.min(30, dueProbs.length * 10)
+        };
+      }
       const customRm = this.progress?.customRoadmaps?.[trackId];
       if (trackId === 'core_90_neetcode' || trackId === 'pedagogical_120' || customRm) {
         const rm = trackId === 'core_90_neetcode'
@@ -678,16 +730,170 @@
       return this.progress.core90Roadmap;
     },
 
+    ensureTrackUserStates(globalStates = {}) {
+      if (!this.progress) this.initProgress();
+      if (this.progress.trackUserStates && typeof this.progress.trackUserStates === 'object') {
+        return this.progress.trackUserStates;
+      }
+      const activeId = this.getActiveRoadmapId();
+      const clone = (obj) => {
+        try { return JSON.parse(JSON.stringify(obj || {})); } catch (_) { return {}; }
+      };
+      this.progress.trackUserStates = {};
+      // Seed ONLY the currently active roadmap with existing solved progress; other tracks start fresh at 0%.
+      if (globalStates && typeof globalStates === 'object') {
+        this.progress.trackUserStates[activeId] = clone(globalStates);
+      }
+      this.saveProgress();
+      return this.progress.trackUserStates;
+    },
+
+    mergeTwoUserStateEntries(a, b) {
+      if (!a) return b;
+      if (!b) return a;
+      const tsA = a.lastReviewed ? new Date(a.lastReviewed).getTime() : 0;
+      const tsB = b.lastReviewed ? new Date(b.lastReviewed).getTime() : 0;
+      const stageA = typeof a.stage === 'number' ? a.stage : 0;
+      const stageB = typeof b.stage === 'number' ? b.stage : 0;
+      const primary = (tsB > tsA || (tsB === tsA && stageB >= stageA)) ? b : a;
+      const secondary = primary === b ? a : b;
+      const merged = { ...secondary, ...primary };
+      merged.solved = Boolean(a.solved || b.solved);
+      merged.isMastered = Boolean(a.isMastered || b.isMastered);
+      if (a.isBookmarked || b.isBookmarked) merged.isBookmarked = true;
+      if (a.bookmarked || b.bookmarked) merged.bookmarked = true;
+      if (!merged.personalNotes) merged.personalNotes = secondary.personalNotes || '';
+      const hist = [];
+      const seen = new Set();
+      [...(Array.isArray(a.history) ? a.history : []), ...(Array.isArray(b.history) ? b.history : [])].forEach(h => {
+        if (!h) return;
+        const key = `${h.date || h.timestamp || ''}|${h.rating || ''}`;
+        if (!seen.has(key)) { seen.add(key); hist.push(h); }
+      });
+      if (hist.length > 0) merged.history = hist;
+      return merged;
+    },
+
+    getOverallUserStates(fallbackGlobal = {}) {
+      if (!this.progress) this.initProgress();
+      const map = this.progress.trackUserStates;
+      if (!map || typeof map !== 'object') {
+        try { return JSON.parse(JSON.stringify(fallbackGlobal || {})); } catch (_) { return {}; }
+      }
+      const union = {};
+      Object.values(map).forEach(states => {
+        if (!states || typeof states !== 'object') return;
+        Object.entries(states).forEach(([pid, st]) => {
+          if (!pid || !st) return;
+          union[pid] = union[pid] ? this.mergeTwoUserStateEntries(union[pid], st) : JSON.parse(JSON.stringify(st));
+        });
+      });
+      return union;
+    },
+
+    getTrackUserStates(trackId, fallbackGlobal = {}) {
+      if (!this.progress) this.initProgress();
+      const id = trackId || this.getActiveRoadmapId();
+      if (id === 'overall_general') {
+        return this.getOverallUserStates(fallbackGlobal);
+      }
+      if (!this.progress.trackUserStates || typeof this.progress.trackUserStates !== 'object') {
+        try { return JSON.parse(JSON.stringify(fallbackGlobal || {})); } catch (_) { return {}; }
+      }
+      const raw = this.progress.trackUserStates[id];
+      try { return raw ? JSON.parse(JSON.stringify(raw)) : {}; } catch (_) { return {}; }
+    },
+
+    saveTrackUserStates(trackId, statesObj = {}) {
+      if (!this.progress) this.initProgress();
+      const id = trackId || this.getActiveRoadmapId();
+      if (!this.progress.trackUserStates || typeof this.progress.trackUserStates !== 'object') {
+        this.progress.trackUserStates = {};
+      }
+      try {
+        this.progress.trackUserStates[id] = JSON.parse(JSON.stringify(statesObj || {}));
+      } catch (_) {
+        this.progress.trackUserStates[id] = {};
+      }
+      this.saveProgress();
+      return this.getOverallUserStates();
+    },
+
+    getOverallRoadmapObj(allProblems = [], userStates = {}) {
+      const source = (Array.isArray(allProblems) && allProblems.length > 0)
+        ? allProblems
+        : ((typeof window !== 'undefined' && Array.isArray(window.DEFAULT_DSA_SHEETS))
+          ? window.DEFAULT_DSA_SHEETS
+          : (typeof DEFAULT_DSA_SHEETS !== 'undefined' && Array.isArray(DEFAULT_DSA_SHEETS) ? DEFAULT_DSA_SHEETS : []));
+      const overallStates = this.getOverallUserStates(userStates);
+      const isSolved = (id) => Boolean(overallStates[id] && (overallStates[id].lastReviewed || overallStates[id].solved) && overallStates[id].lastRating !== 'failed');
+      const topics = new Map();
+      source.forEach(p => {
+        if (!p || !p.id) return;
+        const t = p.topic || 'General';
+        if (!topics.has(t)) topics.set(t, []);
+        topics.get(t).push(p.id);
+      });
+      const days = [];
+      let idx = 1;
+      topics.forEach((pIds, topic) => {
+        const done = pIds.length > 0 && pIds.every(isSolved);
+        const taskObj = {
+          taskId: `overall_t${idx}`,
+          stream: 'current_learning',
+          topicId: topic,
+          subtopicId: `${pIds.filter(isSolved).length} / ${pIds.length} solved across all roadmaps`,
+          objectives: 'Combined overall progress across every roadmap you practice.',
+          problemIds: pIds,
+          targetCount: pIds.length,
+          estimatedMinutes: pIds.length * 25,
+          priority: 'normal',
+          required: true,
+          status: done ? 'completed' : 'pending'
+        };
+        days.push({
+          dayNumber: idx,
+          sequenceIndex: idx,
+          planDayId: `overall_topic_${idx}`,
+          dayType: 'study',
+          isCompleted: done,
+          tasks: [taskObj],
+          streams: { current_learning: { ...taskObj } }
+        });
+        idx++;
+      });
+      return {
+        id: 'overall_general',
+        title: '🌐 Overall Performance (All Roadmaps)',
+        description: 'Combined unique progress across all roadmaps and all problems.',
+        track: 'overall_general',
+        isOverallView: true,
+        totalCatalogProblems: source.length,
+        uniqueSolvedCount: source.filter(p => p && p.id && isSolved(p.id)).length,
+        updatedAt: new Date().toISOString(),
+        days
+      };
+    },
+
     setActiveRoadmap(trackId, userStates = {}) {
       if (!this.progress) this.initProgress();
-      const validTracks = ['core_90_neetcode', 'dual_stream_120', 'pedagogical_120', 'striver_hero', 'faang_60', 'blind_30'];
+      const validTracks = ['overall_general', 'core_90_neetcode', 'dual_stream_120', 'pedagogical_120', 'striver_hero', 'faang_60', 'blind_30'];
       const isCustom = this.progress.customRoadmaps && this.progress.customRoadmaps[trackId];
       if (!validTracks.includes(trackId) && !isCustom) {
         return { success: false, error: 'Unknown roadmap track: ' + trackId };
       }
+      const prevTrack = this.progress.activeTrack;
+      if (this.progress.trackUserStates && typeof this.progress.trackUserStates === 'object' && prevTrack && prevTrack !== trackId) {
+        try {
+          this.progress.trackUserStates[prevTrack] = JSON.parse(JSON.stringify(userStates || {}));
+        } catch (_) {}
+      }
       this.progress.activeTrack = trackId;
+      const nextStates = this.progress.trackUserStates
+        ? this.getTrackUserStates(trackId, userStates)
+        : userStates;
       if (trackId === 'core_90_neetcode') {
-        this.getCore90Roadmap([], userStates);
+        this.getCore90Roadmap([], nextStates);
       } else if (trackId === 'pedagogical_120') {
         this.progress.explicitlyChosePedagogicalTrack = true;
       } else if (trackId === 'dual_stream_120') {
@@ -696,7 +902,12 @@
         this.progress.explicitlyChoseLegacyTrack = true;
       }
       this.saveProgress();
-      return { success: true, activeTrack: trackId };
+      return {
+        success: true,
+        activeTrack: trackId,
+        userStates: nextStates,
+        overallStates: this.getOverallUserStates(nextStates)
+      };
     },
 
     getRoadmapCatalog(allProblems = [], userStates = {}) {
@@ -705,8 +916,33 @@
       const archived = this.progress.archivedRoadmaps || {};
       const catalog = [];
 
-      // 0. Recommended Core 90-Day Roadmap (NeetCode 150)
-      const core90 = this.getCore90Roadmap(allProblems, userStates);
+      // 0a. Overall Performance (All Roadmaps Combined)
+      const overallStates = this.getOverallUserStates(userStates);
+      const totalCatalog = (Array.isArray(allProblems) && allProblems.length > 0)
+        ? allProblems.length
+        : ((typeof window !== 'undefined' && Array.isArray(window.DEFAULT_DSA_SHEETS)) ? window.DEFAULT_DSA_SHEETS.length : 491);
+      const overallSolved = Object.values(overallStates).filter(s => s && (s.lastReviewed || s.solved) && s.lastRating !== 'failed').length;
+      const overallPct = totalCatalog > 0 ? Math.round((overallSolved / totalCatalog) * 100) : 0;
+      catalog.push({
+        id: 'overall_general',
+        title: '🌐 Overall Performance (All Roadmaps)',
+        description: 'Combined unique progress across all roadmaps. Individual roadmaps keep separate solved lists so switching never mixes progress.',
+        duration: `All ${totalCatalog} Problems`,
+        totalDays: totalCatalog,
+        completedDays: overallSolved,
+        progressPct: overallPct,
+        status: (activeId === 'overall_general') ? 'Active' : (overallSolved > 0 ? (overallSolved >= totalCatalog ? 'Completed' : 'In Progress') : 'Not Started'),
+        isActive: (activeId === 'overall_general'),
+        isArchived: !!archived['overall_general'],
+        isOverallView: true,
+        lastActivity: new Date().toISOString(),
+        tags: ['Overall', 'All Roadmaps', 'Combined Stats']
+      });
+
+      const statesFor = (tId) => (this.progress.trackUserStates ? this.getTrackUserStates(tId, {}) : userStates);
+
+      // 0b. Recommended Core 90-Day Roadmap (NeetCode 150)
+      const core90 = this.getCore90Roadmap(allProblems, statesFor('core_90_neetcode'));
       const coreTotal = core90?.days?.length || 90;
       const coreCompleted = (core90?.days || []).filter(d => d.isCompleted).length;
       const corePct = coreTotal > 0 ? Math.round((coreCompleted / coreTotal) * 100) : 0;
@@ -726,7 +962,7 @@
       });
 
       // 1. Dual-Stream 120-Day Roadmap (Default Primary)
-      const dualStreamRoadmap = this.get120DayRoadmap(userStates);
+      const dualStreamRoadmap = this.get120DayRoadmap(statesFor('dual_stream_120'));
       const dsTotal = dualStreamRoadmap?.days?.length || 120;
       const dsCompleted = (dualStreamRoadmap?.days || []).filter(d => d.isCompleted).length;
       const dsPct = dsTotal > 0 ? Math.round((dsCompleted / dsTotal) * 100) : 0;
@@ -746,7 +982,7 @@
       });
 
       // 2. Pedagogical 120-Day Roadmap
-      const pedRoadmap = this.getPedagogicalRoadmap(userStates);
+      const pedRoadmap = this.getPedagogicalRoadmap(statesFor('pedagogical_120'));
       const pedTotal = pedRoadmap?.days?.length || 120;
       const pedCompleted = (pedRoadmap?.days || []).filter(d => d.isCompleted).length;
       const pedPct = pedTotal > 0 ? Math.round((pedCompleted / pedTotal) * 100) : 0;
@@ -862,6 +1098,9 @@
 
     getRoadmap(trackId, userStates = {}) {
       if (!this.progress) this.initProgress();
+      if (trackId === 'overall_general') {
+        return this.getOverallRoadmapObj([], userStates);
+      }
       if (!trackId || trackId === 'dual_stream_120') {
         return this.get120DayRoadmap(userStates);
       }

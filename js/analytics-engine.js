@@ -906,6 +906,7 @@
     }
 
     const fallbackTrackTitles = {
+      overall_general: '🌐 Overall Performance (All Roadmaps)',
       core_90_neetcode: '90-Day Core Roadmap (NeetCode 150)',
       pedagogical_120: '120-Day Pedagogical Roadmap',
       dual_stream_120: '120-Day Dual-Stream Roadmap'
@@ -917,7 +918,10 @@
 
     let computedTotalTasks = 0;
     let computedCompletedTasks = 0;
-    if (activeRm && Array.isArray(activeRm.days)) {
+    if (activeTrackId === 'overall_general') {
+      computedTotalTasks = totalCatalogProblems;
+      computedCompletedTasks = selfReportedSolvedCount;
+    } else if (activeRm && Array.isArray(activeRm.days)) {
       const isProbDone = (id) => {
         const st = userStates && userStates[id];
         return Boolean(st && (st.lastReviewed || st.solved) && st.lastRating !== 'failed');

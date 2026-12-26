@@ -134,6 +134,43 @@
       });
     }
 
+    if (existingRm.trackUserStates || incomingRm.trackUserStates) {
+      const mergedTracks = {};
+      const curTracks = (existingRm.trackUserStates && typeof existingRm.trackUserStates === 'object') ? existingRm.trackUserStates : {};
+      const incTracks = (incomingRm.trackUserStates && typeof incomingRm.trackUserStates === 'object') ? incomingRm.trackUserStates : {};
+      const allTrackIds = new Set([...Object.keys(curTracks), ...Object.keys(incTracks)]);
+      allTrackIds.forEach(tId => {
+        const curMap = (curTracks[tId] && typeof curTracks[tId] === 'object') ? curTracks[tId] : {};
+        const incMap = (incTracks[tId] && typeof incTracks[tId] === 'object') ? incTracks[tId] : {};
+        const out = {};
+        new Set([...Object.keys(curMap), ...Object.keys(incMap)]).forEach(pid => {
+          const a = curMap[pid];
+          const b = incMap[pid];
+          if (!a) { out[pid] = b; return; }
+          if (!b) { out[pid] = a; return; }
+          const tsA = a.lastReviewed ? new Date(a.lastReviewed).getTime() : 0;
+          const tsB = b.lastReviewed ? new Date(b.lastReviewed).getTime() : 0;
+          const primary = tsB >= tsA ? b : a;
+          const secondary = primary === b ? a : b;
+          const m = { ...secondary, ...primary };
+          m.solved = Boolean(a.solved || b.solved);
+          if (a.isBookmarked || b.isBookmarked) m.isBookmarked = true;
+          if (!m.personalNotes) m.personalNotes = secondary.personalNotes || '';
+          const seen = new Set();
+          const hist = [];
+          [...(Array.isArray(a.history) ? a.history : []), ...(Array.isArray(b.history) ? b.history : [])].forEach(h => {
+            if (!h) return;
+            const k = `${h.date || h.timestamp || ''}|${h.rating || ''}`;
+            if (!seen.has(k)) { seen.add(k); hist.push(h); }
+          });
+          if (hist.length > 0) m.history = hist;
+          out[pid] = m;
+        });
+        mergedTracks[tId] = out;
+      });
+      merged.trackUserStates = mergedTracks;
+    }
+
     if (existingRm.completedDays || incomingRm.completedDays) {
       merged.completedDays = { ...(existingRm.completedDays || {}), ...(incomingRm.completedDays || {}) };
     }

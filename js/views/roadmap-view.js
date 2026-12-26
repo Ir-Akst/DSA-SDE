@@ -112,7 +112,7 @@
 
             <div class="roadmap-card-meta">
               <span><i class="fa-solid fa-calendar" style="color:var(--primary-light); margin-right:4px;"></i> ${escapeHtml(item.duration)}</span>
-              <span><i class="fa-solid fa-list-check" style="color:#34d399; margin-right:4px;"></i> ${item.completedDays} / ${item.totalDays} Days Done</span>
+              <span><i class="fa-solid fa-list-check" style="color:#34d399; margin-right:4px;"></i> ${item.completedDays} / ${item.totalDays} ${item.isOverallView ? 'Solved' : 'Days Done'}</span>
             </div>
 
             <div class="roadmap-card-progress">
@@ -164,6 +164,11 @@
     const isActive = (targetId === activeId);
     const roadmap = RoadmapEngine.getRoadmap ? RoadmapEngine.getRoadmap(targetId, getStates()) : RoadmapEngine.get120DayRoadmap(getStates());
     const builtinMeta = {
+      overall_general: {
+        title: '🌐 Overall Performance (All Roadmaps)',
+        description: 'Combined union progress across all roadmaps. Switching individual roadmaps keeps solved progress separate.',
+        duration: `All ${getProblems().length || 491} Problems`
+      },
       core_90_neetcode: {
         title: '⭐ 90-Day Core Roadmap (NeetCode 150)',
         description: 'Recommended lean track: all NeetCode 150 problems in exact dependency order (Easy → Medium → Hard), ~2 new problems/day with Sunday unseen-mock reminders. Zero A2Z fluff.',
@@ -2457,7 +2462,9 @@
         e.stopPropagation();
         const trackId = setActiveBtn.dataset.id;
         if (window.RoadmapEngine && trackId) {
-          const res = RoadmapEngine.setActiveRoadmap(trackId, getStates());
+          const res = typeof C().applyRoadmapSwitch === 'function'
+            ? C().applyRoadmapSwitch(trackId)
+            : RoadmapEngine.setActiveRoadmap(trackId, getStates());
           if (res && res.success) {
             renderRoadmapsLibrary();
             if (typeof renderDashboardView === 'function') renderDashboardView();
@@ -2527,7 +2534,9 @@
       if (!btn) return;
       const selectedId = btn.dataset.id || (RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : 'dual_stream_120');
       if (window.RoadmapEngine && selectedId) {
-        const res = RoadmapEngine.setActiveRoadmap(selectedId, getStates());
+        const res = typeof C().applyRoadmapSwitch === 'function'
+          ? C().applyRoadmapSwitch(selectedId)
+          : RoadmapEngine.setActiveRoadmap(selectedId, getStates());
         if (res && res.success) {
           renderRoadmapDetail(selectedId, C().activeRoadmapDetailTab);
           if (typeof renderDashboardView === 'function') renderDashboardView();

@@ -259,6 +259,7 @@
       renderTopicWiseLaterHtml,
       getActiveRoadmapPace,
       applyPaceBadgeStyle,
+      applyRoadmapSwitch,
       startWeekendExam,
       launchTopicFlashcards(topic) {
         document.querySelector('[data-view="flashcards"]')?.click();
@@ -298,6 +299,10 @@
     loadData();
     if (window.RoadmapEngine) {
       RoadmapEngine.initProgress();
+      if (typeof RoadmapEngine.ensureTrackUserStates === 'function') {
+        RoadmapEngine.ensureTrackUserStates(userStates);
+        userStates = RoadmapEngine.getTrackUserStates(RoadmapEngine.getActiveRoadmapId(), userStates);
+      }
       if (typeof RoadmapEngine.saveProgress === 'function' && !RoadmapEngine._gistSaveHooked) {
         const origSaveProgress = RoadmapEngine.saveProgress.bind(RoadmapEngine);
         RoadmapEngine.saveProgress = function (...args) {
@@ -750,11 +755,32 @@
     }
   }
 
+  function applyRoadmapSwitch(trackId) {
+    if (!window.RoadmapEngine || !trackId) return { success: false, error: 'RoadmapEngine unavailable' };
+    const res = RoadmapEngine.setActiveRoadmap(trackId, userStates);
+    if (!res || !res.success) return res;
+    if (res.userStates && typeof res.userStates === 'object') {
+      userStates = res.userStates;
+    }
+    if (window.LearnerRepository && res.overallStates) {
+      window.LearnerRepository.saveUserStates(res.overallStates);
+    } else if (res.overallStates) {
+      localStorage.setItem(STORAGE_KEYS.USER_STATES, JSON.stringify(res.overallStates));
+    }
+    if (typeof renderAll === 'function') renderAll();
+    return res;
+  }
+
   function saveUserStates() {
+    let toPersistGlobal = userStates;
+    if (window.RoadmapEngine && RoadmapEngine.progress && RoadmapEngine.progress.trackUserStates && typeof RoadmapEngine.saveTrackUserStates === 'function') {
+      const activeId = RoadmapEngine.getActiveRoadmapId ? RoadmapEngine.getActiveRoadmapId() : (RoadmapEngine.progress.activeTrack || 'dual_stream_120');
+      toPersistGlobal = RoadmapEngine.saveTrackUserStates(activeId, userStates);
+    }
     if (window.LearnerRepository) {
-      window.LearnerRepository.saveUserStates(userStates);
+      window.LearnerRepository.saveUserStates(toPersistGlobal);
     } else {
-      localStorage.setItem(STORAGE_KEYS.USER_STATES, JSON.stringify(userStates));
+      localStorage.setItem(STORAGE_KEYS.USER_STATES, JSON.stringify(toPersistGlobal));
     }
     scheduleBackgroundSync();
     scheduleGistAutoSync();
@@ -923,10 +949,20 @@
     }
   }
 
+  function readActiveUserStates(fallbackStates) {
+    const base = fallbackStates !== undefined
+      ? fallbackStates
+      : (window.LearnerRepository ? (window.LearnerRepository.getUserStates() || {}) : (window.StorageEngine ? (StorageEngine.getUserStates() || {}) : {}));
+    if (window.RoadmapEngine && RoadmapEngine.progress && RoadmapEngine.progress.trackUserStates && typeof RoadmapEngine.getTrackUserStates === 'function') {
+      return RoadmapEngine.getTrackUserStates(RoadmapEngine.getActiveRoadmapId(), base);
+    }
+    return base;
+  }
+
   function syncStatesFromRepository() {
     const repo = window.LearnerRepository;
     if (repo) {
-      userStates = repo.getUserStates() || {};
+      userStates = readActiveUserStates(repo.getUserStates() || {});
       monthlyTestHistory = repo.getExamHistory() || [];
     }
     if (window.RoadmapEngine && typeof RoadmapEngine.syncProblemListSolve === 'function') {
@@ -969,6 +1005,7 @@
   }
 
   function getActiveRoadmapLabel(trackId) {
+    if (trackId === 'overall_general') return 'Overall Performance (All Roadmaps)';
     if (trackId === 'core_90_neetcode') return '90-Day Core Roadmap (NeetCode 150)';
     if (trackId === 'pedagogical_120') return '120-Day Pedagogical Roadmap';
     if (trackId === 'dual_stream_120' || !trackId) return '120-Day Dual-Stream Roadmap';
@@ -978,6 +1015,11 @@
 
   function getActiveRoadmapPace(todayPlan) {
     if (todayPlan && todayPlan.schedulePace) return todayPlan.schedulePace;
+    const activeId = (window.RoadmapEngine && RoadmapEngine.getActiveRoadmapId) ? RoadmapEngine.getActiveRoadmapId() : 'dual_stream_120';
+    if (activeId === 'overall_general' && window.RoadmapEngine && typeof RoadmapEngine.getTodayAuthoritativePlan === 'function') {
+      const ovPlan = RoadmapEngine.getTodayAuthoritativePlan(allProblems, userStates);
+      if (ovPlan && ovPlan.schedulePace) return ovPlan.schedulePace;
+    }
     if (window.Roadmap120Engine && window.RoadmapEngine && typeof Roadmap120Engine.computeSchedulePace === 'function') {
       const rm = getActiveRoadmapPlan();
       return Roadmap120Engine.computeSchedulePace(rm, userStates);
@@ -1017,11 +1059,14 @@
     const headerRoadmapLabelEl = document.getElementById('header-roadmap-label');
     const headerRoadmapBehindEl = document.getElementById('header-roadmap-behind-pill');
     const sidebarRoadmapBadgeEl = document.getElementById('sidebar-roadmap-badge');
+    const activeTrackIdForBadge = (window.RoadmapEngine && RoadmapEngine.getActiveRoadmapId) ? RoadmapEngine.getActiveRoadmapId() : 'dual_stream_120';
     if (sidebarRoadmapBadgeEl) {
-      sidebarRoadmapBadgeEl.textContent = `${pace.totalDays}D`;
+      sidebarRoadmapBadgeEl.textContent = activeTrackIdForBadge === 'overall_general' ? 'ALL' : `${pace.totalDays}D`;
     }
     if (headerRoadmapLabelEl) {
-      headerRoadmapLabelEl.textContent = `Day ${pace.currentDay} / ${pace.totalDays}`;
+      headerRoadmapLabelEl.textContent = activeTrackIdForBadge === 'overall_general'
+        ? `${pace.completedDays} / ${pace.totalDays}`
+        : `Day ${pace.currentDay} / ${pace.totalDays}`;
     }
     if (headerRoadmapBehindEl) {
       if (pace.daysBehind > 0 || pace.daysAhead > 0) {
@@ -3376,8 +3421,8 @@
 
   function renderDailyDSAPlan() {
     if (!window.RoadmapEngine) return;
-    if (window.StorageEngine) {
-      userStates = StorageEngine.getUserStates();
+    if (window.StorageEngine || window.LearnerRepository) {
+      userStates = readActiveUserStates();
     }
     window.renderDailyDSAPlan = renderDailyDSAPlan;
 
@@ -3903,8 +3948,8 @@
   }
 
   function handleDailyPlanOutcome(problemId, outcome, sectionType = 'learn') {
-    if (window.StorageEngine) {
-      userStates = StorageEngine.getUserStates();
+    if (window.StorageEngine || window.LearnerRepository) {
+      userStates = readActiveUserStates();
     }
     const p = allProblems.find(item => item.id === problemId);
     if (!p) return;
@@ -9027,6 +9072,11 @@
 
       const removeAllRevBtn = e.target.closest('#btn-rev-remove-all');
       if (removeAllRevBtn) {
+        const activeTrack = (window.RoadmapEngine && RoadmapEngine.getActiveRoadmapId) ? RoadmapEngine.getActiveRoadmapId() : 'dual_stream_120';
+        if (activeTrack === 'overall_general') {
+          showPlanConfirmation('Switch to a specific roadmap first to clear its revision queue (Overall is a combined view of all roadmaps).', true);
+          return;
+        }
         const targetIds = Object.keys(userStates || {}).filter(id => {
           const s = userStates[id];
           return s && (s.lastReviewed || s.solved || s.nextReviewDate || s.nextReview || (Array.isArray(s.history) && s.history.length > 0));
@@ -9701,7 +9751,7 @@
 
       try {
         if (e.key === STORAGE_KEYS.USER_STATES || e.key === 'algorecall_user_states_v1') {
-          userStates = e.newValue ? JSON.parse(e.newValue) : {};
+          userStates = readActiveUserStates(e.newValue ? JSON.parse(e.newValue) : {});
           shouldRender = true;
         } else if (e.key === STORAGE_KEYS.PROBLEMS || e.key === 'algorecall_problems_v1') {
           if (e.newValue) {

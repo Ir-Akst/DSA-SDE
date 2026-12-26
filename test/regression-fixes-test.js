@@ -656,6 +656,64 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     assert.strictEqual(JSON.stringify(RoadmapEngine.get120DayRoadmap({}).days[0].streams.current_learning.problemIds), dsBefore, 'Must not modify inactive dual_stream_120');
   });
 
+  test('17. Per-roadmap isolated progress + overall_general union mode + backup merge', () => {
+    memStore.clear();
+    const RoadmapEngine = require('../js/roadmap-engine');
+    const DEFAULT_DSA_SHEETS = require('../js/data/default-sheets');
+    global.DEFAULT_DSA_SHEETS = DEFAULT_DSA_SHEETS;
+    RoadmapEngine.initProgress();
+
+    // Seed legacy solved problem on active roadmap ONLY (core_90_neetcode)
+    RoadmapEngine.setActiveRoadmap('core_90_neetcode', {});
+    const legacySolved = { 'prob-a': { solved: true, lastReviewed: '2026-12-25T10:00:00Z', lastRating: 'simple', stage: 2 } };
+    RoadmapEngine.ensureTrackUserStates(legacySolved);
+
+    // Switch to dual_stream_120 -> must start clean (prob-a NOT visible)
+    const toDs = RoadmapEngine.setActiveRoadmap('dual_stream_120', RoadmapEngine.getTrackUserStates('core_90_neetcode'));
+    assert.strictEqual(toDs.success, true);
+    assert.strictEqual(toDs.userStates['prob-a'], undefined, 'core_90 solved problem must NOT leak into dual_stream_120');
+
+    // Solve prob-b inside dual_stream_120
+    const dsStates = { 'prob-b': { solved: true, lastReviewed: '2026-12-26T10:00:00Z', lastRating: 'medium', stage: 1 } };
+    RoadmapEngine.saveTrackUserStates('dual_stream_120', dsStates);
+
+    // Switch back to core_90_neetcode -> sees prob-a ONLY, NOT prob-b
+    const backCore = RoadmapEngine.setActiveRoadmap('core_90_neetcode', dsStates);
+    assert.ok(backCore.userStates['prob-a']?.solved, 'core_90 must keep prob-a');
+    assert.strictEqual(backCore.userStates['prob-b'], undefined, 'dual_stream_120 prob-b must NOT leak into core_90');
+
+    // Switch to overall_general -> UNION of all roadmaps (both prob-a and prob-b!)
+    const toOverall = RoadmapEngine.setActiveRoadmap('overall_general', backCore.userStates);
+    assert.strictEqual(toOverall.success, true);
+    assert.ok(toOverall.userStates['prob-a']?.solved, 'overall_general must include prob-a from core_90');
+    assert.ok(toOverall.userStates['prob-b']?.solved, 'overall_general must include prob-b from dual_stream_120');
+
+    const catalog = RoadmapEngine.getRoadmapCatalog(DEFAULT_DSA_SHEETS, toOverall.userStates);
+    const overallCard = catalog.find(c => c.id === 'overall_general');
+    assert.ok(overallCard, 'overall_general must appear in Roadmap Library');
+    assert.strictEqual(overallCard.completedDays, 2, 'overall_general card must show exact union count (2)');
+    assert.strictEqual(overallCard.totalDays, DEFAULT_DSA_SHEETS.length);
+
+    // Verify StorageEngine smart-merge preserves isolated trackUserStates
+    StorageEngine.applyImportBundle({
+      app: 'AlgoRecall',
+      version: StorageEngine.SCHEMA_VERSION,
+      data: {
+        problems: [],
+        userStates: {},
+        roadmapProgress: {
+          trackUserStates: {
+            core_90_neetcode: { 'prob-c': { solved: true, lastReviewed: '2026-12-26T12:00:00Z' } }
+          }
+        }
+      }
+    }, 'merge');
+    const mergedRm = JSON.parse(memStore.get('algorecall_roadmap_progress_v1'));
+    assert.ok(mergedRm.trackUserStates.core_90_neetcode['prob-a']?.solved);
+    assert.ok(mergedRm.trackUserStates.core_90_neetcode['prob-c']?.solved);
+    assert.strictEqual(mergedRm.trackUserStates.dual_stream_120['prob-c'], undefined, 'Merged core_90 solve must NOT leak into dual_stream_120');
+  });
+
   try {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   } catch (_) {}
