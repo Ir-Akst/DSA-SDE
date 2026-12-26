@@ -4066,7 +4066,7 @@
     saveUserStates();
 
     // Gamification XP & Badges
-    if (window.GamificationEngine) {
+    if (window.GamificationEngine && rating !== 'skip_revision') {
       if (outcome === 'independent') {
         GamificationEngine.awardXP('independent_solve');
       } else if (isSpaced && outcome !== 'failed') {
@@ -6475,7 +6475,9 @@
   function setRatingPreviewHint(btn) {
     const hintEl = document.getElementById('rating-modal-preview-hint');
     if (!hintEl) return;
-    if (btn && btn.dataset.previewDate) {
+    if (btn && btn.dataset.rating === 'skip_revision') {
+      hintEl.innerHTML = 'Saves as <strong style="color:#34d399;">Solved</strong> &mdash; skipped from Revision Queue.';
+    } else if (btn && btn.dataset.previewDate) {
       hintEl.innerHTML = `Next review: <strong style="color:#38bdf8;">${btn.dataset.previewDate}</strong> (${btn.dataset.previewDays})`;
     } else {
       hintEl.textContent = DEFAULT_RATING_PROMPT;
@@ -6493,6 +6495,11 @@
 
     document.querySelectorAll('#srs-rating-modal .rating-btn[data-rating]').forEach(btn => {
       const rating = btn.dataset.rating;
+      if (rating === 'skip_revision') {
+        btn.dataset.previewDate = '';
+        btn.dataset.previewDays = '';
+        return;
+      }
       const res = SRSEngine.processReview(simState, rating, 0, '', activeRatingConfidence, { hintsUsed });
       const days = res.intervalDays || 1;
       const dateLabel = formatShortDate(res.nextReviewDate);
@@ -6622,7 +6629,7 @@
     }
 
     // Gamification XP & Badges
-    if (window.GamificationEngine) {
+    if (window.GamificationEngine && rating !== 'skip_revision') {
       if (!hintsUsed && activeRatingConfidence >= 4) {
         GamificationEngine.awardXP('independent_solve');
       } else if (currentState.stage >= 2 && rating !== 'failed') {
@@ -6648,7 +6655,9 @@
     const dayWord = intervalDays === 1 ? 'day' : 'days';
 
     let confirmMsg = `Scheduled "${probTitle}"`;
-    if (nextDate) {
+    if (rating === 'skip_revision') {
+      confirmMsg = `Saved "${probTitle}" as Solved (skipped Revision Queue)`;
+    } else if (nextDate) {
       confirmMsg += ` for revision on ${formatShortDate(nextDate)} (${intervalDays} ${dayWord})`;
     } else {
       confirmMsg += ` — recall recorded`;
@@ -9138,7 +9147,7 @@
         }
         const targetIds = Object.keys(userStates || {}).filter(id => {
           const s = userStates[id];
-          return s && (s.lastReviewed || s.solved || s.nextReviewDate || s.nextReview || (Array.isArray(s.history) && s.history.length > 0));
+          return s && !s.skipRevision && (s.lastReviewed || s.solved || s.nextReviewDate || s.nextReview || (Array.isArray(s.history) && s.history.length > 0));
         });
         if (targetIds.length === 0) {
           showPlanConfirmation('Revision queue is already empty.');

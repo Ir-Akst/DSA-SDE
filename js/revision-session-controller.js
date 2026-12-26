@@ -80,7 +80,7 @@
    * - Ebbinghaus retention decay below 60%
    */
   function isProblemWeak(state, srs, asOfDate = new Date()) {
-    if (!state || state.isMastered) return false;
+    if (!state || state.isMastered || state.skipRevision) return false;
     if (state.isWeakFlagged === true) return true;
     if (state.isWeakFlagged === false) return false;
     const srsRef = srs || getSRS();
@@ -139,6 +139,9 @@
 
         if (state.isMastered) {
           totalMastered++;
+          return;
+        }
+        if (state.skipRevision) {
           return;
         }
 
@@ -256,6 +259,7 @@
         if (!state) return false;
 
         const hasHistory = Boolean(state.nextReviewDate || state.nextReview || state.lastReviewed);
+        if (state.skipRevision && filter !== 'bookmarked') return false;
         if (!hasHistory && !state.isBookmarked) return false;
 
         const isMastered = Boolean(state.isMastered);

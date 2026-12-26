@@ -714,6 +714,37 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     assert.strictEqual(mergedRm.trackUserStates.dual_stream_120['prob-c'], undefined, 'Merged core_90 solve must NOT leak into dual_stream_120');
   });
 
+  test('18. SRSEngine skip_revision saves problem as Solved without entering Revision Queue', () => {
+    const SRSEngine = require('../js/srs-engine');
+    const RSC = require('../js/revision-session-controller');
+    const asOf = new Date(2026, 11, 27, 12, 0, 0);
+    const probs = [{ id: 'p-skip', title: 'Skip Prob', topic: 'Arrays', difficulty: 'Easy' }];
+
+    // Mark as Solved Only (Skip Revision)
+    const skipped = SRSEngine.processReview({}, 'skip_revision', 10, 'Too trivial', 5, { asOfDate: asOf });
+    assert.strictEqual(skipped.solved, true);
+    assert.strictEqual(skipped.skipRevision, true);
+    assert.strictEqual(skipped.nextReviewDate, null);
+    assert.strictEqual(SRSEngine.isDue(skipped, asOf), false);
+    assert.strictEqual(SRSEngine.isOverdue(skipped, asOf), false);
+    assert.strictEqual(SRSEngine.getDueStatus(skipped).label, 'Solved');
+    assert.strictEqual(SRSEngine.getDueStatus(skipped).code, 'solved');
+
+    const states = { 'p-skip': skipped };
+    const metrics = RSC.getRevisionMetrics(probs, states, asOf);
+    assert.strictEqual(metrics.dueNowCount, 0);
+    assert.strictEqual(metrics.overdueCount, 0);
+    assert.strictEqual(metrics.upcomingCount, 0);
+    assert.strictEqual(metrics.weakCount, 0);
+    assert.strictEqual(RSC.getFilteredQueue(probs, states, { filter: 'due', asOfDate: asOf }).length, 0);
+    assert.strictEqual(RSC.getFilteredQueue(probs, states, { filter: 'all', asOfDate: asOf }).length, 0);
+
+    // Re-rating normally later re-enables SRS scheduling
+    const scheduled = SRSEngine.processReview(skipped, 'medium', 12, '', 4, { asOfDate: asOf });
+    assert.strictEqual(scheduled.skipRevision, false);
+    assert.ok(Boolean(scheduled.nextReviewDate), 'Normal rating must schedule nextReviewDate');
+  });
+
   try {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   } catch (_) {}

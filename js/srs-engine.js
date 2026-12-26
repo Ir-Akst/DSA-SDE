@@ -253,6 +253,28 @@
 
       const failureReasons = Array.isArray(options.failureReasons) ? options.failureReasons : [];
 
+      if (rating === 'skip_revision') {
+        return {
+          ...safeState,
+          solved: true,
+          status: 'solved',
+          skipRevision: true,
+          stage: Math.max(1, safeState.stage || 1),
+          interval: 0,
+          intervalDays: 0,
+          lastRating: 'skip_revision',
+          hintsUsed: false,
+          lastReviewed: now.toISOString(),
+          nextReviewDate: null,
+          nextReview: null,
+          isMastered: false,
+          reviewCount: safeState.reviewCount || 0,
+          totalTimeSpent: (safeState.totalTimeSpent || 0) + Number(timeSpentMinutes || 0),
+          personalNotes: reviewNotes || safeState.personalNotes || '',
+          history: Array.isArray(safeState.history) ? safeState.history : []
+        };
+      }
+
       // Resolve confidence (1-5)
       const confVal = (typeof confidence === 'number' && confidence >= 1 && confidence <= 5)
         ? Math.round(confidence)
@@ -400,6 +422,7 @@
 
       return {
         ...safeState,
+        skipRevision: false,
         status: isMastered ? 'mastered' : 'scheduled',
         stage: nextStage,
         interval: daysToAdd,
@@ -427,6 +450,7 @@
      * Check if a problem is due for review today or overdue
      */
     isDue(problemState, asOfDate = new Date()) {
+      if (!problemState || problemState.skipRevision) return false;
       const rawNext = problemState && (problemState.nextReviewDate || problemState.nextReview);
       const nextDate = typeof rawNext === 'string' ? rawNext.slice(0, 10) : '';
       if (!nextDate) return false;
@@ -439,6 +463,7 @@
      * Check if problem is overdue (due before today)
      */
     isOverdue(problemState, asOfDate = new Date()) {
+      if (!problemState || problemState.skipRevision) return false;
       const rawNext = problemState && (problemState.nextReviewDate || problemState.nextReview);
       const nextDate = typeof rawNext === 'string' ? rawNext.slice(0, 10) : '';
       if (!nextDate) return false;
@@ -451,6 +476,9 @@
      * Get formatted days remaining until next review
      */
     getDueStatus(problemState) {
+      if (problemState && problemState.skipRevision && (problemState.solved || problemState.lastReviewed)) {
+        return { label: 'Solved', code: 'solved', badgeClass: 'badge-easy', days: null };
+      }
       if (!problemState || !problemState.nextReviewDate) {
         return { label: 'Unsolved', code: 'unsolved', badgeClass: 'badge-srs-unsolved', days: null };
       }
