@@ -105,7 +105,7 @@ test('4.2: Recognized platforms are accurately mapped (LeetCode, GFG, Coding Nin
 test('4.3: Table markup enforces safe direct external anchor pattern (target="_blank" rel="noopener noreferrer")', () => {
   const appJs = fs.readFileSync(path.join(__dirname, '../js/app.js'), 'utf-8');
   assert.ok(appJs.includes('target="_blank" rel="noopener noreferrer" class="problem-title"'), 'Problem titles must use direct external links');
-  assert.ok(appJs.includes('target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm btn-action-open"'), 'Solve action must use direct external link');
+  assert.ok(!appJs.includes('btn-action-open'), 'Redundant Solve button should be removed in favor of clicking problem title');
   assert.ok(appJs.includes('fa-arrow-up-right-from-square'), 'External link icon must be rendered');
 });
 

@@ -13568,42 +13568,38 @@ kbd {
 
 #view-problems .problem-catalog-table th.col-solve,
 #view-problems .problem-catalog-table td:nth-child(1) {
-  width: 4.5%;
+  width: 5%;
   text-align: center;
   padding-left: 6px;
   padding-right: 4px;
 }
 
 #view-problems .problem-catalog-table th.col-name {
-  width: 30%;
+  width: 35%;
 }
 
 #view-problems .problem-catalog-table th.col-topic {
-  width: 19%;
+  width: 21%;
 }
 
 #view-problems .problem-catalog-table th.col-diff {
-  width: 7%;
-}
-
-#view-problems .problem-catalog-table th.col-plat {
-  width: 9.5%;
+  width: 8%;
 }
 
 #view-problems .problem-catalog-table th.col-status {
-  width: 10.5%;
+  width: 11%;
 }
 
 #view-problems .problem-catalog-table th.col-save,
-#view-problems .problem-catalog-table td:nth-child(7) {
-  width: 4%;
+#view-problems .problem-catalog-table td:nth-child(6) {
+  width: 5%;
   text-align: center;
   padding-left: 4px;
   padding-right: 4px;
 }
 
 #view-problems .problem-catalog-table th.col-actions {
-  width: 15.5%;
+  width: 15%;
 }
 
 #view-problems .problem-title-cell .problem-title {

@@ -4834,7 +4834,7 @@
     const statusFilter = document.getElementById('filter-status')?.value || 'all';
     const sortBy = document.getElementById('sort-problems')?.value || 'order';
     const searchVal = (document.getElementById('problem-search-input')?.value || document.getElementById('global-search-input')?.value || '').toLowerCase().trim();
-    const isGroupedBySubtopic = document.getElementById('toggle-group-subtopic')?.checked !== false && sortBy === 'order';
+    const isGroupedBySubtopic = true;
 
     // Synchronize topic select dropdown with active topic pill
     const topicSelect = document.getElementById('filter-topic');
@@ -5044,7 +5044,7 @@
     if (filtered.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="8" style="text-align:center; padding:45px 20px;">
+          <td colspan="7" style="text-align:center; padding:45px 20px;">
             <div style="max-width:380px; margin:0 auto;">
               <i class="fa-solid fa-filter-circle-xmark" style="font-size:36px; color:var(--text-dim); margin-bottom:12px;"></i>
               <h4 style="color:var(--text-main); font-size:16px; margin:0 0 6px;">No Matching Problems Found</h4>
@@ -5098,7 +5098,7 @@
 
             chunk.push(`
               <tr class="subtopic-group-header-row">
-                <td colspan="8">
+                <td colspan="7">
                   <div class="subtopic-header-bar">
                     <div class="subtopic-header-left">
                       <span class="subtopic-order-badge">Part ${groupIndex}</span>
@@ -5132,7 +5132,7 @@
                 <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
                   <span class="problem-order-pill" title="Curriculum Sequence #${p.orderIndex || (idx + 1)}">#${p.orderIndex || (idx + 1)}</span>
                   ${plat.available ? `
-                    <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="problem-title" data-id="${p.id}" title="Direct External Practice Link: Open '${escapeHtml(p.title)}' on ${plat.name}">
+                    <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="problem-title" data-id="${p.id}" title="Open '${escapeHtml(p.title)}'">
                       ${escapeHtml(p.title)}
                       <i class="fa-solid fa-arrow-up-right-from-square external-link-icon"></i>
                     </a>
@@ -5141,11 +5141,6 @@
                     <span class="badge badge-unavailable"><i class="fa-solid fa-link-slash"></i> Link Unavailable</span>
                   `}
                 </div>
-                ${p.companies && p.companies.length ? `
-                  <div class="company-chip-wrap" style="margin-top:4px;">
-                    ${p.companies.slice(0, 3).map(c => `<span class="company-badge ${c.toLowerCase().replace(/[^a-z]/g, '')}">🏢 ${escapeHtml(c)}</span>`).join('')}
-                  </div>
-                ` : ''}
               </div>
             </td>
             <td>
@@ -5157,11 +5152,6 @@
               ${p.pattern ? `<div style="font-size:10.5px; color:var(--text-dim); margin-top:1px;">${escapeHtml(p.pattern)}</div>` : ''}
             </td>
             <td><span class="badge badge-${(p.difficulty || 'medium').toLowerCase()}">${p.difficulty}</span></td>
-            <td>
-              <span class="badge ${plat.badgeClass}" style="font-size:11px;">
-                <i class="fa-solid ${plat.icon}"></i> ${plat.name}
-              </span>
-            </td>
             <td>
               <div style="display:flex; flex-direction:column; gap:3px;">
                 <span class="badge ${statusMeta.badgeClass}" style="font-size:11px; align-self:flex-start;">
@@ -5177,18 +5167,6 @@
             </td>
             <td>
               <div class="problem-actions-wrap">
-                ${plat.available ? `
-                  <a href="${p.url}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm btn-action-open" title="Open '${escapeHtml(p.title)}' directly on ${plat.name}">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Solve
-                  </a>
-                ` : `
-                  <button type="button" class="btn btn-secondary btn-sm" disabled title="External link not available">
-                    <i class="fa-solid fa-link-slash"></i>
-                  </button>
-                `}
-                <button type="button" class="btn btn-secondary btn-sm btn-action-toggle-solve" data-id="${p.id}" title="${isSolved ? 'Mark as Unsolved' : 'Mark as Solved'}">
-                  <i class="fa-solid ${isSolved ? 'fa-xmark' : 'fa-check'}"></i> ${isSolved ? 'Unsolve' : 'Done'}
-                </button>
                 <button type="button" class="btn btn-secondary btn-sm btn-action-add-revision" data-id="${p.id}" title="Add to Spaced Repetition (SRS) Review Queue">
                   <i class="fa-solid fa-rotate-left"></i> Revise
                 </button>
@@ -9244,7 +9222,7 @@
           // Revert checkbox visually until user confirms un-solve
           e.target.checked = true;
           const rowEl = e.target.closest('tr');
-          const actionsDiv = rowEl ? rowEl.querySelector('.btn-action-toggle-solve')?.parentElement : null;
+          const actionsDiv = rowEl ? rowEl.querySelector('.problem-actions-wrap') : null;
           requestUnsolveConfirmation(actionsDiv || rowEl, id, actionsDiv);
         }
       }

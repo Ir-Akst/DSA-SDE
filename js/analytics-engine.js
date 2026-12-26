@@ -887,9 +887,62 @@
     const uniqueProblemsAttempted = attemptedIds.size;
     const coveragePercent = totalCatalogProblems > 0 ? Math.round((selfReportedSolvedCount / totalCatalogProblems) * 100) : 0;
 
-    const activeRoadmapTitle = (roadmapProgress && roadmapProgress.title) || '120-Day Dual-Stream Roadmap';
-    const totalRoadmapAssignments = (roadmapProgress && roadmapProgress.totalTasks) || 0;
-    const completedRoadmapAssignments = (roadmapProgress && roadmapProgress.completedTasks) || 0;
+    const activeTrackId = (roadmapProgress && roadmapProgress.activeTrack) || 'dual_stream_120';
+    let activeRm = null;
+    if (roadmapProgress && typeof roadmapProgress === 'object') {
+      if (activeTrackId === 'core_90_neetcode' && roadmapProgress.core90Roadmap) {
+        activeRm = roadmapProgress.core90Roadmap;
+      } else if (activeTrackId === 'pedagogical_120') {
+        activeRm = (roadmapProgress.dsa120Roadmap && roadmapProgress.dsa120Roadmap.track === 'pedagogical_120')
+          ? roadmapProgress.dsa120Roadmap
+          : (roadmapProgress.pedagogical120Roadmap || roadmapProgress.dsa120Roadmap);
+      } else if (roadmapProgress.customRoadmaps && roadmapProgress.customRoadmaps[activeTrackId]) {
+        activeRm = roadmapProgress.customRoadmaps[activeTrackId];
+      } else if (Array.isArray(roadmapProgress.days)) {
+        activeRm = roadmapProgress;
+      } else if (roadmapProgress.dsa120Roadmap) {
+        activeRm = roadmapProgress.dsa120Roadmap;
+      }
+    }
+
+    const fallbackTrackTitles = {
+      core_90_neetcode: '90-Day Core Roadmap (NeetCode 150)',
+      pedagogical_120: '120-Day Pedagogical Roadmap',
+      dual_stream_120: '120-Day Dual-Stream Roadmap'
+    };
+    const activeRoadmapTitle = (roadmapProgress && roadmapProgress.title) ||
+      (activeRm && activeRm.title) ||
+      fallbackTrackTitles[activeTrackId] ||
+      'Active Roadmap';
+
+    let computedTotalTasks = 0;
+    let computedCompletedTasks = 0;
+    if (activeRm && Array.isArray(activeRm.days)) {
+      const isProbDone = (id) => {
+        const st = userStates && userStates[id];
+        return Boolean(st && (st.lastReviewed || st.solved) && st.lastRating !== 'failed');
+      };
+      activeRm.days.forEach(d => {
+        if (!d || d.dayType === 'buffer' || d.isBufferDay) return;
+        const tasks = Array.isArray(d.tasks) ? d.tasks : [];
+        const dayMarkedDone = Boolean(d.isCompleted || d._isCompleted);
+        tasks.forEach(t => {
+          if (!t || t.status === 'skipped') return;
+          const pIds = Array.isArray(t.problemIds) ? t.problemIds : [];
+          if (pIds.length === 0 && !t.required) return;
+          computedTotalTasks++;
+          const taskDone = dayMarkedDone || t.status === 'completed' || (pIds.length > 0 && pIds.every(isProbDone));
+          if (taskDone) computedCompletedTasks++;
+        });
+      });
+    }
+
+    const totalRoadmapAssignments = (roadmapProgress && typeof roadmapProgress.totalTasks === 'number')
+      ? roadmapProgress.totalTasks
+      : computedTotalTasks;
+    const completedRoadmapAssignments = (roadmapProgress && typeof roadmapProgress.completedTasks === 'number')
+      ? roadmapProgress.completedTasks
+      : computedCompletedTasks;
     const remainingRoadmapAssignments = Math.max(0, totalRoadmapAssignments - completedRoadmapAssignments);
     const roadmapCompletionPercent = totalRoadmapAssignments > 0 ? Math.round((completedRoadmapAssignments / totalRoadmapAssignments) * 100) : 0;
 

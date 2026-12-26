@@ -25,7 +25,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=2.2.7">
+  <link rel="stylesheet" href="css/styles.css?v=2.2.8">
 </head>
 
 <body>
@@ -387,8 +387,7 @@
                 <div class="toolbar-search-box">
                   <i class="fa-solid fa-magnifying-glass search-icon"></i>
                   <input type="text" id="dash-problem-search" name="dash_search_nofill" class="dash-search-input"
-                    placeholder="Search problems..." aria-label="Search today's problems"
-                    autocomplete="off" readonly>
+                    placeholder="Search problems..." aria-label="Search today's problems" autocomplete="off" readonly>
                   <span class="search-shortcut-badge">/</span>
                   <button type="button" class="btn-clear-search" id="btn-dash-clear-search" style="display: none;"
                     title="Clear search">
@@ -1540,7 +1539,8 @@
                 <!-- Populated dynamically -->
               </select>
 
-              <select class="filter-select" id="filter-subtopic" aria-label="Filter by subtopic">
+              <select class="filter-select" id="filter-subtopic" aria-label="Filter by subtopic"
+                style="display:none !important;">
                 <option value="all">All Subtopics</option>
                 <!-- Populated dynamically -->
               </select>
@@ -1570,7 +1570,8 @@
                 <option value="attempted">Attempted</option>
               </select>
 
-              <select class="filter-select" id="filter-company" aria-label="Filter by company">
+              <select class="filter-select" id="filter-company" aria-label="Filter by company"
+                style="display:none !important;">
                 <option value="all">🏢 All Companies</option>
                 <option value="Google">Google</option>
                 <option value="Amazon">Amazon</option>
@@ -1585,7 +1586,8 @@
                 <option value="TCS">TCS / Infosys</option>
               </select>
 
-              <select class="filter-select" id="sort-problems" aria-label="Sort problems">
+              <select class="filter-select" id="sort-problems" aria-label="Sort problems"
+                style="display:none !important;">
                 <option value="order"># Pedagogical Order</option>
                 <option value="title-asc">Title: A → Z</option>
                 <option value="title-desc">Title: Z → A</option>
@@ -1600,8 +1602,7 @@
                 <span>Bookmarks</span>
               </button>
 
-              <label class="subtopic-toggle-label"
-                style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--text-muted); cursor:pointer; padding: 6px 12px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-color); border-radius: var(--radius-md); user-select:none;"
+              <label class="subtopic-toggle-label" style="display:none !important;"
                 title="Group problems into organized subtopic sections in pedagogical order">
                 <input type="checkbox" id="toggle-group-subtopic" checked
                   style="accent-color:var(--primary); cursor:pointer; width:14px; height:14px;">
@@ -1650,11 +1651,10 @@
             <table class="problem-table problem-catalog-table">
               <thead>
                 <tr>
-                  <th class="col-solve">Solve</th>
+                  <th class="col-solve">Done</th>
                   <th class="col-name">Problem Name</th>
                   <th class="col-topic">Topic &amp; Subtopic</th>
                   <th class="col-diff">Diff</th>
-                  <th class="col-plat">Platform</th>
                   <th class="col-status">Status</th>
                   <th class="col-save">Save</th>
                   <th class="col-actions">Actions</th>
@@ -6396,14 +6396,14 @@
   <script src="js/cloud-sync-engine.js?v=2.1.2" defer></script>
   <script src="js/solution-discovery-engine.js?v=2.1.2" defer></script>
   <script src="js/solution-discovery-controller.js?v=2.1.2" defer></script>
-  <script src="js/analytics-engine.js?v=2.1.2" defer></script>
+  <script src="js/analytics-engine.js?v=2.1.3" defer></script>
   <script src="js/pilot-validation-engine.js?v=2.1.2" defer></script>
   <script src="js/learning-orchestrator.js?v=2.1.2" defer></script>
   <script src="js/views/mock-interview-view.js?v=2.1.2" defer></script>
   <script src="js/views/roadmap-view.js?v=2.2.3" defer></script>
   <script src="js/views/analytics-view.js?v=2.1.3" defer></script>
   <script src="js/views/patterns-view.js?v=2.2.4" defer></script>
-  <script src="js/app.js?v=2.2.10" defer></script>
+  <script src="js/app.js?v=2.2.12" defer></script>
 
   <!-- CREATE NEW ROADMAP MODAL -->
   <div class="modal-backdrop" id="modal-create-roadmap" role="dialog" aria-modal="true"
