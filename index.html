@@ -24,7 +24,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=2.2.10">
+  <link rel="stylesheet" href="css/styles.css?v=2.2.11">
 </head>
 
 <body>
@@ -909,15 +909,15 @@
                 </div>
 
                 <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                  <button type="button" class="btn btn-secondary btn-lg" id="btn-dashboard-view-roadmap"
+                  <button type="button" class="btn btn-secondary btn-lg" id="btn-dashboard-view-roadmap-legacy"
                     style="font-weight:700; color:#a78bfa; border-color:rgba(139,124,255,0.4); background:rgba(139,124,255,0.12);">
                     <i class="fa-solid fa-route"></i> Active Roadmap
                   </button>
-                  <button class="btn btn-primary btn-lg" id="btn-dashboard-continue-learning" type="button"
+                  <button class="btn btn-primary btn-lg" id="btn-dashboard-continue-learning-legacy" type="button"
                     style="font-weight:700; background:linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); box-shadow:0 4px 14px rgba(99,102,241,0.35);">
                     <i class="fa-solid fa-play"></i> Continue Learning
                   </button>
-                  <button class="btn btn-secondary btn-lg btn-start-next-problem" id="btn-start-next-problem"
+                  <button class="btn btn-secondary btn-lg btn-start-next-problem" id="btn-start-next-problem-legacy"
                     type="button">
                     <i class="fa-solid fa-forward-step"></i> Start Next Problem
                   </button>
@@ -6486,7 +6486,10 @@
   <script src="js/views/roadmap-view.js?v=2.2.5" defer></script>
   <script src="js/views/analytics-view.js?v=2.1.9" defer></script>
   <script src="js/views/patterns-view.js?v=2.2.4" defer></script>
-  <script src="js/app.js?v=2.2.23" defer></script>
+  <script src="js/views/graph-view.js?v=2.1.0" defer></script>
+  <script src="js/views/flashcards-view.js?v=2.1.0" defer></script>
+  <script src="js/views/adaptive-audit-view.js?v=2.1.0" defer></script>
+  <script src="js/app.js?v=2.2.24" defer></script>
 
   <!-- CREATE NEW ROADMAP MODAL -->
   <div class="modal-backdrop" id="modal-create-roadmap" role="dialog" aria-modal="true"

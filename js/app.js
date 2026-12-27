@@ -267,7 +267,7 @@
         document.querySelector('[data-view="flashcards"]')?.click();
         const fcTopicSelect = document.getElementById("flashcard-filter-topic");
         if (fcTopicSelect) fcTopicSelect.value = topic;
-        flashcardCurrentIndex = 0;
+        window.FlashcardsView?.resetIndex?.();
         renderFlashcards();
       }
     };
@@ -993,6 +993,7 @@
   }
   if (typeof window !== 'undefined') {
     window.renderAll = renderAll;
+    window.renderProblemsTable = renderProblemsTable;
   }
 
   function getActiveRoadmapPlan() {
@@ -6361,94 +6362,9 @@
   function renderActivityHeatmap() { return window.AnalyticsView?.renderActivityHeatmap?.(); }
 
 
-  // --- FLASHCARD RECALL QUIZ CONTROLLER ---
-  let flashcardDeck = [];
-  let flashcardCurrentIndex = 0;
-
-  function renderFlashcards() {
-    const filterSelect = document.getElementById('flashcard-filter-topic');
-    const filterMode = filterSelect ? filterSelect.value : 'due';
-
-    if (filterMode === 'due') {
-      flashcardDeck = allProblems.filter(p => SRSEngine.isDue(userStates[p.id]));
-      if (flashcardDeck.length === 0) flashcardDeck = allProblems.slice(0, 25);
-    } else if (filterMode === 'all') {
-      flashcardDeck = [...allProblems];
-    } else {
-      // Topic specific filter
-      flashcardDeck = allProblems.filter(p => p.topic.toLowerCase() === filterMode.toLowerCase());
-      if (flashcardDeck.length === 0) {
-        flashcardDeck = allProblems.filter(p => p.topic.toLowerCase().includes(filterMode.toLowerCase()));
-      }
-      if (flashcardDeck.length === 0) flashcardDeck = [...allProblems];
-    }
-
-    const totalCountEl = document.getElementById('flashcard-total-count');
-    const curIndexEl = document.getElementById('flashcard-current-index');
-    const deckNameEl = document.getElementById('flashcard-deck-name');
-
-    if (totalCountEl) totalCountEl.textContent = flashcardDeck.length;
-    if (curIndexEl) curIndexEl.textContent = flashcardDeck.length > 0 ? flashcardCurrentIndex + 1 : 0;
-    if (deckNameEl) {
-      if (filterMode === 'due') deckNameEl.textContent = 'Due for Review Deck';
-      else if (filterMode === 'all') deckNameEl.textContent = 'All Topics Deck';
-      else deckNameEl.textContent = `${filterMode} Deck`;
-    }
-
-    displayActiveFlashcard();
-  }
-
-  function displayActiveFlashcard() {
-    const cardInner = document.getElementById('flashcard-card');
-    if (cardInner) cardInner.classList.remove('flipped');
-
-    if (flashcardDeck.length === 0) return;
-    if (flashcardCurrentIndex >= flashcardDeck.length) flashcardCurrentIndex = 0;
-    if (flashcardCurrentIndex < 0) flashcardCurrentIndex = flashcardDeck.length - 1;
-
-    const p = flashcardDeck[flashcardCurrentIndex];
-    if (!p) return;
-
-    // Front
-    const fcFrontDiff = document.getElementById('fc-front-diff');
-    const fcFrontTopic = document.getElementById('fc-front-topic');
-    const fcFrontTitle = document.getElementById('fc-front-title');
-    const fcFrontPattern = document.getElementById('fc-front-pattern');
-    const fcFrontCompanies = document.getElementById('fc-front-companies');
-
-    if (fcFrontDiff) {
-      fcFrontDiff.className = `badge badge-${(p.difficulty || 'medium').toLowerCase()}`;
-      fcFrontDiff.textContent = p.difficulty || 'Medium';
-    }
-    if (fcFrontTopic) fcFrontTopic.textContent = p.topic || 'General';
-    if (fcFrontTitle) fcFrontTitle.textContent = p.title;
-    if (fcFrontPattern) fcFrontPattern.textContent = `Pattern: ${p.pattern || 'Optimal Algorithmic Approach'}`;
-
-    if (fcFrontCompanies) {
-      fcFrontCompanies.innerHTML = (p.companies || []).slice(0, 3).map(c => `
-        <span class="company-badge ${c.toLowerCase().replace(/[^a-z]/g, '')}">🏢 ${c}</span>
-      `).join('');
-    }
-
-    // Back
-    const fcBackTitle = document.getElementById('fc-back-title');
-    const fcBackLink = document.getElementById('fc-back-link');
-    const fcBackTime = document.getElementById('fc-back-time');
-    const fcBackSpace = document.getElementById('fc-back-space');
-    const fcBackNotes = document.getElementById('fc-back-notes');
-
-    if (fcBackTitle) fcBackTitle.textContent = p.title;
-    if (fcBackLink) {
-      fcBackLink.href = p.url || '#';
-      fcBackLink.dataset.id = p.id;
-    }
-    if (fcBackTime) fcBackTime.textContent = p.timeComplexity || 'O(N)';
-    if (fcBackSpace) fcBackSpace.textContent = p.spaceComplexity || 'O(1)';
-    if (fcBackNotes) fcBackNotes.textContent = p.notes || 'Recall core data structure properties, pointer movements, and base case transitions.';
-
-    const curIndexEl = document.getElementById('flashcard-current-index');
-    if (curIndexEl) curIndexEl.textContent = flashcardCurrentIndex + 1;
-  }
+  // --- FLASHCARD RECALL QUIZ MODULE DELEGATES (js/views/flashcards-view.js) ---
+  function renderFlashcards() { return window.FlashcardsView?.render?.(); }
+  function displayActiveFlashcard() { return window.FlashcardsView?.displayCurrent?.(); }
 
   // --- MODAL HANDLERS ---
   function updateRatingModalConfidenceUI(conf) {
@@ -8372,177 +8288,9 @@
     });
   }
 
-  // --- ADAPTIVE DECISION AUDIT & RELIABILITY HUB ---
-  let activeAuditRec = null;
-
-  function renderAdaptiveAuditHub() {
-    if (!window.AdaptiveLearningEngine) return;
-    const recTitle = document.getElementById('audit-rec-title');
-    const recReason = document.getElementById('audit-rec-reason');
-    const recAction = document.getElementById('audit-rec-action');
-    const recCode = document.getElementById('audit-rec-code');
-    const recSource = document.getElementById('audit-rec-source');
-    const recMissing = document.getElementById('audit-rec-missing');
-    const recBadge = document.getElementById('audit-rec-status-badge');
-    const competingWrap = document.getElementById('audit-competing-diagnoses-wrap');
-    const competingEl = document.getElementById('audit-competing-diagnoses');
-
-    activeAuditRec = window.AdaptiveLearningEngine.selectNextAction(allProblems, userStates);
-    if (!activeAuditRec) {
-      if (recTitle) recTitle.textContent = 'No active intervention required.';
-      if (recReason) recReason.textContent = 'Review queue is clear and curriculum is paced normally.';
-      if (recBadge) {
-        recBadge.textContent = 'Up to Date';
-        recBadge.className = 'badge-rev-status status-mastered';
-      }
-      return;
-    }
-
-    if (recTitle) recTitle.textContent = `${activeAuditRec.problemTitle} (${activeAuditRec.difficulty} • ${activeAuditRec.topic})`;
-    if (recReason) recReason.textContent = activeAuditRec.explanation || 'Adaptive recommendation calculated.';
-    if (recAction) recAction.textContent = activeAuditRec.action || 'explore';
-    if (recCode) recCode.textContent = activeAuditRec.reasonCode || 'CURRICULUM_PROGRESSION';
-    if (recSource) {
-      recSource.textContent = (activeAuditRec.evidence && activeAuditRec.evidence.source)
-        ? `${activeAuditRec.evidence.source}: ${activeAuditRec.evidence.observed || 'Pattern verified'}`
-        : 'SRS Engine Observation';
-    }
-    if (recMissing) {
-      recMissing.textContent = activeAuditRec.action === 'spaced_revision'
-        ? 'Delayed recall pending completion on next calendar day.'
-        : activeAuditRec.action === 'prerequisite_practice'
-          ? 'Prerequisite foundation proficiency < 45%.'
-          : 'None; sufficient baseline evidence recorded.';
-    }
-    if (recBadge) {
-      recBadge.textContent = 'Active';
-      recBadge.className = 'badge-rev-status status-due';
-    }
-
-    // Check competing diagnoses
-    if (activeAuditRec.problemId) {
-      const p = allProblems.find(item => item.id === activeAuditRec.problemId);
-      const st = userStates[activeAuditRec.problemId];
-      if (p && st) {
-        const ev = window.AdaptiveLearningEngine.observeEvidence(p, st, allProblems, userStates);
-        const diag = window.AdaptiveLearningEngine.diagnose(ev, p);
-        if (diag && Array.isArray(diag.competingDiagnoses) && diag.competingDiagnoses.length > 0) {
-          if (competingWrap) competingWrap.style.display = 'block';
-          if (competingEl) competingEl.textContent = diag.competingDiagnoses.join(', ');
-        } else if (competingWrap) {
-          competingWrap.style.display = 'none';
-        }
-      }
-    }
-  }
-
-  function setupAdaptiveAuditHub() {
-    const btnDismiss = document.getElementById('btn-dismiss-active-intervention');
-    const btnBenchmark = document.getElementById('btn-run-diagnostic-benchmark');
-    const btnSimulator = document.getElementById('btn-run-replay-simulator');
-    const outputBox = document.getElementById('diagnostic-output-box');
-    const outputText = document.getElementById('diagnostic-output-text');
-    const recBadge = document.getElementById('audit-rec-status-badge');
-    const recReason = document.getElementById('audit-rec-reason');
-
-    btnDismiss?.addEventListener('click', async () => {
-      if (!activeAuditRec || !window.AdaptiveLearningEngine) return;
-      const targetTitle = activeAuditRec.problemTitle || activeAuditRec.targetProblemTitle || 'this problem';
-      if (await showAppConfirm(`Dismiss recommendation for "${targetTitle}"?\n\nThis will safely archive the active recommendation without penalizing or inflating your readiness scores.`)) {
-        window.AdaptiveLearningEngine.dismissIntervention(activeAuditRec.interventionId, userStates, 'manual_learner_dismissal');
-        if (recBadge) {
-          recBadge.textContent = 'Dismissed';
-          recBadge.className = 'badge-rev-status';
-          recBadge.style.background = 'rgba(255,255,255,0.1)';
-          recBadge.style.color = 'var(--text-muted)';
-        }
-        if (recReason) {
-          recReason.textContent = 'Recommendation dismissed by learner. Safely excluded from learning recovery calculations.';
-        }
-      }
-    });
-
-    const ensureDevScript = (src, checkFn) => new Promise((resolve) => {
-      if (checkFn()) return resolve(true);
-      const s = document.createElement('script');
-      s.src = src;
-      s.onload = () => resolve(Boolean(checkFn()));
-      s.onerror = () => resolve(false);
-      document.head.appendChild(s);
-    });
-
-    btnBenchmark?.addEventListener('click', async () => {
-      if (!await ensureDevScript('js/adaptive-benchmark.js?v=2.1.2', () => window.AdaptiveBenchmark)) {
-        alert('AdaptiveBenchmark module not loaded.');
-        return;
-      }
-      if (outputBox) outputBox.style.display = 'block';
-      if (outputText) outputText.textContent = 'Running deterministic policy benchmark against baselines & ablations...\n';
-
-      try {
-        const benchmark = window.AdaptiveBenchmark.runBenchmark(allProblems);
-        let log = `=== ADAPTIVE POLICY BENCHMARK RESULTS ===\n`;
-        log += `Timestamp: ${benchmark.timestamp}\n`;
-        log += `Scenarios Evaluated: ${benchmark.totalScenarios} | Policies Compared: ${benchmark.policiesEvaluated}\n\n`;
-
-        Object.keys(benchmark.results).forEach(k => {
-          const res = benchmark.results[k];
-          log += `[Policy: ${res.name}]\n`;
-          log += `  - Repeat Rate: ${res.repeatRatePercent}%\n`;
-          log += `  - Due Review Neglect Rate: ${res.dueNeglectRatePercent}%\n`;
-          log += `  - Recommendation Determinism / Stability: ${res.stabilityPercent}%\n`;
-          log += `  - Total Decisions Logged: ${res.recommendationsCount}\n\n`;
-        });
-
-        log += `NOTE: ${benchmark.disclaimer}\n`;
-        if (outputText) outputText.textContent = log;
-      } catch (err) {
-        if (outputText) outputText.textContent = `Benchmark Error: ${err.message}`;
-      }
-    });
-
-    btnSimulator?.addEventListener('click', async () => {
-      if (!await ensureDevScript('js/time-travel-simulator.js?v=2.1.2', () => window.TimeTravelSimulator)) {
-        alert('TimeTravelSimulator module not loaded.');
-        return;
-      }
-      if (outputBox) outputBox.style.display = 'block';
-      if (outputText) outputText.textContent = 'Running Time-Travel Replay Simulator across standard scenario fixtures...\n';
-
-      try {
-        const sim = new window.TimeTravelSimulator({ catalog: allProblems });
-        const scenarios = [
-          'new-learner',
-          'inconsistent-learner',
-          'strong-learner',
-          'retention-decay',
-          'hint-dependent',
-          'recovery-learner',
-          'conflicting-evidence',
-          'missing-corrupted-evidence'
-        ];
-
-        let log = `=== TIME-TRAVEL REPLAY VERIFICATION REPORT ===\n`;
-        scenarios.forEach(scName => {
-          const res = sim.runScenario(scName);
-          const hasVio = res.hasViolations ? `⚠️ ${res.violations.length} violation(s)` : '✓ Clean';
-          log += `• Scenario "${scName}": ${res.totalSteps} steps executed | Virtual Date: ${res.finalVirtualDate.slice(0, 10)} | ${hasVio}\n`;
-          if (res.hasViolations) {
-            res.violations.forEach(v => {
-              log += `    - [${v.type}]: ${v.message}\n`;
-            });
-          }
-        });
-
-        log += `\nVerification completed: All sandboxed trajectories executed without modifying production progress.\n`;
-        if (outputText) outputText.textContent = log;
-      } catch (err) {
-        if (outputText) outputText.textContent = `Simulator Error: ${err.message}`;
-      }
-    });
-
-    renderAdaptiveAuditHub();
-  }
+  // --- ADAPTIVE DECISION AUDIT MODULE DELEGATES (js/views/adaptive-audit-view.js) ---
+  function renderAdaptiveAuditHub() { return window.AdaptiveAuditView?.render?.(); }
+  function setupAdaptiveAuditHub() { return window.AdaptiveAuditView?.setup?.(); }
 
   // --- DETAIL MODAL SUB-TABS (AI HINTS & COMPLEXITY ANALYSIS) ---
   function setupDetailModalSubTabs() {
@@ -8674,101 +8422,8 @@
     });
   }
 
-  // --- VIEW 9: PREREQUISITE LEARNING GRAPH ---
-  function renderPrerequisiteGraph() {
-    const container = document.getElementById('prereq-graph-container');
-    if (!container || !window.GraphEngine) return;
-
-    const evaluated = GraphEngine.evaluateGraph(allProblems, userStates);
-    const nodes = evaluated.nodes;
-
-    if (!nodes || nodes.length === 0) {
-      container.innerHTML = '<div style="color:var(--text-dim); padding:20px;">No graph nodes defined.</div>';
-      return;
-    }
-
-    container.innerHTML = nodes.map(node => {
-      const statusClasses = {
-        mastered: 'status-mastered',
-        proficient: 'status-proficient',
-        learning: 'status-learning',
-        available: 'status-available',
-        locked: 'status-locked'
-      };
-      const statusBadges = {
-        mastered: '<span class="prereq-status-badge" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid #10b981;">🏆 Mastered</span>',
-        proficient: '<span class="prereq-status-badge" style="background:rgba(6,182,212,0.2); color:#38bdf8; border:1px solid #06b6d4;">Proficient</span>',
-        learning: '<span class="prereq-status-badge" style="background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid #f59e0b;">⏳ Learning</span>',
-        available: '<span class="prereq-status-badge" style="background:rgba(139,92,246,0.2); color:#c084fc; border:1px solid #8b5cf6;">Available</span>',
-        locked: '<span class="prereq-status-badge" style="background:rgba(100,116,139,0.2); color:#94a3b8; border:1px solid #64748b;">Locked</span>'
-      };
-
-      const cardClass = statusClasses[node.status] || 'status-available';
-      const badgeHtml = statusBadges[node.status] || '';
-
-      const prereqTitles = (node.prerequisites || []).map(pId => {
-        const pNode = evaluated.nodeMap[pId];
-        return pNode ? pNode.title : pId;
-      });
-
-      return `
-        <div class="prereq-node-card ${cardClass}" id="graph-node-${node.id}">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <div>
-              <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-dim);">Tier ${node.level} • ${node.topic}</div>
-              <h3 style="font-size:15px; font-weight:700; margin:3px 0 0 0; color:var(--text-main);">${node.title}</h3>
-            </div>
-            ${badgeHtml}
-          </div>
-
-          <p style="font-size:12.5px; color:var(--text-muted); line-height:1.45; margin:0;">
-            ${node.summary}
-          </p>
-
-          <div>
-            <div style="display:flex; justify-content:space-between; font-size:11.5px; margin-bottom:4px;">
-              <span style="color:var(--text-dim);">Topic Proficiency</span>
-              <strong style="color:var(--text-main);">${node.proficiencyScore}%</strong>
-            </div>
-            <div class="dimension-bar-track">
-              <div class="dimension-bar-fill" style="width:${node.proficiencyScore}%; background:${node.proficiencyScore >= 70 ? '#10b981' : node.proficiencyScore >= 40 ? '#38bdf8' : '#f59e0b'};"></div>
-            </div>
-            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-dim); margin-top:4px;">
-              <span>${node.solvedCount} of ${node.totalProblems} Solved</span>
-              <span>${node.independentRate}% Independent</span>
-            </div>
-          </div>
-
-          ${prereqTitles.length > 0 ? `
-            <div style="font-size:11px; color:var(--text-dim); background:rgba(255,255,255,0.02); padding:6px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.04);">
-              <strong style="color:var(--text-muted);"><i class="fa-solid fa-link" style="font-size:10px;"></i> Prereqs:</strong> ${prereqTitles.join(', ')}
-            </div>
-          ` : ''}
-
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:auto; padding-top:6px;">
-            <span style="font-size:11px; color:var(--accent-cyan);">
-              <i class="fa-solid fa-code-fork"></i> ${node.patterns ? node.patterns.join(', ') : ''}
-            </span>
-            <button class="btn btn-secondary btn-sm btn-prereq-practice" data-topic="${node.topic}" style="font-size:11.5px; padding:4px 10px;">
-              <i class="fa-solid fa-play"></i> Practice
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    container.querySelectorAll('.btn-prereq-practice').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const topic = btn.dataset.topic;
-        switchView('problems');
-        const topicSelect = document.getElementById('filter-topic');
-        if (topicSelect) {
-          topicSelect.value = topic;
-        }
-        renderProblemsTable();
-      });
-    });
-  }
+  // --- VIEW 9: PREREQUISITE LEARNING GRAPH MODULE DELEGATE (js/views/graph-view.js) ---
+  function renderPrerequisiteGraph() { return window.GraphView?.render?.(); }
 
   // --- VIEW 10: MOCK INTERVIEW MODULE DELEGATES (js/views/mock-interview-view.js) ---
   function renderMockInterviewView() { return window.MockInterviewView?.render?.(); }
@@ -9070,17 +8725,15 @@
     });
 
     document.getElementById('btn-flashcard-prev')?.addEventListener('click', () => {
-      flashcardCurrentIndex--;
-      displayActiveFlashcard();
+      window.FlashcardsView?.prev?.();
     });
 
     document.getElementById('btn-flashcard-next')?.addEventListener('click', () => {
-      flashcardCurrentIndex++;
-      displayActiveFlashcard();
+      window.FlashcardsView?.next?.();
     });
 
     document.getElementById('flashcard-filter-topic')?.addEventListener('change', () => {
-      flashcardCurrentIndex = 0;
+      window.FlashcardsView?.resetIndex?.();
       renderFlashcards();
     });
 
@@ -9089,19 +8742,14 @@
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const rating = btn.dataset.fcRating;
-        if (!rating || flashcardDeck.length === 0) return;
+        const currentProblem = window.FlashcardsView?.getCurrentProblem?.();
+        if (!rating || !currentProblem) return;
 
-        const currentProblem = flashcardDeck[flashcardCurrentIndex];
-        if (currentProblem) {
-          const currentState = userStates[currentProblem.id] || {};
-          userStates[currentProblem.id] = SRSEngine.processReview(currentState, rating, 15, 'Reviewed via Flashcard Mode');
-          saveUserStates();
-          renderAll();
-
-          // Advance to next card
-          flashcardCurrentIndex++;
-          displayActiveFlashcard();
-        }
+        const currentState = userStates[currentProblem.id] || {};
+        userStates[currentProblem.id] = SRSEngine.processReview(currentState, rating, 15, 'Reviewed via Flashcard Mode');
+        saveUserStates();
+        renderAll();
+        window.FlashcardsView?.next?.();
       });
     });
 

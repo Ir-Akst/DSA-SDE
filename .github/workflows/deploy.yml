@@ -44,6 +44,7 @@ jobs:
       - name: Run Automated Test Suites
         run: |
           node test/architecture-cleanup-test.js
+          node test/smoke-test.js
           node test/run-all-tests.js
           node test/roadmap-library-editor-test.js
           node test/regression-fixes-test.js
