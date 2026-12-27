@@ -24,7 +24,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=2.2.9">
+  <link rel="stylesheet" href="css/styles.css?v=2.2.10">
 </head>
 
 <body>
@@ -587,7 +587,7 @@
               <div class="dash-consistency-header">
                 <div>
                   <h3 class="dash-consistency-title">Consistency</h3>
-                  <span class="dash-consistency-sub" id="dash-heatmap-summary">Last 52 weeks of practice &amp;
+                  <span class="dash-consistency-sub" id="dash-heatmap-summary">Last 12 months of practice &amp;
                     reviews</span>
                 </div>
                 <div class="dash-consistency-stats">
@@ -603,7 +603,7 @@
                 </div>
               </div>
               <div class="heatmap-scroll-wrap">
-                <div class="heatmap-grid" id="dash-visible-heatmap-grid"></div>
+                <div class="heatmap-grid heatmap-monthly" id="dash-visible-heatmap-grid"></div>
               </div>
               <div class="heatmap-legend" style="margin-top:8px; justify-content:flex-end;">
                 <span>Less</span>
@@ -621,6 +621,15 @@
               <div class="dash-tree-svg-wrap" id="dash-streak-tree-svg" aria-live="polite"></div>
               <div class="dash-tree-caption" id="dash-tree-caption">Solve 1 problem today to sprout your tree!</div>
               <div class="dash-tree-progress" id="dash-tree-progress">0 / 1 day to sprout</div>
+              <div class="dash-forest-wrap" id="dash-forest-wrap" aria-label="Permanent Mini Forest">
+                <div class="dash-forest-header">
+                  <span>Forest</span>
+                  <span id="dash-forest-count">0 trees</span>
+                </div>
+                <div class="dash-forest-icons" id="dash-forest-icons"></div>
+                <div class="dash-forest-bar"><div class="dash-forest-bar-fill" id="dash-forest-bar-fill" style="width:0%"></div></div>
+                <div class="dash-forest-sub" id="dash-forest-sub">0 / 50 solved to Tree #1</div>
+              </div>
             </div>
           </section>
           <!-- Quick Notes Modal -->
@@ -6460,7 +6469,7 @@
   <script src="js/revision-eligibility-engine.js?v=2.1.2" defer></script>
   <script src="js/revision-session-controller.js?v=2.1.4" defer></script>
   <script src="js/roadmap-120-engine.js?v=2.1.6" defer></script>
-  <script src="js/roadmap-engine.js?v=2.2.9" defer></script>
+  <script src="js/roadmap-engine.js?v=2.2.10" defer></script>
   <script src="js/monthly-test.js?v=2.1.2" defer></script>
   <script src="js/adaptive-learning-engine.js?v=2.1.2" defer></script>
   <script src="js/charts.js?v=2.1.2" defer></script>
@@ -6475,9 +6484,9 @@
   <script src="js/learning-orchestrator.js?v=2.1.2" defer></script>
   <script src="js/views/mock-interview-view.js?v=2.1.2" defer></script>
   <script src="js/views/roadmap-view.js?v=2.2.5" defer></script>
-  <script src="js/views/analytics-view.js?v=2.1.6" defer></script>
+  <script src="js/views/analytics-view.js?v=2.1.9" defer></script>
   <script src="js/views/patterns-view.js?v=2.2.4" defer></script>
-  <script src="js/app.js?v=2.2.21" defer></script>
+  <script src="js/app.js?v=2.2.23" defer></script>
 
   <!-- CREATE NEW ROADMAP MODAL -->
   <div class="modal-backdrop" id="modal-create-roadmap" role="dialog" aria-modal="true"

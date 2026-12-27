@@ -638,20 +638,49 @@
   }
 
   // Helper for consistent local date keys (YYYY-MM-DD)
+  function formatLocalYMD(d) {
+    if (typeof SRSEngine !== 'undefined' && SRSEngine && typeof SRSEngine.getLocalDateString === 'function') {
+      return SRSEngine.getLocalDateString(d);
+    }
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
   function toLocalDateKey(dateInput) {
     if (!dateInput) return '';
     try {
-      const d = typeof dateInput === 'string' ? new Date(dateInput) : dateInput;
+      if (typeof dateInput === 'string') {
+        const trimmed = dateInput.trim();
+        // Parse bare YYYY-MM-DD directly as local calendar date (avoid UTC shift)
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+        if (m) return trimmed;
+        const d = new Date(trimmed);
+        if (isNaN(d.getTime())) return '';
+        return formatLocalYMD(d);
+      }
+      const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
       if (isNaN(d.getTime())) return '';
-      return SRSEngine.getLocalDateString(d);
+      return formatLocalYMD(d);
     } catch {
       return '';
     }
   }
 
+  const PROBLEMS_PER_FOREST_TREE = 50;
+  const MONTH_NAMES_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function buildMiniForestTreeSVG(idx) {
+    const shade = idx % 2 === 0 ? '#16a34a' : '#10b981';
+    const light = idx % 2 === 0 ? '#4ade80' : '#34d399';
+    return `<svg viewBox="0 0 20 22" width="16" height="18" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <rect x="8.8" y="15" width="2.4" height="6" rx="0.8" fill="#7c5035"/>
+      <polygon points="10,1 3,11 17,11" fill="${shade}"/>
+      <polygon points="10,5 2,16 18,16" fill="${light}"/>
+    </svg>`;
+  }
+
   function buildStreakTreeSVG(currentStreak, maxStreak, solvedToday) {
-    // 0: not started | sad: broken streak (had progress before, missed today & yesterday)
-    // 1: sprout (1-2d) | 2: sapling (3-6d) | 3: young (7-13d) | 4: full (14-29d) | 5: blossom (30+d)
+    // Slow 90-day growth curve so consistency feels earned:
+    // 0: Seed | broken: Wilted (Sad) | 1-6: Sprout | 7-20: Sapling | 21-44: Young | 45-89: Lush | 90+: Blossom
     const isBroken = currentStreak === 0 && maxStreak > 0;
     const isWaitingToday = currentStreak > 0 && !solvedToday;
 
@@ -697,11 +726,11 @@
       };
     }
 
-    if (currentStreak <= 2) {
+    if (currentStreak <= 6) {
       return {
         label: 'Sprout',
-        caption: isWaitingToday ? 'Alive! Solve 1 today to keep growing.' : 'Seed sprouted — keep showing up!',
-        progress: `${currentStreak} / 3 days to Sapling`,
+        caption: isWaitingToday ? 'Alive! Solve 1 today to keep growing.' : 'Seed sprouted — build your first week!',
+        progress: `${currentStreak} / 7 days to Sapling`,
         mood: 'happy',
         svg: `<svg viewBox="0 0 140 130" width="136" height="126" xmlns="http://www.w3.org/2000/svg">
           <ellipse cx="70" cy="112" rx="46" ry="9" fill="rgba(120,85,55,0.45)"/>
@@ -716,11 +745,11 @@
       };
     }
 
-    if (currentStreak <= 6) {
+    if (currentStreak <= 20) {
       return {
         label: 'Sapling',
-        caption: isWaitingToday ? 'Still growing — solve 1 today!' : 'Growing steady every day!',
-        progress: `${currentStreak} / 7 days to Young Tree`,
+        caption: isWaitingToday ? 'Still growing — solve 1 today!' : 'Growing steady week by week!',
+        progress: `${currentStreak} / 21 days to Young Tree`,
         mood: 'happy',
         svg: `<svg viewBox="0 0 140 130" width="136" height="126" xmlns="http://www.w3.org/2000/svg">
           <ellipse cx="70" cy="114" rx="46" ry="8" fill="rgba(16,185,129,0.16)"/>
@@ -737,11 +766,11 @@
       };
     }
 
-    if (currentStreak <= 13) {
+    if (currentStreak <= 44) {
       return {
         label: 'Young Tree',
         caption: isWaitingToday ? 'Strong roots — check in today!' : 'Strong roots forming!',
-        progress: `${currentStreak} / 14 days to Lush Tree`,
+        progress: `${currentStreak} / 45 days to Lush Tree`,
         mood: 'happy',
         svg: `<svg viewBox="0 0 140 130" width="136" height="126" xmlns="http://www.w3.org/2000/svg">
           <ellipse cx="70" cy="114" rx="48" ry="8" fill="rgba(16,185,129,0.22)"/>
@@ -759,11 +788,11 @@
       };
     }
 
-    if (currentStreak <= 29) {
+    if (currentStreak <= 89) {
       return {
         label: 'Lush Tree',
         caption: isWaitingToday ? 'Thriving! Keep your streak alive.' : 'Your consistency is thriving!',
-        progress: `${currentStreak} / 30 days to Blossom Tree`,
+        progress: `${currentStreak} / 90 days to Blossom Tree`,
         mood: 'happy',
         svg: `<svg viewBox="0 0 140 130" width="136" height="126" xmlns="http://www.w3.org/2000/svg">
           <circle cx="70" cy="48" r="42" fill="rgba(16,185,129,0.14)"/>
@@ -788,7 +817,7 @@
 
     return {
       label: 'Blossom Tree',
-      caption: isWaitingToday ? 'Unstoppable — keep blooming!' : '30+ day mastery streak!',
+      caption: isWaitingToday ? 'Unstoppable — keep blooming!' : '90+ day full cycle mastery!',
       progress: `${currentStreak}d streak · Max stage unlocked`,
       mood: 'happy',
       svg: `<svg viewBox="0 0 140 130" width="136" height="126" xmlns="http://www.w3.org/2000/svg">
@@ -824,90 +853,154 @@
     const treeSvgEl = document.getElementById('dash-streak-tree-svg');
     if (!gridEl && !visibleDashGridEl && !analyticsGridEl && !treeSvgEl) return;
 
-    // Build date activity map from OVERALL union so switching roadmaps never kills consistency/tree
-    const overallStates = (window.RoadmapEngine && typeof RoadmapEngine.getOverallUserStates === 'function')
-      ? RoadmapEngine.getOverallUserStates(getStates())
-      : getStates();
+    // Build date activity map from OVERALL union + global repo fallback so earlier solves always appear
+    const repoStates = (typeof window !== 'undefined' && window.LearnerRepository && typeof window.LearnerRepository.getUserStates === 'function')
+      ? (window.LearnerRepository.getUserStates() || {})
+      : {};
+    const activeStates = getStates();
+    const mergedFallback = { ...repoStates, ...activeStates };
+    const overallStates = (typeof window !== 'undefined' && window.RoadmapEngine && typeof window.RoadmapEngine.getOverallUserStates === 'function')
+      ? window.RoadmapEngine.getOverallUserStates(mergedFallback)
+      : mergedFallback;
     const activityMap = {};
+    const addActivity = (dateVal, weight = 1) => {
+      const dStr = toLocalDateKey(dateVal);
+      if (dStr) activityMap[dStr] = (activityMap[dStr] || 0) + weight;
+    };
+
     Object.values(overallStates || {}).forEach(st => {
-      if (!st) return;
-      if (Array.isArray(st.history) && st.history.length > 0) {
+      if (!st || typeof st !== 'object') return;
+      // Exclude unsolved problems so heatmap, streak, and tree drop immediately on unsolve
+      if (!st.solved && !st.lastReviewed) return;
+      const seenProblemDates = new Set();
+      let hadTimestamp = false;
+      if (Array.isArray(st.history)) {
         st.history.forEach(h => {
-          const dStr = toLocalDateKey(h.date || h.reviewedAt);
-          if (dStr) activityMap[dStr] = (activityMap[dStr] || 0) + 1;
+          if (!h) return;
+          const dStr = toLocalDateKey(h.date || h.reviewedAt || h.timestamp || h.createdAt || h.at);
+          if (dStr) {
+            hadTimestamp = true;
+            seenProblemDates.add(dStr);
+            activityMap[dStr] = (activityMap[dStr] || 0) + 1;
+          }
         });
-      } else if (st.lastReviewed) {
-        const dStr = toLocalDateKey(st.lastReviewed);
-        if (dStr) activityMap[dStr] = (activityMap[dStr] || 0) + 1;
+      }
+      // Always check lastReviewed/solvedDate/completedAt too (skip_revision & Day-Complete don't push to history)
+      [st.lastReviewed, st.solvedDate, st.completedAt].forEach(val => {
+        const dStr = toLocalDateKey(val);
+        if (dStr && !seenProblemDates.has(dStr)) {
+          hadTimestamp = true;
+          seenProblemDates.add(dStr);
+          activityMap[dStr] = (activityMap[dStr] || 0) + 1;
+        }
+      });
+      if (!hadTimestamp && st.solved && st.updatedAt) {
+        addActivity(st.updatedAt, 1);
       }
     });
 
     getTestHistory().forEach(test => {
-      const dStr = toLocalDateKey(test.date);
-      if (dStr) activityMap[dStr] = (activityMap[dStr] || 0) + 5;
+      if (test) addActivity(test.date || test.completedAt, 5);
     });
 
-    // Calculate streaks over last 52 weeks (364 days)
+    const mockHistory = (typeof window !== 'undefined' && window.LearnerRepository && typeof window.LearnerRepository.getMockHistory === 'function')
+      ? (window.LearnerRepository.getMockHistory() || [])
+      : [];
+    mockHistory.forEach(m => {
+      if (m) addActivity(m.completedAt || m.date || m.startedAt, 2);
+    });
+
+    const todayDate = new Date();
+    todayDate.setHours(0, 0, 0, 0);
+    const todayStr = formatLocalYMD(todayDate);
+    const yest = new Date(todayDate);
+    yest.setDate(yest.getDate() - 1);
+    const yesterdayStr = formatLocalYMD(yest);
+
+    // Monthly-separated fragment: 12 calendar months separated purely by whitespace gap (no lines)
+    const monthlyFragment = document.createDocumentFragment();
+    const flatHeatmapFragment = document.createDocumentFragment();
     let maxStreak = 0;
     let tempStreak = 0;
     let activeDaysCount = 0;
-    const totalDays = 52 * 7;
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - (totalDays - 1));
-    const todayStr = SRSEngine.getLocalDateString(new Date());
-    const yest = new Date();
-    yest.setDate(yest.getDate() - 1);
-    const yesterdayStr = SRSEngine.getLocalDateString(yest);
-    const solvedToday = (activityMap[todayStr] || 0) > 0;
     let trailingToday = 0;
     let trailingYesterday = 0;
 
-    const heatmapFragment = document.createDocumentFragment();
-    for (let i = 0; i < totalDays; i++) {
-      const cur = new Date(startDate);
-      cur.setDate(startDate.getDate() + i);
-      const curStr = SRSEngine.getLocalDateString(cur);
-      const count = activityMap[curStr] || 0;
+    for (let mOffset = 11; mOffset >= 0; mOffset--) {
+      const mStart = new Date(todayDate.getFullYear(), todayDate.getMonth() - mOffset, 1);
+      const daysInMonth = new Date(mStart.getFullYear(), mStart.getMonth() + 1, 0).getDate();
+      const firstWeekday = mStart.getDay();
 
-      if (count > 0) {
-        activeDaysCount++;
-        tempStreak++;
-        if (tempStreak > maxStreak) maxStreak = tempStreak;
-      } else {
-        tempStreak = 0;
+      const block = document.createElement('div');
+      block.className = 'heatmap-month-block';
+      const labelEl = document.createElement('div');
+      labelEl.className = 'heatmap-month-label';
+      labelEl.textContent = MONTH_NAMES_SHORT[mStart.getMonth()];
+      const mGrid = document.createElement('div');
+      mGrid.className = 'heatmap-month-grid';
+
+      for (let s = 0; s < firstWeekday; s++) {
+        const sp = document.createElement('div');
+        sp.className = 'heatmap-cell-spacer';
+        mGrid.appendChild(sp);
       }
 
-      if (curStr === yesterdayStr) trailingYesterday = tempStreak;
-      if (curStr === todayStr) trailingToday = tempStreak;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const cur = new Date(mStart.getFullYear(), mStart.getMonth(), day);
+        if (cur > todayDate) break;
+        const curStr = formatLocalYMD(cur);
+        const count = activityMap[curStr] || 0;
 
-      let levelClass = '';
-      if (count >= 5) levelClass = 'level-4';
-      else if (count >= 3) levelClass = 'level-3';
-      else if (count >= 2) levelClass = 'level-2';
-      else if (count >= 1) levelClass = 'level-1';
+        if (count > 0) {
+          activeDaysCount++;
+          tempStreak++;
+          if (tempStreak > maxStreak) maxStreak = tempStreak;
+        } else {
+          tempStreak = 0;
+        }
 
-      const cell = document.createElement('div');
-      cell.className = `heatmap-cell ${levelClass}`;
-      cell.title = `${count} revision/practice actions on ${cur.toDateString()}`;
-      heatmapFragment.appendChild(cell);
+        if (curStr === yesterdayStr) trailingYesterday = tempStreak;
+        if (curStr === todayStr) trailingToday = tempStreak;
+
+        let levelClass = '';
+        if (count >= 5) levelClass = 'level-4';
+        else if (count >= 3) levelClass = 'level-3';
+        else if (count >= 2) levelClass = 'level-2';
+        else if (count >= 1) levelClass = 'level-1';
+
+        const cell = document.createElement('div');
+        cell.className = `heatmap-cell ${levelClass}`.trim();
+        cell.title = `${count} revision/practice actions on ${cur.toDateString()}`;
+        mGrid.appendChild(cell);
+
+        const flatCell = document.createElement('div');
+        flatCell.className = cell.className;
+        flatCell.title = cell.title;
+        flatHeatmapFragment.appendChild(flatCell);
+      }
+
+      block.appendChild(labelEl);
+      block.appendChild(mGrid);
+      monthlyFragment.appendChild(block);
     }
 
+    const solvedToday = (activityMap[todayStr] || 0) > 0;
     // Keep streak alive if user solved yesterday (only break when both today & yesterday are 0)
     const currentStreak = solvedToday ? trailingToday : trailingYesterday;
 
     if (visibleDashGridEl) {
       visibleDashGridEl.innerHTML = '';
-      visibleDashGridEl.appendChild(heatmapFragment.cloneNode(true));
+      visibleDashGridEl.appendChild(monthlyFragment);
       const wrap = visibleDashGridEl.closest('.heatmap-scroll-wrap');
       if (wrap) wrap.scrollLeft = wrap.scrollWidth;
     }
     if (analyticsGridEl) {
       analyticsGridEl.innerHTML = '';
-      analyticsGridEl.appendChild(heatmapFragment.cloneNode(true));
+      analyticsGridEl.appendChild(flatHeatmapFragment.cloneNode(true));
     }
     if (gridEl) {
       gridEl.innerHTML = '';
-      gridEl.appendChild(heatmapFragment);
+      gridEl.appendChild(flatHeatmapFragment);
     }
 
     const curStreakEl = document.getElementById('streak-current-count');
@@ -944,6 +1037,32 @@
     if (treeCaption) treeCaption.textContent = treeData.caption;
     if (treeProgress) treeProgress.textContent = treeData.progress;
     if (treeCard) treeCard.dataset.mood = treeData.mood;
+
+    // Permanent Mini-Forest: 1 tree per 50 unique solved problems (never wilts when streak breaks)
+    const uniqueSolvedTotal = Object.values(overallStates || {}).filter(
+      st => st && (st.lastReviewed || st.solved) && st.lastRating !== 'failed'
+    ).length;
+    const plantedTrees = Math.floor(uniqueSolvedTotal / PROBLEMS_PER_FOREST_TREE);
+    const treeRemainder = uniqueSolvedTotal % PROBLEMS_PER_FOREST_TREE;
+    const forestPct = Math.round((treeRemainder / PROBLEMS_PER_FOREST_TREE) * 100);
+    const forestCountEl = document.getElementById('dash-forest-count');
+    const forestIconsEl = document.getElementById('dash-forest-icons');
+    const forestBarFillEl = document.getElementById('dash-forest-bar-fill');
+    const forestSubEl = document.getElementById('dash-forest-sub');
+    if (forestCountEl) forestCountEl.textContent = `${plantedTrees} ${plantedTrees === 1 ? 'tree' : 'trees'}`;
+    if (forestIconsEl) {
+      if (plantedTrees === 0) {
+        forestIconsEl.innerHTML = `<span style="font-size:10.5px; color:#64748b;">Plant your first tree at 50 solved</span>`;
+      } else {
+        const shown = Math.min(plantedTrees, 10);
+        let html = '';
+        for (let t = 0; t < shown; t++) html += buildMiniForestTreeSVG(t);
+        if (plantedTrees > 10) html += `<span style="font-size:10.5px; color:#34d399; font-weight:700;">+${plantedTrees - 10}</span>`;
+        forestIconsEl.innerHTML = html;
+      }
+    }
+    if (forestBarFillEl) forestBarFillEl.style.width = `${forestPct}%`;
+    if (forestSubEl) forestSubEl.textContent = `${treeRemainder} / ${PROBLEMS_PER_FOREST_TREE} solved to Tree #${plantedTrees + 1}`;
   }
 
   if (typeof window !== "undefined") {

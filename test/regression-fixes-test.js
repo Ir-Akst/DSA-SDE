@@ -783,6 +783,102 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     assert.strictEqual(afterClear.level, 1);
   });
 
+  test('20. Heatmap, streak, and tree include legacy global solves, skip_revision lastReviewed, alt timestamps, and mocks', () => {
+    memStore.clear();
+    const RoadmapEngine = require('../js/roadmap-engine');
+    RoadmapEngine.initProgress();
+    RoadmapEngine.progress.trackUserStates = { core_90_neetcode: {} };
+
+    const ymd = (daysAgo) => {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
+    const legacyStates = {
+      'old-1': { solved: true, lastReviewed: ymd(0), history: [{ date: ymd(3) }] }, // skip_revision updated lastReviewed today after older history!
+      'old-2': { solved: true, history: [{ timestamp: `${ymd(1)}T10:00:00` }] },   // alt history.timestamp
+      'old-3': { solved: true, solvedDate: ymd(2) }                                 // solvedDate only
+    };
+    const union = RoadmapEngine.getOverallUserStates(legacyStates);
+    assert.ok(union['old-1'] && union['old-2'] && union['old-3'], 'getOverallUserStates must include legacy fallbackGlobal entries');
+
+    // Minimal DOM stub to execute AnalyticsView.renderActivityHeatmap directly
+    const makeEl = (id) => ({
+      id, textContent: '', innerHTML: '', title: '', dataset: {},
+      style: {}, children: [],
+      appendChild(node) { this.children.push(...(node.children || [node])); },
+      closest() { return null; }
+    });
+    const els = {
+      'dash-visible-heatmap-grid': makeEl('dash-visible-heatmap-grid'),
+      'dash-streak-pill': makeEl('dash-streak-pill'),
+      'dash-max-streak-pill': makeEl('dash-max-streak-pill'),
+      'dash-active-days-pill': makeEl('dash-active-days-pill'),
+      'header-streak-count': makeEl('header-streak-count'),
+      'header-streak-pill': makeEl('header-streak-pill'),
+      'dash-streak-tree-card': makeEl('dash-streak-tree-card'),
+      'dash-streak-tree-svg': makeEl('dash-streak-tree-svg'),
+      'dash-tree-stage-label': makeEl('dash-tree-stage-label'),
+      'dash-tree-caption': makeEl('dash-tree-caption'),
+      'dash-tree-progress': makeEl('dash-tree-progress'),
+      'dash-forest-count': makeEl('dash-forest-count'),
+      'dash-forest-icons': makeEl('dash-forest-icons'),
+      'dash-forest-bar-fill': makeEl('dash-forest-bar-fill'),
+      'dash-forest-sub': makeEl('dash-forest-sub')
+    };
+    const prevDoc = global.document;
+    const prevWin = global.window;
+    global.document = {
+      getElementById: (id) => els[id] || null,
+      createDocumentFragment: () => ({ children: [], appendChild(c) { this.children.push(c); }, cloneNode() { return { children: [...this.children] }; } }),
+      createElement: () => ({ className: '', textContent: '', title: '', children: [], appendChild(c) { this.children.push(c); } })
+    };
+    global.window = {
+      RoadmapEngine,
+      LearnerRepository: {
+        getUserStates: () => legacyStates,
+        getMockHistory: () => [{ completedAt: ymd(4) }]
+      },
+      __AlgoRecallCtx: {
+        userStates: {},
+        monthlyTestHistory: []
+      }
+    };
+    try {
+      delete require.cache[require.resolve('../js/views/analytics-view.js')];
+      require('../js/views/analytics-view.js');
+      assert.strictEqual(global.window.AnalyticsView.toLocalDateKey('2026-12-26'), '2026-12-26');
+      global.window.AnalyticsView.renderActivityHeatmap();
+      assert.strictEqual(els['dash-streak-pill'].textContent, '5d streak', '5 consecutive days (today..4d ago including history, lastReviewed, timestamp, solvedDate, mock)');
+      assert.strictEqual(els['header-streak-count'].textContent, '5d');
+      assert.strictEqual(els['dash-tree-stage-label'].textContent, 'Sprout', 'Slow 90-day curve: 5d must stay Sprout (not Sapling yet)');
+      assert.strictEqual(els['dash-active-days-pill'].textContent, '5 active days');
+      assert.strictEqual(els['dash-visible-heatmap-grid'].children.length, 12, 'Must render 12 monthly blocks separated by space');
+      assert.ok(els['dash-visible-heatmap-grid'].children.every(b => b.className === 'heatmap-month-block'));
+      assert.strictEqual(els['dash-forest-count'].textContent, '0 trees');
+      assert.strictEqual(els['dash-forest-sub'].textContent, '3 / 50 solved to Tree #1');
+
+      // Verify permanent forest grows at 50 solved / tree
+      for (let i = 0; i < 120; i++) {
+        legacyStates['bulk-' + i] = { solved: true, lastReviewed: ymd(10) };
+      }
+      global.window.AnalyticsView.renderActivityHeatmap();
+      assert.strictEqual(els['dash-forest-count'].textContent, '2 trees', '123 solved -> 2 permanent trees');
+      assert.strictEqual(els['dash-forest-sub'].textContent, '23 / 50 solved to Tree #3');
+
+      // Unsolving a problem must immediately reduce heatmap active days & streak even if old history lingers
+      legacyStates['old-1'] = { solved: false, lastReviewed: null, history: [{ date: ymd(3) }] };
+      global.window.AnalyticsView.renderActivityHeatmap();
+      assert.strictEqual(els['dash-streak-pill'].textContent, '2d streak', 'Unsolving today drops 5d streak to 2d (yesterday + 2d ago)');
+      assert.strictEqual(els['header-streak-count'].textContent, '2d');
+      assert.strictEqual(els['dash-active-days-pill'].textContent, '4 active days', 'Active days drop from 6 to 4 (removed today and 3d ago)');
+    } finally {
+      global.document = prevDoc;
+      global.window = prevWin;
+    }
+  });
+
   try {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   } catch (_) {}

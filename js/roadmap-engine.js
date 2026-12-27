@@ -777,17 +777,23 @@
     getOverallUserStates(fallbackGlobal = {}) {
       if (!this.progress) this.initProgress();
       const map = this.progress.trackUserStates;
-      if (!map || typeof map !== 'object') {
-        try { return JSON.parse(JSON.stringify(fallbackGlobal || {})); } catch (_) { return {}; }
-      }
       const union = {};
-      Object.values(map).forEach(states => {
-        if (!states || typeof states !== 'object') return;
-        Object.entries(states).forEach(([pid, st]) => {
+      if (map && typeof map === 'object') {
+        Object.values(map).forEach(states => {
+          if (!states || typeof states !== 'object') return;
+          Object.entries(states).forEach(([pid, st]) => {
+            if (!pid || !st) return;
+            union[pid] = union[pid] ? this.mergeTwoUserStateEntries(union[pid], st) : JSON.parse(JSON.stringify(st));
+          });
+        });
+      }
+      // Include legacy/global entries not yet migrated into trackUserStates
+      if (fallbackGlobal && typeof fallbackGlobal === 'object') {
+        Object.entries(fallbackGlobal).forEach(([pid, st]) => {
           if (!pid || !st) return;
           union[pid] = union[pid] ? this.mergeTwoUserStateEntries(union[pid], st) : JSON.parse(JSON.stringify(st));
         });
-      });
+      }
       return union;
     },
 
@@ -886,7 +892,7 @@
       if (this.progress.trackUserStates && typeof this.progress.trackUserStates === 'object' && prevTrack && prevTrack !== trackId) {
         try {
           this.progress.trackUserStates[prevTrack] = JSON.parse(JSON.stringify(userStates || {}));
-        } catch (_) {}
+        } catch (_) { }
       }
       this.progress.activeTrack = trackId;
       const nextStates = this.progress.trackUserStates

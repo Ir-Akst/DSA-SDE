@@ -1297,6 +1297,7 @@
     renderDashboardOverviewCards();
     renderDashboardRightWidgets();
     renderDashboardProductivity();
+    renderActivityHeatmap();
     setupDashboardEventListeners();
     setupDashboardContinueLearning();
   }
@@ -2747,6 +2748,10 @@
           if (areAllSolved) {
             userStates[id].lastReviewed = null;
             userStates[id].solved = false;
+            userStates[id].solvedDate = null;
+            userStates[id].completedAt = null;
+            userStates[id].skipRevision = false;
+            userStates[id].history = [];
           } else {
             userStates[id].lastReviewed = nowIso;
             userStates[id].solved = true;
@@ -3313,6 +3318,12 @@
     st.solved = false;
     st.isMastered = false;
     st.stage = 0;
+    st.nextReviewDate = null;
+    st.nextReview = null;
+    st.skipRevision = false;
+    st.solvedDate = null;
+    st.completedAt = null;
+    st.history = [];
     if (activeSolveTimer && activeSolveTimer.problemId === probId) {
       stopSolveTimer('unsolved');
     }
@@ -7936,9 +7947,12 @@
   function updateGamificationHeader() {
     if (!window.GamificationEngine) return;
     if (typeof GamificationEngine.recomputeXP === 'function') {
+      const repoForXP = (window.LearnerRepository && typeof LearnerRepository.getUserStates === 'function')
+        ? (LearnerRepository.getUserStates() || {})
+        : {};
       const overallForXP = (window.RoadmapEngine && typeof RoadmapEngine.getOverallUserStates === 'function')
-        ? RoadmapEngine.getOverallUserStates(userStates)
-        : userStates;
+        ? RoadmapEngine.getOverallUserStates({ ...repoForXP, ...userStates })
+        : { ...repoForXP, ...userStates };
       const mockHist = (window.LearnerRepository && typeof LearnerRepository.getMockHistory === 'function')
         ? (LearnerRepository.getMockHistory() || [])
         : [];
