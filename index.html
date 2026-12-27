@@ -24,7 +24,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="css/styles.css?v=2.2.12">
+  <link rel="stylesheet" href="css/styles.css?v=2.2.13">
 </head>
 
 <body>
@@ -600,6 +600,10 @@
                   <span class="badge" id="dash-active-days-pill"
                     style="background:rgba(255,255,255,0.05); color:var(--text-muted); border:1px solid var(--border-color);">0
                     active days</span>
+                  <select id="dash-heatmap-year-filter" class="dash-select-filter" aria-label="Heatmap year filter"
+                    style="padding:3px 8px; font-size:11px; border-radius:999px;">
+                    <option value="rolling">Last 12 Months</option>
+                  </select>
                 </div>
               </div>
               <div class="heatmap-scroll-wrap">
@@ -627,7 +631,9 @@
                   <span id="dash-forest-count">0 trees</span>
                 </div>
                 <div class="dash-forest-icons" id="dash-forest-icons"></div>
-                <div class="dash-forest-bar"><div class="dash-forest-bar-fill" id="dash-forest-bar-fill" style="width:0%"></div></div>
+                <div class="dash-forest-bar">
+                  <div class="dash-forest-bar-fill" id="dash-forest-bar-fill" style="width:0%"></div>
+                </div>
                 <div class="dash-forest-sub" id="dash-forest-sub">0 / 50 solved to Tree #1</div>
               </div>
             </div>
@@ -6484,7 +6490,7 @@
   <script src="js/learning-orchestrator.js?v=2.1.2" defer></script>
   <script src="js/views/mock-interview-view.js?v=2.1.2" defer></script>
   <script src="js/views/roadmap-view.js?v=2.2.5" defer></script>
-  <script src="js/views/analytics-view.js?v=2.1.9" defer></script>
+  <script src="js/views/analytics-view.js?v=2.1.10" defer></script>
   <script src="js/views/patterns-view.js?v=2.2.4" defer></script>
   <script src="js/views/graph-view.js?v=2.1.0" defer></script>
   <script src="js/views/flashcards-view.js?v=2.1.0" defer></script>

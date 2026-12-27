@@ -805,8 +805,10 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
 
     // Minimal DOM stub to execute AnalyticsView.renderActivityHeatmap directly
     const makeEl = (id) => ({
-      id, textContent: '', innerHTML: '', title: '', dataset: {},
+      id, textContent: '', _ih: '', title: '', dataset: {},
       style: {}, children: [],
+      get innerHTML() { return this._ih; },
+      set innerHTML(v) { this._ih = v; if (v === '') this.children = []; },
       appendChild(node) { this.children.push(...(node.children || [node])); },
       closest() { return null; }
     });
@@ -825,7 +827,9 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
       'dash-forest-count': makeEl('dash-forest-count'),
       'dash-forest-icons': makeEl('dash-forest-icons'),
       'dash-forest-bar-fill': makeEl('dash-forest-bar-fill'),
-      'dash-forest-sub': makeEl('dash-forest-sub')
+      'dash-forest-sub': makeEl('dash-forest-sub'),
+      'dash-heatmap-year-filter': { ...makeEl('dash-heatmap-year-filter'), value: 'rolling', listeners: {}, addEventListener(ev, fn) { this.listeners[ev] = fn; } },
+      'dash-heatmap-summary': makeEl('dash-heatmap-summary')
     };
     const prevDoc = global.document;
     const prevWin = global.window;
@@ -873,6 +877,17 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
       assert.strictEqual(els['dash-streak-pill'].textContent, '2d streak', 'Unsolving today drops 5d streak to 2d (yesterday + 2d ago)');
       assert.strictEqual(els['header-streak-count'].textContent, '2d');
       assert.strictEqual(els['dash-active-days-pill'].textContent, '4 active days', 'Active days drop from 6 to 4 (removed today and 3d ago)');
+
+      // Year-wise filter: add a 2025 solve, verify dropdown lists 2025, switching keeps live streak intact
+      const prevYear = new Date().getFullYear() - 1;
+      legacyStates['prev-yr'] = { solved: true, lastReviewed: `${prevYear}-05-10` };
+      global.window.AnalyticsView.renderActivityHeatmap();
+      assert.ok(els['dash-heatmap-year-filter'].innerHTML.includes(`<option value="${prevYear}">${prevYear}</option>`), 'Year filter must list historical year with activity');
+      els['dash-heatmap-year-filter'].listeners.change({ target: { value: String(prevYear) } });
+      assert.strictEqual(els['dash-heatmap-summary'].textContent, `Calendar year ${prevYear} (Jan – Dec)`);
+      assert.strictEqual(els['dash-visible-heatmap-grid'].children.length, 12, 'Selected calendar year must show 12 month blocks');
+      assert.strictEqual(els['dash-active-days-pill'].textContent, '1 active day', 'Selected year active days reflects only that year');
+      assert.strictEqual(els['dash-streak-pill'].textContent, '2d streak', 'Switching year filter must NEVER reset live streak');
     } finally {
       global.document = prevDoc;
       global.window = prevWin;

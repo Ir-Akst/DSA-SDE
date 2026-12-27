@@ -240,7 +240,7 @@ pre,
 
 /* Sidebar */
 .sidebar {
-  width: 270px;
+  width: 280px;
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border-color);
   display: flex;
@@ -13500,7 +13500,14 @@ kbd {
   overflow-x: hidden;
 }
 
-.view-section,
+.view-section {
+  min-width: 0;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
 .subview-section {
   min-width: 0;
   max-width: 100%;
@@ -13509,11 +13516,11 @@ kbd {
 
 @media (max-width: 1400px) and (min-width: 769px) {
   .sidebar {
-    width: 236px;
+    width: 264px;
   }
 
   .view-section {
-    padding: 20px 20px 40px;
+    padding: 20px 24px 40px;
   }
 }
 

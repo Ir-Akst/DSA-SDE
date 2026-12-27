@@ -16,6 +16,7 @@
 
   let currentAnalyticsWindow = 'all';
   let currentAnalyticsScope = 'active'; // 'active' | 'overall'
+  let currentHeatmapYear = 'rolling'; // 'rolling' | 'YYYY'
 
   function setupAnalyticsTimeFilterListeners() {
     const filterBtns = document.querySelectorAll('#analytics-time-filters .analytics-filter-btn');
@@ -912,30 +913,107 @@
 
     const todayDate = new Date();
     todayDate.setHours(0, 0, 0, 0);
+    const todayYear = todayDate.getFullYear();
     const todayStr = formatLocalYMD(todayDate);
     const yest = new Date(todayDate);
     yest.setDate(yest.getDate() - 1);
     const yesterdayStr = formatLocalYMD(yest);
 
-    // Monthly-separated fragment: 12 calendar months separated purely by whitespace gap (no lines)
+    // Populate year filter dropdown dynamically (Last 12 Months + all years with activity + current year)
+    const yearsSet = new Set([todayYear]);
+    Object.keys(activityMap).forEach(k => {
+      const y = Number(String(k).slice(0, 4));
+      if (Number.isInteger(y) && y >= 2020 && y <= todayYear + 1) yearsSet.add(y);
+    });
+    const sortedYears = [...yearsSet].sort((a, b) => b - a);
+    if (currentHeatmapYear !== 'rolling' && !yearsSet.has(Number(currentHeatmapYear))) {
+      currentHeatmapYear = 'rolling';
+    }
+    const yearFilterEl = document.getElementById('dash-heatmap-year-filter');
+    if (yearFilterEl) {
+      const optsHtml = ['<option value="rolling">Last 12 Months</option>']
+        .concat(sortedYears.map(y => `<option value="${y}">${y}</option>`))
+        .join('');
+      if (yearFilterEl.innerHTML !== optsHtml) yearFilterEl.innerHTML = optsHtml;
+      yearFilterEl.value = currentHeatmapYear;
+      if (!yearFilterEl.dataset.bound && typeof yearFilterEl.addEventListener === 'function') {
+        yearFilterEl.dataset.bound = 'true';
+        yearFilterEl.addEventListener('change', (e) => {
+          currentHeatmapYear = (e && e.target && e.target.value) || 'rolling';
+          renderActivityHeatmap();
+        });
+      }
+    }
+
+    // Always compute live streak & maxStreak from ALL-TIME activity up to today (independent of year filter)
+    const allActiveDates = Object.keys(activityMap).filter(d => activityMap[d] > 0).sort();
+    let maxStreak = 0;
+    let runStreak = 0;
+    let prevDateObj = null;
+    allActiveDates.forEach(dStr => {
+      const [yy, mm, dd] = dStr.split('-').map(Number);
+      const curObj = new Date(yy, mm - 1, dd);
+      if (curObj > todayDate) return;
+      if (prevDateObj) {
+        const diffDays = Math.round((curObj - prevDateObj) / 86400000);
+        runStreak = diffDays === 1 ? runStreak + 1 : 1;
+      } else {
+        runStreak = 1;
+      }
+      if (runStreak > maxStreak) maxStreak = runStreak;
+      prevDateObj = curObj;
+    });
+    const solvedToday = (activityMap[todayStr] || 0) > 0;
+    let currentStreak = 0;
+    const probe = new Date(todayDate);
+    if (!solvedToday) probe.setDate(probe.getDate() - 1);
+    while ((activityMap[formatLocalYMD(probe)] || 0) > 0) {
+      currentStreak++;
+      probe.setDate(probe.getDate() - 1);
+    }
+
+    const buildLevelClass = (count) => {
+      if (count >= 5) return 'level-4';
+      if (count >= 3) return 'level-3';
+      if (count >= 2) return 'level-2';
+      if (count >= 1) return 'level-1';
+      return '';
+    };
+
+    // Build visible monthly blocks for either rolling 12 months OR selected calendar year
+    const monthStarts = [];
+    if (currentHeatmapYear === 'rolling') {
+      for (let mOffset = 11; mOffset >= 0; mOffset--) {
+        monthStarts.push(new Date(todayDate.getFullYear(), todayDate.getMonth() - mOffset, 1));
+      }
+    } else {
+      const selYear = Number(currentHeatmapYear);
+      for (let m = 0; m < 12; m++) {
+        monthStarts.push(new Date(selYear, m, 1));
+      }
+    }
+
     const monthlyFragment = document.createDocumentFragment();
     const flatHeatmapFragment = document.createDocumentFragment();
-    let maxStreak = 0;
-    let tempStreak = 0;
     let activeDaysCount = 0;
-    let trailingToday = 0;
-    let trailingYesterday = 0;
+    let prevLabelYear = null;
 
-    for (let mOffset = 11; mOffset >= 0; mOffset--) {
-      const mStart = new Date(todayDate.getFullYear(), todayDate.getMonth() - mOffset, 1);
-      const daysInMonth = new Date(mStart.getFullYear(), mStart.getMonth() + 1, 0).getDate();
+    monthStarts.forEach(mStart => {
+      const mYear = mStart.getFullYear();
+      const daysInMonth = new Date(mYear, mStart.getMonth() + 1, 0).getDate();
       const firstWeekday = mStart.getDay();
 
       const block = document.createElement('div');
       block.className = 'heatmap-month-block';
       const labelEl = document.createElement('div');
       labelEl.className = 'heatmap-month-label';
-      labelEl.textContent = MONTH_NAMES_SHORT[mStart.getMonth()];
+      const shortName = MONTH_NAMES_SHORT[mStart.getMonth()];
+      // In rolling mode, show short year suffix (e.g. "Jan '27") whenever the year rolls over
+      labelEl.textContent = (currentHeatmapYear === 'rolling' && prevLabelYear !== null && mYear !== prevLabelYear)
+        ? `${shortName} '${String(mYear).slice(-2)}`
+        : shortName;
+      prevLabelYear = mYear;
+
       const mGrid = document.createElement('div');
       mGrid.className = 'heatmap-month-grid';
 
@@ -946,28 +1024,13 @@
       }
 
       for (let day = 1; day <= daysInMonth; day++) {
-        const cur = new Date(mStart.getFullYear(), mStart.getMonth(), day);
-        if (cur > todayDate) break;
+        const cur = new Date(mYear, mStart.getMonth(), day);
+        if (cur > todayDate && (currentHeatmapYear === 'rolling' || mYear === todayYear)) break;
         const curStr = formatLocalYMD(cur);
         const count = activityMap[curStr] || 0;
+        if (count > 0) activeDaysCount++;
 
-        if (count > 0) {
-          activeDaysCount++;
-          tempStreak++;
-          if (tempStreak > maxStreak) maxStreak = tempStreak;
-        } else {
-          tempStreak = 0;
-        }
-
-        if (curStr === yesterdayStr) trailingYesterday = tempStreak;
-        if (curStr === todayStr) trailingToday = tempStreak;
-
-        let levelClass = '';
-        if (count >= 5) levelClass = 'level-4';
-        else if (count >= 3) levelClass = 'level-3';
-        else if (count >= 2) levelClass = 'level-2';
-        else if (count >= 1) levelClass = 'level-1';
-
+        const levelClass = buildLevelClass(count);
         const cell = document.createElement('div');
         cell.className = `heatmap-cell ${levelClass}`.trim();
         cell.title = `${count} revision/practice actions on ${cur.toDateString()}`;
@@ -982,11 +1045,14 @@
       block.appendChild(labelEl);
       block.appendChild(mGrid);
       monthlyFragment.appendChild(block);
-    }
+    });
 
-    const solvedToday = (activityMap[todayStr] || 0) > 0;
-    // Keep streak alive if user solved yesterday (only break when both today & yesterday are 0)
-    const currentStreak = solvedToday ? trailingToday : trailingYesterday;
+    const summaryEl = document.getElementById('dash-heatmap-summary');
+    if (summaryEl) {
+      summaryEl.textContent = currentHeatmapYear === 'rolling'
+        ? 'Last 12 months of practice & reviews'
+        : `Calendar year ${currentHeatmapYear} (Jan – Dec)`;
+    }
 
     if (visibleDashGridEl) {
       visibleDashGridEl.innerHTML = '';
