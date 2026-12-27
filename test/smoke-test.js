@@ -58,6 +58,14 @@ async function waitForServer(timeoutMs = 8000) {
   assert.strictEqual(dupIds.length, 0, `Duplicate HTML id(s) in index.html: ${dupIds.map(([k, v]) => `${k}(x${v})`).join(', ')}`);
   console.log(`  ✓ Zero duplicate HTML id attributes (${idCounts.size} unique IDs)`);
 
+  // 2b. Verify css/styles.css brace balance so broken CSS can never ship
+  const { checkBraceBalance } = require('../scripts/sync-css.js');
+  const cssText = fs.readFileSync(path.join(ROOT, 'css', 'styles.css'), 'utf8');
+  const bal = checkBraceBalance(cssText);
+  assert.strictEqual(bal.depth, 0, `css/styles.css unbalanced braces (finalDepth=${bal.depth})`);
+  assert.strictEqual(bal.minDepth, 0, `css/styles.css extra closing brace near line ${bal.firstNegativeLine}`);
+  console.log('  ✓ css/styles.css brace balance verified (0 unclosed, 0 extra)');
+
   // 3. Gather all local assets referenced by index.html
   const hrefs = [...cleanHtml.matchAll(/<link[^>]+href="([^"]+)"/g)]
     .map(m => m[1])

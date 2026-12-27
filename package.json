@@ -5,7 +5,6 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "css:build": "node scripts/sync-css.js --build",
     "check": "node scripts/sync-css.js --check && node test/architecture-cleanup-test.js && node test/regression-fixes-test.js && node test/smoke-test.js && node test/run-all-tests.js",
     "test": "node test/run-all-tests.js",
     "test:unit": "node test/run-all-tests.js",
