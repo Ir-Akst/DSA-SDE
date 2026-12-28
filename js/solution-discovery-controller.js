@@ -466,10 +466,18 @@
         }
       }
 
-      // Persist userStates with both eventId and xpAwarded
+      // Persist userStates with both eventId and xpAwarded (sync per-roadmap trackUserStates too)
       if (!isAlreadyCommitted && srsResult && Repo) {
         userStates[problemId] = srsResult;
-        Repo.saveUserStates(userStates, ctx);
+        let toPersistGlobal = userStates;
+        const rm = (typeof window !== 'undefined' && window.RoadmapEngine) ? window.RoadmapEngine : null;
+        if (rm && rm.progress && rm.progress.trackUserStates && typeof rm.saveTrackUserStates === 'function') {
+          const activeId = (typeof rm.getActiveRoadmapId === 'function')
+            ? rm.getActiveRoadmapId()
+            : (rm.progress.activeTrack || 'dual_stream_120');
+          toPersistGlobal = rm.saveTrackUserStates(activeId, userStates);
+        }
+        Repo.saveUserStates(toPersistGlobal, ctx);
       }
 
       // 6. Record event in registry AFTER state changes succeed

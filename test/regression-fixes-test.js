@@ -894,6 +894,67 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     }
   });
 
+  test('21. RevisionSessionController.submitRecallRating syncs trackUserStates, clears Due today, and records today for heatmap/streak', () => {
+    memStore.clear();
+    const SRSEngine = require('../js/srs-engine');
+    const RoadmapEngine = require('../js/roadmap-engine');
+    const RSC = require('../js/revision-session-controller');
+
+    const now = new Date();
+    const yest = new Date(now); yest.setDate(now.getDate() - 1);
+    const todayStr = SRSEngine.getLocalDateString(now);
+    const yestStr = SRSEngine.getLocalDateString(yest);
+
+    RoadmapEngine.initProgress();
+    RoadmapEngine.setActiveRoadmap('core_90_neetcode', {});
+    const initialStates = {
+      'wiggle-sort-ii': {
+        id: 'wiggle-sort-ii',
+        solved: true,
+        stage: 1,
+        intervalDays: 1,
+        lastReviewed: `${yestStr}T10:00:00`,
+        nextReviewDate: todayStr,
+        history: [{ date: `${yestStr}T10:00:00`, rating: 'medium', stage: 1 }]
+      }
+    };
+    RoadmapEngine.progress.trackUserStates = { core_90_neetcode: JSON.parse(JSON.stringify(initialStates)) };
+    RoadmapEngine.saveProgress();
+
+    assert.strictEqual(SRSEngine.isDue(initialStates['wiggle-sort-ii'], now), true, 'Fixture must start Due today');
+
+    let savedGlobal = null;
+    const prevWin = global.window;
+    global.window = {
+      RoadmapEngine,
+      SRSEngine,
+      LearnerRepository: {
+        getUserStates: () => initialStates,
+        saveUserStates: (st) => { savedGlobal = JSON.parse(JSON.stringify(st)); },
+        saveRoadmapProgress: () => {},
+        getActiveRevisionSession: () => null,
+        saveActiveRevisionSession: () => {},
+        discardActiveRevisionSession: () => {}
+      }
+    };
+    try {
+      const res = RSC.submitRecallRating('wiggle-sort-ii', 'good', 12, 'Reviewed', {
+        userStatesRef: initialStates,
+        asOfDate: now
+      });
+      assert.strictEqual(res.success, true);
+
+      const fromTrack = RoadmapEngine.getTrackUserStates('core_90_neetcode')['wiggle-sort-ii'];
+      assert.ok(fromTrack, 'Updated review must exist in trackUserStates[activeTrack]');
+      assert.strictEqual(SRSEngine.isDue(fromTrack, now), false, 'Reviewed problem must leave Due today queue immediately');
+      assert.ok(fromTrack.nextReviewDate > todayStr, 'nextReviewDate must advance past today');
+      assert.strictEqual(SRSEngine.isDue(savedGlobal['wiggle-sort-ii'], now), false, 'Global LearnerRepository must also hold updated review');
+      assert.ok(fromTrack.history.some(h => SRSEngine.getLocalDateString(new Date(h.date)) === todayStr), 'Today must be recorded in history for streak & heatmap');
+    } finally {
+      global.window = prevWin;
+    }
+  });
+
   try {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   } catch (_) {}

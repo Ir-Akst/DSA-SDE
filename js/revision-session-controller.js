@@ -637,10 +637,18 @@
         }
         updatedState.solved = nativeRating !== 'failed';
 
-        // Commit state atomically
+        // Commit state atomically (sync per-roadmap trackUserStates so renderAll() never reverts the review)
         userStates[problemId] = updatedState;
+        let toPersistGlobal = userStates;
+        const rm = (typeof window !== 'undefined' && window.RoadmapEngine) ? window.RoadmapEngine : null;
+        if (rm && rm.progress && rm.progress.trackUserStates && typeof rm.saveTrackUserStates === 'function') {
+          const activeId = (typeof rm.getActiveRoadmapId === 'function')
+            ? rm.getActiveRoadmapId()
+            : (rm.progress.activeTrack || 'dual_stream_120');
+          toPersistGlobal = rm.saveTrackUserStates(activeId, userStates);
+        }
         if (repo && typeof repo.saveUserStates === 'function') {
-          repo.saveUserStates(userStates);
+          repo.saveUserStates(toPersistGlobal);
         }
 
         // Gamification XP (use authoritative GamificationEngine return value; skip XP on failed recall)

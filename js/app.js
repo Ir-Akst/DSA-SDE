@@ -6295,7 +6295,10 @@
       return;
     }
 
-    // Refresh badges & stats across views
+    // Persist into active roadmap trackUserStates + global union, then refresh queue, heatmap, streak & tree
+    saveUserStates();
+    renderRevisionQueue();
+    renderActivityHeatmap();
     updateSidebarBadges();
     updateGamificationHeader();
     if (typeof updateDashboardStats === 'function') updateDashboardStats();
@@ -8888,6 +8891,7 @@
           stopSolveTimer('closed');
         }
         renderRevisionQueue();
+        renderActivityHeatmap();
         return;
       }
 
@@ -8903,6 +8907,9 @@
         }
         activeRecallSessionState = null;
         renderRevisionQueue();
+        renderActivityHeatmap();
+        updateSidebarBadges();
+        updateGamificationHeader();
         return;
       }
 
