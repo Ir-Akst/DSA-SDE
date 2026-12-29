@@ -1304,6 +1304,36 @@
   }
 
 
+  function countSolvedProblemsToday(statesObj) {
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const toLocalKey = (val) => {
+      if (window.AnalyticsView && typeof window.AnalyticsView.toLocalDateKey === 'function') {
+        return window.AnalyticsView.toLocalDateKey(val);
+      }
+      if (!val) return '';
+      if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val.trim())) return val.trim();
+      const d = new Date(val);
+      if (isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    let count = 0;
+    Object.values(statesObj || {}).forEach(st => {
+      if (!st || typeof st !== 'object') return;
+      if (!st.solved && !st.lastReviewed) return;
+      if (toLocalKey(st.lastReviewed) === todayStr ||
+          toLocalKey(st.solvedDate) === todayStr ||
+          toLocalKey(st.completedAt) === todayStr) {
+        count++;
+        return;
+      }
+      if (Array.isArray(st.history) && st.history.some(h => h && toLocalKey(h.date || h.reviewedAt || h.timestamp || h.createdAt || h.at) === todayStr)) {
+        count++;
+      }
+    });
+    return count;
+  }
+
   // --- PHASE 2: DASHBOARD INTEGRATION HELPERS ---
 
   function renderDashboardOverviewCards() {
@@ -1353,39 +1383,15 @@
         : `${dueCount} problem${dueCount > 1 ? 's' : ''} require retention review`;
     }
 
-    // 3. Completed Today (Unique problems solved today, avoid duplicate counting)
-    const todayStr = (function () {
-      const now = new Date();
-      const yr = now.getFullYear();
-      const mo = String(now.getMonth() + 1).padStart(2, '0');
-      const da = String(now.getDate()).padStart(2, '0');
-      return `${yr}-${mo}-${da}`;
-    })();
-
-    const solvedTodayIds = new Set();
-    let timeSpentToday = 0;
-
-    Object.entries(userStates).forEach(([probId, st]) => {
-      if (!st || !st.lastReviewed) return;
-      const reviewDateStr = (function (lr) {
-        if (typeof lr === 'string' && lr.length >= 10) return lr.slice(0, 10);
-        try {
-          const d = new Date(lr);
-          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        } catch (_) { return ''; }
-      })(st.lastReviewed);
-
-      if (reviewDateStr === todayStr) {
-        solvedTodayIds.add(probId);
-        timeSpentToday += 15;
-      }
-    });
+    // 3. Completed Today (Unique solved/reviewed today using local calendar date — survives Refresh solved & reloads)
+    const solvedTodayCount = countSolvedProblemsToday(userStates);
+    const timeSpentToday = solvedTodayCount * 15;
 
     const statCompletedTodayEl = document.getElementById('stat-completed-today-count');
     const statCompletedTodaySubEl = document.getElementById('stat-completed-today-sub');
-    if (statCompletedTodayEl) statCompletedTodayEl.textContent = solvedTodayIds.size;
+    if (statCompletedTodayEl) statCompletedTodayEl.textContent = solvedTodayCount;
     if (statCompletedTodaySubEl) {
-      statCompletedTodaySubEl.textContent = solvedTodayIds.size === 0
+      statCompletedTodaySubEl.textContent = solvedTodayCount === 0
         ? '0 min active study today'
         : `~${timeSpentToday} min active practice today`;
     }
@@ -2005,15 +2011,31 @@
       }
     }
 
-    // Daily Progress Bar & Redesign Metrics
+    // Daily Progress Bar & Redesign Metrics (include problems solved today even after Refresh solved swaps them out)
+    const solvedTodayTotal = countSolvedProblemsToday(userStates);
+    const displayCompleted = Math.max(totalCompleted, solvedTodayTotal);
+    const displayTarget = Math.max(totalAssigned, displayCompleted);
+    const displayPct = displayTarget > 0 ? Math.round((displayCompleted / displayTarget) * 100) : 100;
+    const refreshedOutToday = Math.max(0, solvedTodayTotal - totalCompleted);
+
     const progMetricNum = document.getElementById('dash-progress-metric-num');
-    if (progMetricNum) progMetricNum.textContent = totalCompleted;
+    if (progMetricNum) progMetricNum.textContent = displayCompleted;
     const progTextEl = document.getElementById('dash-day-progress-text');
-    if (progTextEl) progTextEl.textContent = `/ ${totalAssigned} problems`;
+    if (progTextEl) progTextEl.textContent = `/ ${displayTarget} problems`;
     const progPctEl = document.getElementById('dash-day-progress-percent');
-    if (progPctEl) progPctEl.textContent = `${completionPct}%`;
+    if (progPctEl) progPctEl.textContent = `${displayPct}%`;
     const progFillEl = document.getElementById('dash-day-progress-bar');
-    if (progFillEl) progFillEl.style.width = `${completionPct}%`;
+    if (progFillEl) progFillEl.style.width = `${displayPct}%`;
+
+    const bonusPillEl = document.getElementById('dash-today-bonus-pill');
+    if (bonusPillEl) {
+      if (refreshedOutToday > 0) {
+        bonusPillEl.textContent = `+${refreshedOutToday} refreshed`;
+        bonusPillEl.style.display = 'inline-flex';
+      } else {
+        bonusPillEl.style.display = 'none';
+      }
+    }
 
     const splitAVal = document.getElementById('dash-stream-a-split-val');
     if (splitAVal) splitAVal.textContent = `${streamASolved} / ${streamAProblems.length}`;

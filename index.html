@@ -309,8 +309,9 @@
 
             <!-- Right: Today's Progress Card (~30%) -->
             <div class="dash-card dash-progress-card">
-              <div class="progress-card-topline">
+              <div class="progress-card-topline" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                 <span class="progress-card-label">TODAY'S PROGRESS</span>
+                <span id="dash-today-bonus-pill" style="display:none; font-size:10.5px; font-weight:700; color:#34d399; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.28); padding:1px 7px; border-radius:999px; white-space:nowrap;"></span>
               </div>
 
               <div class="progress-card-metric-row">
@@ -6495,7 +6496,7 @@
   <script src="js/views/graph-view.js?v=2.1.0" defer></script>
   <script src="js/views/flashcards-view.js?v=2.1.0" defer></script>
   <script src="js/views/adaptive-audit-view.js?v=2.1.0" defer></script>
-  <script src="js/app.js?v=2.2.25" defer></script>
+  <script src="js/app.js?v=2.2.26" defer></script>
 
   <!-- CREATE NEW ROADMAP MODAL -->
   <div class="modal-backdrop" id="modal-create-roadmap" role="dialog" aria-modal="true"
