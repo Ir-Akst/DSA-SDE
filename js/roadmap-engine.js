@@ -825,6 +825,190 @@
       return this.getOverallUserStates();
     },
 
+    getRoadmapProblemIds(trackId) {
+      if (!this.progress) this.initProgress();
+      const ids = new Set();
+      if (!trackId || trackId === 'overall_general') {
+        const src = (typeof window !== 'undefined' && Array.isArray(window.DEFAULT_DSA_SHEETS))
+          ? window.DEFAULT_DSA_SHEETS
+          : (typeof DEFAULT_DSA_SHEETS !== 'undefined' && Array.isArray(DEFAULT_DSA_SHEETS) ? DEFAULT_DSA_SHEETS : []);
+        src.forEach(p => { if (p && p.id) ids.add(p.id); });
+        return ids;
+      }
+      const rm = this.getRoadmap(trackId, {});
+      if (!rm || !Array.isArray(rm.days)) return ids;
+      rm.days.forEach(d => {
+        if (!d) return;
+        if (Array.isArray(d.tasks)) {
+          d.tasks.forEach(t => {
+            if (t && Array.isArray(t.problemIds)) t.problemIds.forEach(pid => { if (pid) ids.add(pid); });
+          });
+        }
+        if (d.streams && typeof d.streams === 'object') {
+          Object.values(d.streams).forEach(s => {
+            if (s && Array.isArray(s.problemIds)) s.problemIds.forEach(pid => { if (pid) ids.add(pid); });
+          });
+        }
+      });
+      return ids;
+    },
+
+    getSyncableSources(targetTrackId, currentActiveStates = {}) {
+      if (!this.progress) this.initProgress();
+      if (!targetTrackId || targetTrackId === 'overall_general') return [];
+      const targetIds = this.getRoadmapProblemIds(targetTrackId);
+      const activeId = this.getActiveRoadmapId();
+      const targetStates = targetTrackId === activeId
+        ? (currentActiveStates || this.getTrackUserStates(targetTrackId, {}))
+        : this.getTrackUserStates(targetTrackId, {});
+      const isSolvedEntry = (st) => Boolean(st && (st.lastReviewed || st.solved) && st.lastRating !== 'failed');
+
+      const catalog = this.getRoadmapCatalog([], currentActiveStates).filter(
+        c => c && c.id && c.id !== targetTrackId && c.id !== 'overall_general'
+      );
+
+      return catalog.map(item => {
+        const srcStates = item.id === activeId
+          ? (currentActiveStates || this.getTrackUserStates(item.id, {}))
+          : this.getTrackUserStates(item.id, {});
+        const srcSolvedIds = Object.keys(srcStates).filter(pid => isSolvedEntry(srcStates[pid]));
+        const matchingSolvedIds = srcSolvedIds.filter(pid => targetIds.has(pid));
+        const newToTargetIds = matchingSolvedIds.filter(pid => !isSolvedEntry(targetStates[pid]));
+        return {
+          id: item.id,
+          title: item.title || item.id,
+          duration: item.duration || '',
+          sourceSolvedCount: srcSolvedIds.length,
+          matchingSolvedCount: matchingSolvedIds.length,
+          newToTargetCount: newToTargetIds.length,
+          matchingSolvedIds,
+          newToTargetIds
+        };
+      });
+    },
+
+    getSyncedMeta(trackId) {
+      if (!this.progress) this.initProgress();
+      const entry = this.progress.syncedFromByTrack && this.progress.syncedFromByTrack[trackId];
+      if (!entry || typeof entry !== 'object') {
+        return { sources: [], problemMap: {}, problemIds: [] };
+      }
+      const problemMap = (entry.problemMap && typeof entry.problemMap === 'object') ? entry.problemMap : {};
+      return {
+        sources: Array.isArray(entry.sources) ? entry.sources : [],
+        problemMap,
+        problemIds: Object.keys(problemMap)
+      };
+    },
+
+    syncRoadmapsProgress(targetTrackId, sourceTrackIds = [], currentActiveStates = {}) {
+      if (!this.progress) this.initProgress();
+      if (!targetTrackId || targetTrackId === 'overall_general') {
+        return { success: false, error: 'Overall Performance already combines all roadmaps.' };
+      }
+      const uniqueSources = [...new Set((Array.isArray(sourceTrackIds) ? sourceTrackIds : []).filter(id => id && id !== targetTrackId && id !== 'overall_general'))];
+      if (uniqueSources.length === 0) {
+        return { success: false, error: 'Select at least one source roadmap to sync from.' };
+      }
+      if (!this.progress.trackUserStates || typeof this.progress.trackUserStates !== 'object') {
+        this.progress.trackUserStates = {};
+      }
+      const activeId = this.getActiveRoadmapId();
+      const targetIds = this.getRoadmapProblemIds(targetTrackId);
+      const isSolvedEntry = (st) => Boolean(st && (st.lastReviewed || st.solved) && st.lastRating !== 'failed');
+
+      const baseTarget = targetTrackId === activeId
+        ? (currentActiveStates || this.getTrackUserStates(targetTrackId, {}))
+        : this.getTrackUserStates(targetTrackId, {});
+      let targetStates;
+      try { targetStates = JSON.parse(JSON.stringify(baseTarget || {})); } catch (_) { targetStates = {}; }
+
+      if (!this.progress.syncedFromByTrack || typeof this.progress.syncedFromByTrack !== 'object') {
+        this.progress.syncedFromByTrack = {};
+      }
+      const existingMeta = this.progress.syncedFromByTrack[targetTrackId] || { sources: [], problemMap: {} };
+      const problemMap = { ...(existingMeta.problemMap || {}) };
+      const sourcesList = Array.isArray(existingMeta.sources) ? [...existingMeta.sources] : [];
+      const titleLookup = {};
+      this.getRoadmapCatalog([], currentActiveStates).forEach(c => { if (c && c.id) titleLookup[c.id] = c.title || c.id; });
+
+      const nowIso = new Date().toISOString();
+      let newlySyncedCount = 0;
+      let mergedCount = 0;
+      const syncedIds = new Set();
+
+      uniqueSources.forEach(srcId => {
+        const srcStates = srcId === activeId
+          ? (currentActiveStates || this.getTrackUserStates(srcId, {}))
+          : this.getTrackUserStates(srcId, {});
+        const srcTitle = titleLookup[srcId] || srcId;
+        const matchedIdsForSource = [];
+
+        Object.entries(srcStates || {}).forEach(([pid, st]) => {
+          if (!targetIds.has(pid) || !isSolvedEntry(st)) return;
+          const hadSolved = isSolvedEntry(targetStates[pid]);
+          targetStates[pid] = targetStates[pid]
+            ? this.mergeTwoUserStateEntries(targetStates[pid], st)
+            : JSON.parse(JSON.stringify(st));
+          matchedIdsForSource.push(pid);
+          syncedIds.add(pid);
+          if (!hadSolved) newlySyncedCount++;
+          else mergedCount++;
+          if (!problemMap[pid] || !hadSolved) {
+            problemMap[pid] = { sourceId: srcId, sourceTitle: srcTitle, syncedAt: nowIso };
+          }
+        });
+
+        if (matchedIdsForSource.length > 0) {
+          const prevIdx = sourcesList.findIndex(s => s && s.sourceId === srcId);
+          const record = {
+            sourceId: srcId,
+            sourceTitle: srcTitle,
+            count: matchedIdsForSource.length,
+            syncedAt: nowIso
+          };
+          if (prevIdx >= 0) sourcesList[prevIdx] = record;
+          else sourcesList.push(record);
+        }
+      });
+
+      this.progress.trackUserStates[targetTrackId] = targetStates;
+      this.progress.syncedFromByTrack[targetTrackId] = {
+        sources: sourcesList,
+        problemMap
+      };
+
+      // Update completion flags on target roadmap days for newly solved overlapping problems
+      const targetRm = this.getRoadmap(targetTrackId, targetStates);
+      if (targetRm && Array.isArray(targetRm.days)) {
+        targetRm.days.forEach(d => {
+          if (!d || d.dayType === 'buffer' || d.isBufferDay) return;
+          const pIds = [];
+          if (Array.isArray(d.tasks)) d.tasks.forEach(t => { if (t && Array.isArray(t.problemIds)) pIds.push(...t.problemIds); });
+          if (pIds.length === 0 && d.streams && typeof d.streams === 'object') {
+            Object.values(d.streams).forEach(s => { if (s && Array.isArray(s.problemIds)) pIds.push(...s.problemIds); });
+          }
+          if (pIds.length > 0 && pIds.every(pid => isSolvedEntry(targetStates[pid]))) {
+            d.isCompleted = true;
+          }
+        });
+      }
+
+      this.saveProgress();
+      return {
+        success: true,
+        targetTrackId,
+        sourceTrackIds: uniqueSources,
+        syncedCount: newlySyncedCount,
+        mergedCount,
+        totalMatched: syncedIds.size,
+        syncedIds: [...syncedIds],
+        targetStates,
+        overallStates: this.getOverallUserStates(),
+        syncedMeta: this.getSyncedMeta(targetTrackId)
+      };
+    },
+
     getOverallRoadmapObj(allProblems = [], userStates = {}) {
       const source = (Array.isArray(allProblems) && allProblems.length > 0)
         ? allProblems

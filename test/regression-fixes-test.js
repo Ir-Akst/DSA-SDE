@@ -955,6 +955,75 @@ function invokeServer(method, urlPath, headers = {}, rawBody = null, remoteAddre
     }
   });
 
+  test('22. Sync with Roadmap(s) copies only overlapping solved problems, records synced meta, and survives backup merge', () => {
+    memStore.clear();
+    const RoadmapEngine = require('../js/roadmap-engine');
+    const DEFAULT_DSA_SHEETS = require('../js/data/default-sheets');
+    global.DEFAULT_DSA_SHEETS = DEFAULT_DSA_SHEETS;
+    RoadmapEngine.initProgress();
+
+    const coreIds = [...RoadmapEngine.getRoadmapProblemIds('core_90_neetcode')];
+    const dualIds = RoadmapEngine.getRoadmapProblemIds('dual_stream_120');
+    const pedIds = [...RoadmapEngine.getRoadmapProblemIds('pedagogical_120')];
+
+    const overlapCoreDual = coreIds.find(id => dualIds.has(id));
+    const overlapPedDual = pedIds.find(id => dualIds.has(id) && id !== overlapCoreDual);
+    assert.ok(overlapCoreDual && overlapPedDual, 'Expected overlapping problems between roadmaps');
+
+    RoadmapEngine.saveTrackUserStates('core_90_neetcode', {
+      [overlapCoreDual]: { solved: true, lastReviewed: '2026-12-27T10:00:00Z', lastRating: 'simple', stage: 2 },
+      'non-overlapping-xyz': { solved: true, lastReviewed: '2026-12-27T10:00:00Z', lastRating: 'simple', stage: 1 }
+    });
+    RoadmapEngine.saveTrackUserStates('pedagogical_120', {
+      [overlapPedDual]: { solved: true, lastReviewed: '2026-12-28T10:00:00Z', lastRating: 'medium', stage: 1 }
+    });
+    RoadmapEngine.saveTrackUserStates('dual_stream_120', {});
+
+    const sources = RoadmapEngine.getSyncableSources('dual_stream_120', {});
+    const coreSrc = sources.find(s => s.id === 'core_90_neetcode');
+    assert.ok(coreSrc, 'core_90_neetcode must appear in syncable sources');
+    assert.strictEqual(coreSrc.sourceSolvedCount, 2);
+    assert.strictEqual(coreSrc.matchingSolvedCount, 1);
+    assert.strictEqual(coreSrc.newToTargetCount, 1);
+
+    const res = RoadmapEngine.syncRoadmapsProgress('dual_stream_120', ['core_90_neetcode', 'pedagogical_120'], {});
+    assert.strictEqual(res.success, true);
+    assert.strictEqual(res.syncedCount, 2);
+    assert.strictEqual(res.totalMatched, 2);
+
+    const dualAfter = RoadmapEngine.getTrackUserStates('dual_stream_120');
+    assert.ok(dualAfter[overlapCoreDual]?.solved, 'Overlapping core_90 solve must sync to dual_stream_120');
+    assert.ok(dualAfter[overlapPedDual]?.solved, 'Overlapping pedagogical solve must sync to dual_stream_120');
+    assert.strictEqual(dualAfter['non-overlapping-xyz'], undefined, 'Non-overlapping problem must NOT sync');
+
+    const meta = RoadmapEngine.getSyncedMeta('dual_stream_120');
+    assert.strictEqual(meta.sources.length, 2);
+    assert.strictEqual(meta.problemIds.length, 2);
+    assert.strictEqual(meta.problemMap[overlapCoreDual].sourceId, 'core_90_neetcode');
+    assert.strictEqual(meta.problemMap[overlapPedDual].sourceId, 'pedagogical_120');
+
+    // Verify StorageEngine smart-merge keeps syncedFromByTrack
+    StorageEngine.applyImportBundle({
+      app: 'AlgoRecall',
+      version: StorageEngine.SCHEMA_VERSION,
+      data: {
+        problems: [],
+        userStates: {},
+        roadmapProgress: {
+          syncedFromByTrack: {
+            core_90_neetcode: {
+              sources: [{ sourceId: 'dual_stream_120', sourceTitle: '120D', count: 1, syncedAt: '2026-12-29T10:00:00Z' }],
+              problemMap: { 'p-imported': { sourceId: 'dual_stream_120', sourceTitle: '120D', syncedAt: '2026-12-29T10:00:00Z' } }
+            }
+          }
+        }
+      }
+    }, 'merge');
+    const mergedRm = JSON.parse(memStore.get('algorecall_roadmap_progress_v1'));
+    assert.ok(mergedRm.syncedFromByTrack.dual_stream_120.problemMap[overlapCoreDual], 'Existing syncedFromByTrack must survive merge');
+    assert.ok(mergedRm.syncedFromByTrack.core_90_neetcode.problemMap['p-imported'], 'Incoming syncedFromByTrack must merge cleanly');
+  });
+
   try {
     fs.rmSync(tmpDataDir, { recursive: true, force: true });
   } catch (_) {}

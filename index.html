@@ -3512,6 +3512,23 @@
                   </div>
                 </div>
               </div>
+
+              <!-- Synced Problems Section (shown when problems were synced from another roadmap) -->
+              <div id="ov-synced-section" class="card"
+                style="display:none; margin-top:16px; padding:18px 20px; border:1px solid rgba(56,189,248,0.28); background:rgba(56,189,248,0.04);">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                  <div>
+                    <h4 style="margin:0; font-size:14px; font-weight:700; color:#f8fafc; display:flex; align-items:center; gap:8px;">
+                      <i class="fa-solid fa-arrows-rotate" style="color:#38bdf8;"></i> Synced from Other Roadmaps
+                    </h4>
+                    <div id="ov-synced-sources-badges" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
+                  </div>
+                  <span class="badge" id="ov-synced-total-badge"
+                    style="background:rgba(56,189,248,0.14); color:#38bdf8; border:1px solid rgba(56,189,248,0.3); font-size:11.5px; padding:4px 10px;">0 synced</span>
+                </div>
+                <div id="ov-synced-problems-list"
+                  style="display:flex; flex-direction:column; gap:6px; max-height:240px; overflow-y:auto;"></div>
+              </div>
             </div>
 
             <!-- TAB 2: DAILY PLAN PANEL (Existing Day-by-Day Workflow) -->
@@ -6462,7 +6479,7 @@
   <script src="js/core/utilities.js?v=2.1.2" defer></script>
   <script src="js/learner-repository.js?v=2.1.2" defer></script>
   <script src="js/migration-manager.js?v=2.1.2" defer></script>
-  <script src="js/storage-engine.js?v=2.1.4" defer></script>
+  <script src="js/storage-engine.js?v=2.1.5" defer></script>
   <script src="js/srs-engine.js?v=2.1.4" defer></script>
   <script src="js/failure-engine.js?v=2.1.2" defer></script>
   <script src="js/graph-engine.js?v=2.1.2" defer></script>
@@ -6476,7 +6493,7 @@
   <script src="js/revision-eligibility-engine.js?v=2.1.2" defer></script>
   <script src="js/revision-session-controller.js?v=2.1.5" defer></script>
   <script src="js/roadmap-120-engine.js?v=2.1.6" defer></script>
-  <script src="js/roadmap-engine.js?v=2.2.10" defer></script>
+  <script src="js/roadmap-engine.js?v=2.2.11" defer></script>
   <script src="js/monthly-test.js?v=2.1.2" defer></script>
   <script src="js/adaptive-learning-engine.js?v=2.1.2" defer></script>
   <script src="js/charts.js?v=2.1.2" defer></script>
@@ -6490,13 +6507,43 @@
   <script src="js/pilot-validation-engine.js?v=2.1.2" defer></script>
   <script src="js/learning-orchestrator.js?v=2.1.2" defer></script>
   <script src="js/views/mock-interview-view.js?v=2.1.2" defer></script>
-  <script src="js/views/roadmap-view.js?v=2.2.5" defer></script>
+  <script src="js/views/roadmap-view.js?v=2.2.6" defer></script>
   <script src="js/views/analytics-view.js?v=2.1.10" defer></script>
   <script src="js/views/patterns-view.js?v=2.2.4" defer></script>
   <script src="js/views/graph-view.js?v=2.1.0" defer></script>
   <script src="js/views/flashcards-view.js?v=2.1.0" defer></script>
   <script src="js/views/adaptive-audit-view.js?v=2.1.0" defer></script>
   <script src="js/app.js?v=2.2.26" defer></script>
+
+  <!-- SYNC WITH OTHER ROADMAP(S) MODAL -->
+  <div class="modal-backdrop" id="modal-sync-roadmap" role="dialog" aria-modal="true"
+    aria-labelledby="modal-sync-roadmap-title">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 id="modal-sync-roadmap-title"
+          style="font-size:16px; font-weight:700; color:#f8fafc; margin:0; display:flex; align-items:center; gap:8px;">
+          <i class="fa-solid fa-arrows-rotate" style="color:#38bdf8;"></i> Sync Solved from Roadmap(s)
+        </h3>
+        <button type="button" class="modal-close" id="btn-close-sync-roadmap" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" style="padding:20px;">
+        <p style="font-size:12.5px; color:var(--text-muted); margin:0 0 12px 0;">
+          Target: <strong id="sync-roadmap-target-name" style="color:#f8fafc;">—</strong><br>
+          Select one or more source roadmaps. Only matching solved problems inside this roadmap will be marked solved and listed under <strong>Synced from Other Roadmaps</strong>.
+        </p>
+        <div id="sync-roadmap-sources-list"
+          style="display:flex; flex-direction:column; gap:8px; max-height:260px; overflow-y:auto; margin-bottom:14px;"></div>
+        <div id="sync-roadmap-summary"
+          style="font-size:12px; color:#94a3b8; margin-bottom:16px;">Select at least one roadmap to preview overlapping solved problems.</div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-cancel-sync-roadmap">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-confirm-sync-roadmap" disabled>
+            <i class="fa-solid fa-arrows-rotate"></i> Sync Selected Solved
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- CREATE NEW ROADMAP MODAL -->
   <div class="modal-backdrop" id="modal-create-roadmap" role="dialog" aria-modal="true"

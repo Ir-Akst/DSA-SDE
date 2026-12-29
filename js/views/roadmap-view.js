@@ -136,6 +136,11 @@
             <button type="button" class="btn btn-secondary btn-sm btn-roadmap-view-detail" data-id="${escapeHtml(item.id)}" style="flex:1;">
               <i class="fa-solid fa-eye"></i> View Details
             </button>
+            ${item.isOverallView ? '' : `
+              <button type="button" class="btn btn-secondary btn-sm btn-roadmap-sync" data-id="${escapeHtml(item.id)}" title="Sync solved problems from another roadmap">
+                <i class="fa-solid fa-arrows-rotate"></i>
+              </button>
+            `}
             ${isAct ? `
               <span class="badge badge-success" style="padding:6px 10px; font-size:11px; display:inline-flex; align-items:center; gap:5px;">
                 <i class="fa-solid fa-check"></i> Active Roadmap
@@ -218,6 +223,12 @@
 
     if (actionsContainer) {
       const canReset = targetId === 'core_90_neetcode' || targetId === 'dual_stream_120' || targetId === 'pedagogical_120';
+      const syncBtnHtml = targetId !== 'overall_general' ? `
+          <button type="button" class="btn btn-secondary btn-sm btn-roadmap-sync" id="btn-detail-sync-roadmap" data-id="${escapeHtml(targetId)}"
+            title="Sync overlapping solved problems from one or more other roadmaps"
+            style="display:inline-flex; align-items:center; gap:6px; border-color:rgba(56,189,248,0.35); color:#38bdf8;">
+            <i class="fa-solid fa-arrows-rotate"></i> Sync with Roadmap
+          </button>` : '';
       const resetBtnHtml = canReset ? `
           <button type="button" class="btn btn-secondary btn-sm" id="btn-detail-restore-original" data-id="${escapeHtml(targetId)}"
             title="Reset this roadmap back to its original plan (keeps solved history)"
@@ -228,13 +239,13 @@
         actionsContainer.innerHTML = `
           <span class="badge badge-success" style="padding:6px 12px; font-size:12px; display:inline-flex; align-items:center; gap:6px;">
             <i class="fa-solid fa-check-circle"></i> Active Learning Roadmap
-          </span>${resetBtnHtml}
+          </span>${syncBtnHtml}${resetBtnHtml}
         `;
       } else {
         actionsContainer.innerHTML = `
           <button type="button" class="btn btn-primary btn-sm btn-roadmap-set-active" data-id="${escapeHtml(targetId)}" id="btn-detail-set-active" style="display:inline-flex; align-items:center; gap:6px;">
             <i class="fa-solid fa-check-circle"></i> Set as Active Learning Roadmap
-          </button>${resetBtnHtml}
+          </button>${syncBtnHtml}${resetBtnHtml}
         `;
       }
     }
@@ -314,6 +325,50 @@
           : null;
         const nextLabel = nextProb ? nextProb.title : (curProg.nextActionProblemId || 'Completed');
         phaseWindowEl.textContent = `Next problem: ${nextLabel}`;
+      }
+    }
+
+    // Dedicated "Synced from Other Roadmaps" section
+    const syncedSection = document.getElementById('ov-synced-section');
+    const syncedBadges = document.getElementById('ov-synced-sources-badges');
+    const syncedTotal = document.getElementById('ov-synced-total-badge');
+    const syncedList = document.getElementById('ov-synced-problems-list');
+    if (syncedSection && window.RoadmapEngine && typeof RoadmapEngine.getSyncedMeta === 'function') {
+      const targetId = meta?.id || roadmap?.id || roadmap?.track;
+      const syncedMeta = targetId && targetId !== 'overall_general'
+        ? RoadmapEngine.getSyncedMeta(targetId)
+        : { sources: [], problemMap: {}, problemIds: [] };
+      if (syncedMeta.problemIds.length === 0) {
+        syncedSection.style.display = 'none';
+      } else {
+        syncedSection.style.display = 'block';
+        if (syncedTotal) syncedTotal.textContent = `${syncedMeta.problemIds.length} synced`;
+        if (syncedBadges) {
+          syncedBadges.innerHTML = syncedMeta.sources.map(s => `
+            <span class="badge" style="background:rgba(255,255,255,0.05); color:#cbd5e1; border:1px solid rgba(148,163,184,0.22); font-size:10.5px; padding:2px 8px;">
+              ${escapeHtml(s.sourceTitle || s.sourceId)} · ${s.count}
+            </span>
+          `).join('');
+        }
+        if (syncedList) {
+          const probLookup = new Map((getProblems() || []).map(p => [p.id, p]));
+          syncedList.innerHTML = syncedMeta.problemIds.map(pid => {
+            const p = probLookup.get(pid);
+            const info = syncedMeta.problemMap[pid] || {};
+            const diff = (p && p.difficulty) || '';
+            const diffClass = diff ? `badge-${diff.toLowerCase()}` : '';
+            return `
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:7px 10px; border-radius:6px; background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.12); font-size:12px;">
+                <div style="min-width:0; display:flex; align-items:center; gap:8px;">
+                  <i class="fa-solid fa-circle-check" style="color:#34d399; flex-shrink:0;"></i>
+                  <span style="color:#f8fafc; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml((p && p.title) || pid)}</span>
+                  ${diff ? `<span class="badge ${diffClass}" style="font-size:10px; padding:1px 6px;">${escapeHtml(diff)}</span>` : ''}
+                </div>
+                <span style="font-size:10.5px; color:#38bdf8; white-space:nowrap;">${escapeHtml(info.sourceTitle || info.sourceId || 'Synced')}</span>
+              </div>
+            `;
+          }).join('');
+        }
       }
     }
   }
@@ -2456,9 +2511,110 @@
       renderRoadmapsLibrary();
     });
 
-    // 3. Library Grid Event Delegation (Cards, Set as Active, View Details)
+    // 3. Library Grid Event Delegation (Cards, Set as Active, View Details, Sync)
+    let _syncTargetTrackId = null;
+    const closeSyncModal = () => {
+      const m = document.getElementById('modal-sync-roadmap');
+      if (m) m.classList.remove('open');
+      _syncTargetTrackId = null;
+    };
+    const updateSyncModalSummary = () => {
+      const listEl = document.getElementById('sync-roadmap-sources-list');
+      const sumEl = document.getElementById('sync-roadmap-summary');
+      const confirmBtn = document.getElementById('btn-confirm-sync-roadmap');
+      if (!listEl || !sumEl || !confirmBtn) return;
+      const checks = Array.from(listEl.querySelectorAll('input[type="checkbox"]:checked'));
+      if (checks.length === 0) {
+        sumEl.textContent = 'Select at least one roadmap to preview overlapping solved problems.';
+        confirmBtn.disabled = true;
+        return;
+      }
+      const newSet = new Set();
+      const matchSet = new Set();
+      checks.forEach(ch => {
+        (ch.dataset.newIds || '').split(',').filter(Boolean).forEach(id => newSet.add(id));
+        (ch.dataset.matchIds || '').split(',').filter(Boolean).forEach(id => matchSet.add(id));
+      });
+      sumEl.innerHTML = matchSet.size > 0
+        ? `<strong style="color:#34d399;">${newSet.size} new</strong> to mark solved (${matchSet.size} total matching solved across ${checks.length} selected roadmap${checks.length === 1 ? '' : 's'}).`
+        : 'No overlapping solved problems found in the selected roadmap(s).';
+      confirmBtn.disabled = matchSet.size === 0;
+    };
+    const openSyncRoadmapModal = (targetId) => {
+      if (!targetId || targetId === 'overall_general' || !window.RoadmapEngine || typeof RoadmapEngine.getSyncableSources !== 'function') return;
+      const modal = document.getElementById('modal-sync-roadmap');
+      const targetNameEl = document.getElementById('sync-roadmap-target-name');
+      const listEl = document.getElementById('sync-roadmap-sources-list');
+      if (!modal || !listEl) return;
+      _syncTargetTrackId = targetId;
+      const cat = RoadmapEngine.getRoadmapCatalog(getProblems(), getStates());
+      const targetItem = cat.find(c => c.id === targetId);
+      if (targetNameEl) targetNameEl.textContent = (targetItem && targetItem.title) || targetId;
+
+      const sources = RoadmapEngine.getSyncableSources(targetId, getStates());
+      if (sources.length === 0) {
+        listEl.innerHTML = '<div style="font-size:12.5px; color:var(--text-dim); padding:10px;">No other roadmaps available to sync from.</div>';
+      } else {
+        listEl.innerHTML = sources.map(s => `
+          <label style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-radius:8px; background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.18); cursor:pointer;">
+            <span style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <input type="checkbox" value="${escapeHtml(s.id)}" data-match-ids="${escapeHtml(s.matchingSolvedIds.join(','))}" data-new-ids="${escapeHtml(s.newToTargetIds.join(','))}" ${s.newToTargetCount === 0 && s.matchingSolvedCount === 0 ? 'disabled' : ''}>
+              <span style="min-width:0;">
+                <span style="display:block; font-size:13px; font-weight:600; color:#f8fafc;">${escapeHtml(s.title)}</span>
+                <span style="display:block; font-size:11px; color:#94a3b8;">${s.sourceSolvedCount} solved total · ${s.matchingSolvedCount} match this roadmap</span>
+              </span>
+            </span>
+            <span class="badge" style="background:${s.newToTargetCount > 0 ? 'rgba(16,185,129,0.14)' : 'rgba(148,163,184,0.1)'}; color:${s.newToTargetCount > 0 ? '#34d399' : '#94a3b8'}; font-size:10.5px; white-space:nowrap;">+${s.newToTargetCount} new</span>
+          </label>
+        `).join('');
+      }
+      updateSyncModalSummary();
+      modal.classList.add('open');
+    };
+
+    const syncModalEl = document.getElementById('modal-sync-roadmap');
+    if (syncModalEl && !syncModalEl.dataset.bound) {
+      syncModalEl.dataset.bound = 'true';
+      document.getElementById('btn-close-sync-roadmap')?.addEventListener('click', closeSyncModal);
+      document.getElementById('btn-cancel-sync-roadmap')?.addEventListener('click', closeSyncModal);
+      syncModalEl.addEventListener('click', (e) => { if (e.target === syncModalEl) closeSyncModal(); });
+      document.getElementById('sync-roadmap-sources-list')?.addEventListener('change', updateSyncModalSummary);
+      document.getElementById('btn-confirm-sync-roadmap')?.addEventListener('click', () => {
+        if (!_syncTargetTrackId || !window.RoadmapEngine) return;
+        const checked = Array.from(document.querySelectorAll('#sync-roadmap-sources-list input[type="checkbox"]:checked')).map(el => el.value);
+        const res = RoadmapEngine.syncRoadmapsProgress(_syncTargetTrackId, checked, getStates());
+        if (!res || !res.success) {
+          showPlanConfirmation((res && res.error) || 'Sync failed.', true);
+          return;
+        }
+        // If target is currently active, reload active userStates & save global union
+        const activeId = RoadmapEngine.getActiveRoadmapId();
+        if (_syncTargetTrackId === activeId && res.targetStates && window.LearnerRepository) {
+          window.LearnerRepository.saveUserStates(res.overallStates || res.targetStates);
+        } else if (res.overallStates && window.LearnerRepository) {
+          window.LearnerRepository.saveUserStates(res.overallStates);
+        }
+        const syncedTarget = _syncTargetTrackId;
+        closeSyncModal();
+        if (typeof C().renderAll === 'function' && syncedTarget === activeId) {
+          C().renderAll();
+        } else if (C().currentRoadmapSubview === 'detail') {
+          renderRoadmapDetail(syncedTarget, C().activeRoadmapDetailTab || 'overview');
+        } else {
+          renderRoadmapsLibrary();
+        }
+        showPlanConfirmation(`Synced ${res.syncedCount} new solved problem${res.syncedCount === 1 ? '' : 's'} (${res.totalMatched} total matched) into this roadmap.`);
+      });
+    }
+
     const libraryGrid = document.getElementById('roadmap-library-grid');
     libraryGrid?.addEventListener('click', (e) => {
+      const syncBtn = e.target.closest('.btn-roadmap-sync');
+      if (syncBtn) {
+        e.stopPropagation();
+        openSyncRoadmapModal(syncBtn.dataset.id);
+        return;
+      }
       const setActiveBtn = e.target.closest('.btn-roadmap-set-active');
       if (setActiveBtn) {
         e.stopPropagation();
@@ -2515,6 +2671,12 @@
     });
 
     document.getElementById('detail-roadmap-actions-container')?.addEventListener('click', async (e) => {
+      const syncBtn = e.target.closest('#btn-detail-sync-roadmap, .btn-roadmap-sync');
+      if (syncBtn) {
+        const selectedId = syncBtn.dataset.id || (RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : null);
+        openSyncRoadmapModal(selectedId);
+        return;
+      }
       const resetBtn = e.target.closest('#btn-detail-restore-original');
       if (resetBtn) {
         const selectedId = resetBtn.dataset.id || (RoadmapEngine.getSelectedRoadmapId ? RoadmapEngine.getSelectedRoadmapId() : null);

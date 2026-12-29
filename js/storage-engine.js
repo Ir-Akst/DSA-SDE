@@ -174,6 +174,24 @@
     if (existingRm.completedDays || incomingRm.completedDays) {
       merged.completedDays = { ...(existingRm.completedDays || {}), ...(incomingRm.completedDays || {}) };
     }
+    if (existingRm.syncedFromByTrack || incomingRm.syncedFromByTrack) {
+      const mergedSync = { ...(existingRm.syncedFromByTrack || {}) };
+      Object.entries(incomingRm.syncedFromByTrack || {}).forEach(([tId, inc]) => {
+        if (!inc || typeof inc !== 'object') return;
+        const cur = mergedSync[tId] || { sources: [], problemMap: {} };
+        const srcMap = new Map();
+        [...(Array.isArray(cur.sources) ? cur.sources : []), ...(Array.isArray(inc.sources) ? inc.sources : [])].forEach(s => {
+          if (!s || !s.sourceId) return;
+          const prev = srcMap.get(s.sourceId);
+          if (!prev || String(s.syncedAt || '') >= String(prev.syncedAt || '')) srcMap.set(s.sourceId, s);
+        });
+        mergedSync[tId] = {
+          sources: [...srcMap.values()],
+          problemMap: { ...(cur.problemMap || {}), ...(inc.problemMap || {}) }
+        };
+      });
+      merged.syncedFromByTrack = mergedSync;
+    }
     if (existingRm.deferredRollovers || incomingRm.deferredRollovers) {
       merged.deferredRollovers = { ...(existingRm.deferredRollovers || {}), ...(incomingRm.deferredRollovers || {}) };
     }
